@@ -1,11 +1,19 @@
 import { supabase } from './supabase';
 import AppLogger from '../utils/logger';
 
-export const callEdgeFunction = async (functionName: string, method: string = 'POST', body?: any) => {
+export const callEdgeFunction = async (functionName: string, method: string = 'POST', body?: any, queryParams?: Record<string, string>) => {
     const { data: { session } } = await supabase.auth.getSession();
-    const url = `${process.env.EXPO_PUBLIC_SUPABASE_URL}/functions/v1/${functionName}${body?.id ? `?id=${body.id}` : ''}`;
+    
+    let queryString = '';
+    if (queryParams) {
+        queryString = '?' + new URLSearchParams(queryParams).toString();
+    } else if (body?.id) {
+        queryString = `?id=${body.id}`;
+    }
 
-    AppLogger.network(`Calling Edge Function: ${functionName}`, { method, url, body });
+    const url = `${process.env.EXPO_PUBLIC_SUPABASE_URL}/functions/v1/${functionName}${queryString}`;
+
+    AppLogger.network(`Calling Edge Function: ${functionName}`, { method, url, body, queryParams });
 
     try {
         const response = await fetch(url, {

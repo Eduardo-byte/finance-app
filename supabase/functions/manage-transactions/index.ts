@@ -29,11 +29,21 @@ serve(async (req) => {
     const id = url.searchParams.get('id')
 
     if (method === 'GET') {
-      const { data, error } = await supabase
+      const month = url.searchParams.get('month')
+      const year = url.searchParams.get('year')
+
+      let query = supabase
         .from('transactions')
         .select('*, categories(name, icon), accounts(name)')
         .eq('user_id', user.id)
-        .order('date', { ascending: false })
+
+      if (month && year) {
+        const startDate = new Date(parseInt(year), parseInt(month) - 1, 1).toISOString()
+        const endDate = new Date(parseInt(year), parseInt(month), 1).toISOString()
+        query = query.gte('date', startDate).lt('date', endDate)
+      }
+
+      const { data, error } = await query.order('date', { ascending: false })
 
       if (error) throw error
       return new Response(JSON.stringify(data), {
