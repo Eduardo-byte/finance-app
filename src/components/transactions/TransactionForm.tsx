@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView, Alert } from 'react-native';
+import { Trash2 } from 'lucide-react-native';
 import { Input } from '../ui/Input';
 import { Button } from '../ui/Button';
 import { callEdgeFunction } from '../../services/api';
@@ -9,11 +10,12 @@ interface TransactionFormProps {
     isVisible: boolean;
     onClose: () => void;
     onSuccess: () => void;
+    initialData?: any;
 }
 
 const NATURE_OPTIONS = ['one-off', 'extra', 'essential', 'recurring'];
 
-export const TransactionForm = ({ isVisible, onClose, onSuccess }: TransactionFormProps) => {
+export const TransactionForm = ({ isVisible, onClose, onSuccess, initialData }: TransactionFormProps) => {
     const [amount, setAmount] = useState('');
     const [note, setNote] = useState('');
     const [type, setType] = useState<'income' | 'expense'>('expense');
@@ -26,11 +28,27 @@ export const TransactionForm = ({ isVisible, onClose, onSuccess }: TransactionFo
         fetchAccounts();
     }, []);
 
+    useEffect(() => {
+        if (initialData) {
+            setAmount(Math.abs(initialData.amount).toString());
+            setNote(initialData.note || '');
+            setType(initialData.type);
+            setNature(initialData.expense_nature || 'one-off');
+            setSelectedAccount(initialData.account_id);
+        } else {
+            setAmount('');
+            setNote('');
+            setType('expense');
+            setNature('one-off');
+            if (accounts.length > 0) setSelectedAccount(accounts[0].id);
+        }
+    }, [initialData, isVisible, accounts]);
+
     const fetchAccounts = async () => {
         const { data } = await supabase.from('accounts').select('*');
         if (data) {
             setAccounts(data);
-            if (data.length > 0) setSelectedAccount(data[0].id);
+            if (!initialData && data.length > 0) setSelectedAccount(data[0].id);
         }
     };
 
@@ -42,30 +60,69 @@ export const TransactionForm = ({ isVisible, onClose, onSuccess }: TransactionFo
 
         setIsLoading(true);
         try {
-            await callEdgeFunction('manage-transactions', 'POST', {
-                amount: parseFloat(amount),
-                type,
-                expense_nature: nature,
-                account_id: selectedAccount,
-                note,
-                date: new Date().toISOString().split('T')[0],
-            });
+            if (initialData) {
+                await callEdgeFunction('manage-transactions', 'PUT', {
+                    id: initialData.id,
+                    amount: parseFloat(amount),
+                    type,
+                    expense_nature: nature,
+                    account_id: selectedAccount,
+                    note,
+                    date: initialData.date,
+                });
+            } else {
+                await callEdgeFunction('manage-transactions', 'POST', {
+                    amount: parseFloat(amount),
+                    type,
+                    expense_nature: nature,
+                    account_id: selectedAccount,
+                    note,
+                    date: new Date().toISOString().split('T')[0],
+                });
+            }
             onSuccess();
             onClose();
-            // Reset form
-            setAmount('');
-            setNote('');
         } catch (error: any) {
             Alert.alert('Error', error.message);
         }
         setIsLoading(false);
     };
 
+    const handleDelete = async () => {
+        if (!initialData) return;
+
+        Alert.alert('Delete Transaction', 'Are you sure you want to delete this transaction?', [
+            { text: 'Cancel', style: 'cancel' },
+            {
+                text: 'Delete',
+                style: 'destructive',
+                onPress: async () => {
+                    setIsLoading(true);
+                    try {
+                        await callEdgeFunction('manage-transactions', 'DELETE', { id: initialData.id });
+                        onSuccess();
+                        onClose();
+                    } catch (error: any) {
+                        Alert.alert('Error', error.message);
+                    }
+                    setIsLoading(false);
+                },
+            },
+        ]);
+    };
+
     return (
         <Modal visible={isVisible} animationType="slide" transparent={true}>
             <View style={styles.modalContainer}>
                 <View style={styles.modalContent}>
-                    <Text style={styles.title}>New Transaction</Text>
+                    <View style={styles.header}>
+                        <Text style={styles.title}>{initialData ? 'Edit Transaction' : 'New Transaction'}</Text>
+                        {initialData && (
+                            <TouchableOpacity onPress={handleDelete} style={styles.deleteButton}>
+                                <Trash2 color="#ef4444" size={20} />
+                            </TouchableOpacity>
+                        )}
+                    </View>
 
                     <ScrollView>
                         <View style={styles.typeContainer}>
@@ -158,11 +215,22 @@ const styles = StyleSheet.create({
         padding: 24,
         maxHeight: '90%',
     },
+    header: {
+        flexDirection: 'row',
+        justifyContent: 'center',
+        alignItems: 'center',
+        marginBottom: 20,
+        position: 'relative',
+    },
     title: {
         fontSize: 20,
         fontWeight: 'bold',
-        marginBottom: 20,
         textAlign: 'center',
+    },
+    deleteButton: {
+        position: 'absolute',
+        right: 0,
+        padding: 4,
     },
     typeContainer: {
         flexDirection: 'row',

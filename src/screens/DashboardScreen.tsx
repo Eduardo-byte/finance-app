@@ -1,5 +1,6 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView, RefreshControl } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { StatCard } from '../components/dashboard/StatCard';
 import { callEdgeFunction } from '../services/api';
 import { useAuthStore } from '../store/useAuthStore';
@@ -31,9 +32,11 @@ export const DashboardScreen = () => {
         setRefreshing(false);
     };
 
-    useEffect(() => {
-        fetchDashboardData();
-    }, [fetchDashboardData]);
+    useFocusEffect(
+        useCallback(() => {
+            fetchDashboardData();
+        }, [fetchDashboardData])
+    );
 
     if (!data) {
         return (

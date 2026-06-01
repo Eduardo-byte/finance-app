@@ -1,7 +1,9 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, RefreshControl, Modal, Alert } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { supabase } from '../services/supabase';
-import { Plus } from 'lucide-react-native';
+import { callEdgeFunction } from '../services/api';
+import { Plus, Trash2 } from 'lucide-react-native';
 import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
 
@@ -9,6 +11,7 @@ export const AccountsScreen = () => {
     const [accounts, setAccounts] = useState<any[]>([]);
     const [refreshing, setRefreshing] = useState(false);
     const [isModalVisible, setIsModalVisible] = useState(false);
+    const [editingAccount, setEditingAccount] = useState<any | null>(null);
     const [name, setName] = useState('');
     const [type, setType] = useState('bank');
     const [balance, setBalance] = useState('');
@@ -20,9 +23,11 @@ export const AccountsScreen = () => {
         else setAccounts(data || []);
     }, []);
 
-    useEffect(() => {
-        fetchAccounts();
-    }, [fetchAccounts]);
+    useFocusEffect(
+        useCallback(() => {
+            fetchAccounts();
+        }, [fetchAccounts])
+    );
 
     const onRefresh = async () => {
         setRefreshing(true);
@@ -30,40 +35,88 @@ export const AccountsScreen = () => {
         setRefreshing(false);
     };
 
-    const handleAddAccount = async () => {
+    const handleOpenModal = (account?: any) => {
+        if (account) {
+            setEditingAccount(account);
+            setName(account.name);
+            setType(account.type);
+            setBalance(account.balance.toString());
+        } else {
+            setEditingAccount(null);
+            setName('');
+            setType('bank');
+            setBalance('');
+        }
+        setIsModalVisible(true);
+    };
+
+    const handleSaveAccount = async () => {
         if (!name || !balance) {
             Alert.alert('Error', 'Please fill in all fields');
             return;
         }
 
         setIsLoading(true);
-        const { data: { user } } = await supabase.auth.getUser();
-        const { error } = await supabase.from('accounts').insert({
-            name,
-            type,
-            balance: parseFloat(balance),
-            user_id: user?.id,
-        });
-
-        if (error) {
-            Alert.alert('Error', error.message);
-        } else {
+        try {
+            if (editingAccount) {
+                await callEdgeFunction('manage-accounts', 'PUT', {
+                    id: editingAccount.id,
+                    name,
+                    type,
+                    balance: parseFloat(balance),
+                });
+            } else {
+                const { data: { user } } = await supabase.auth.getUser();
+                await callEdgeFunction('manage-accounts', 'POST', {
+                    name,
+                    type,
+                    balance: parseFloat(balance),
+                    user_id: user?.id,
+                });
+            }
             setIsModalVisible(false);
-            setName('');
-            setBalance('');
             fetchAccounts();
+        } catch (error: any) {
+            Alert.alert('Error', error.message);
         }
         setIsLoading(false);
     };
 
+    const handleDeleteAccount = async () => {
+        if (!editingAccount) return;
+
+        Alert.alert(
+            'Delete Account',
+            'Are you sure you want to delete this account? This will also delete all associated transactions.',
+            [
+                { text: 'Cancel', style: 'cancel' },
+                {
+                    text: 'Delete',
+                    style: 'destructive',
+                    onPress: async () => {
+                        setIsLoading(true);
+                        try {
+                            await callEdgeFunction('manage-accounts', 'DELETE', { id: editingAccount.id });
+                            setIsModalVisible(false);
+                            fetchAccounts();
+                        } catch (error: any) {
+                            Alert.alert('Error', error.message);
+                        }
+                        setIsLoading(false);
+                    },
+                },
+            ]
+        );
+    };
+
     const renderItem = ({ item }: { item: any }) => (
-        <View style={styles.accountItem}>
+        <TouchableOpacity style={styles.accountItem} onPress={() => handleOpenModal(item)}>
             <View>
                 <Text style={styles.accountName}>{item.name}</Text>
                 <Text style={styles.accountType}>{item.type.toUpperCase()}</Text>
             </View>
             <Text style={styles.accountBalance}>${item.balance.toFixed(2)}</Text>
-        </View>
+        </TouchableOpacity>
     );
 
     return (
@@ -77,14 +130,21 @@ export const AccountsScreen = () => {
                 ListEmptyComponent={<Text style={styles.emptyText}>No accounts found. Add one to get started!</Text>}
             />
 
-            <TouchableOpacity style={styles.fab} onPress={() => setIsModalVisible(true)}>
+            <TouchableOpacity style={styles.fab} onPress={() => handleOpenModal()}>
                 <Plus color="#fff" size={24} />
             </TouchableOpacity>
 
             <Modal visible={isModalVisible} animationType="slide" transparent={true}>
                 <View style={styles.modalContainer}>
                     <View style={styles.modalContent}>
-                        <Text style={styles.modalTitle}>New Account</Text>
+                        <View style={styles.modalHeader}>
+                            <Text style={styles.modalTitle}>{editingAccount ? 'Edit Account' : 'New Account'}</Text>
+                            {editingAccount && (
+                                <TouchableOpacity onPress={handleDeleteAccount} style={styles.deleteButton}>
+                                    <Trash2 color="#ef4444" size={20} />
+                                </TouchableOpacity>
+                            )}
+                        </View>
                         <Input label="Account Name" placeholder="e.g. Main Bank" value={name} onChangeText={setName} />
                         <Input label="Initial Balance" placeholder="0.00" keyboardType="numeric" value={balance} onChangeText={setBalance} />
 
@@ -101,7 +161,7 @@ export const AccountsScreen = () => {
                             ))}
                         </View>
 
-                        <Button title="Create Account" onPress={handleAddAccount} isLoading={isLoading} />
+                        <Button title={editingAccount ? 'Update Account' : 'Create Account'} onPress={handleSaveAccount} isLoading={isLoading} />
                         <Button title="Cancel" onPress={() => setIsModalVisible(false)} variant="outline" />
                     </View>
                 </View>
@@ -179,11 +239,22 @@ const styles = StyleSheet.create({
         borderTopRightRadius: 24,
         padding: 24,
     },
+    modalHeader: {
+        flexDirection: 'row',
+        justifyContent: 'center',
+        alignItems: 'center',
+        marginBottom: 20,
+        position: 'relative',
+    },
     modalTitle: {
         fontSize: 20,
         fontWeight: 'bold',
-        marginBottom: 20,
         textAlign: 'center',
+    },
+    deleteButton: {
+        position: 'absolute',
+        right: 0,
+        padding: 4,
     },
     label: {
         fontSize: 14,

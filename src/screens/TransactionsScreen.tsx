@@ -1,5 +1,6 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, RefreshControl } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { callEdgeFunction } from '../services/api';
 import { Plus } from 'lucide-react-native';
 import { TransactionForm } from '../components/transactions/TransactionForm';
@@ -8,6 +9,7 @@ export const TransactionsScreen = () => {
     const [transactions, setTransactions] = useState<any[]>([]);
     const [refreshing, setRefreshing] = useState(false);
     const [isFormVisible, setIsFormVisible] = useState(false);
+    const [editingTransaction, setEditingTransaction] = useState<any | null>(null);
 
     const fetchTransactions = useCallback(async () => {
         try {
@@ -18,9 +20,11 @@ export const TransactionsScreen = () => {
         }
     }, []);
 
-    useEffect(() => {
-        fetchTransactions();
-    }, [fetchTransactions]);
+    useFocusEffect(
+        useCallback(() => {
+            fetchTransactions();
+        }, [fetchTransactions])
+    );
 
     const onRefresh = async () => {
         setRefreshing(true);
@@ -28,8 +32,18 @@ export const TransactionsScreen = () => {
         setRefreshing(false);
     };
 
+    const handleOpenForm = (transaction?: any) => {
+        setEditingTransaction(transaction || null);
+        setIsFormVisible(true);
+    };
+
+    const handleCloseForm = () => {
+        setIsFormVisible(false);
+        setEditingTransaction(null);
+    };
+
     const renderItem = ({ item }: { item: any }) => (
-        <View style={styles.transactionItem}>
+        <TouchableOpacity style={styles.transactionItem} onPress={() => handleOpenForm(item)}>
             <View style={styles.leftContent}>
                 <View style={[styles.typeIndicator, { backgroundColor: item.type === 'income' ? '#10b981' : '#ef4444' }]} />
                 <View>
@@ -42,7 +56,7 @@ export const TransactionsScreen = () => {
             <Text style={[styles.txAmount, { color: item.type === 'income' ? '#10b981' : '#ef4444' }]}>
                 {item.type === 'income' ? '+' : '-'}${Math.abs(item.amount).toFixed(2)}
             </Text>
-        </View>
+        </TouchableOpacity>
     );
 
     return (
@@ -56,14 +70,15 @@ export const TransactionsScreen = () => {
                 ListEmptyComponent={<Text style={styles.emptyText}>No transactions found</Text>}
             />
 
-            <TouchableOpacity style={styles.fab} onPress={() => setIsFormVisible(true)}>
+            <TouchableOpacity style={styles.fab} onPress={() => handleOpenForm()}>
                 <Plus color="#fff" size={24} />
             </TouchableOpacity>
 
             <TransactionForm
                 isVisible={isFormVisible}
-                onClose={() => setIsFormVisible(false)}
+                onClose={handleCloseForm}
                 onSuccess={fetchTransactions}
+                initialData={editingTransaction}
             />
         </View>
     );
