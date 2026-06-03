@@ -8,16 +8,24 @@ interface InputProps extends TextInputProps {
     containerStyle?: any;
 }
 
+import { useThemeStore } from '../../store/useThemeStore';
+
 export const Input = ({ label, error, style, containerStyle, secureTextEntry, ...props }: InputProps) => {
     const [isPasswordVisible, setIsPasswordVisible] = useState(false);
     const isPassword = secureTextEntry;
 
+    const { isDarkMode } = useThemeStore();
+    const inputBg = isDarkMode ? '#111827' : '#ffffff';
+    const inputBorder = isDarkMode ? '#1e293b' : '#cbd5e1';
+    const inputTextColor = isDarkMode ? '#ffffff' : '#0f172a';
+    const labelColor = isDarkMode ? '#94a3b8' : '#475569';
+
     return (
         <View style={[styles.container, containerStyle]}>
-            {label && <Text style={styles.label}>{label}</Text>}
+            {label && <Text style={[styles.label, { color: labelColor }]}>{label}</Text>}
             <View style={styles.inputWrapper}>
                 <TextInput
-                    style={[styles.input, error ? styles.inputError : null, style, isPassword && styles.inputWithIcon]}
+                    style={[styles.input, { backgroundColor: inputBg, borderColor: inputBorder, color: inputTextColor }, error ? styles.inputError : null, style, isPassword && styles.inputWithIcon]}
                     placeholderTextColor="#94a3b8"
                     secureTextEntry={isPassword && !isPasswordVisible}
                     {...props}

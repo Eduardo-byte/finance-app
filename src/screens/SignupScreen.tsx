@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, KeyboardAvoidingView, Platform, Alert } from 'react-native';
+import { View, Text, StyleSheet, KeyboardAvoidingView, Platform, Alert, TouchableOpacity } from 'react-native';
 import { supabase } from '../services/supabase';
 import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
@@ -7,6 +7,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AuthStackParamList } from '../types/navigation';
 import AppLogger from '../utils/logger';
 import { useThemeStore } from '../store/useThemeStore';
+import { Sun, Moon } from 'lucide-react-native';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Signup'>;
 
@@ -15,7 +16,7 @@ export const SignupScreen = ({ navigation }: Props) => {
     const [password, setPassword] = useState('');
     const [isLoading, setIsLoading] = useState(false);
 
-    const { isDarkMode } = useThemeStore();
+    const { isDarkMode, toggleTheme } = useThemeStore();
     const themeBg = isDarkMode ? '#090d16' : '#ffffff';
     const themeTextColor = isDarkMode ? '#ffffff' : '#1e293b';
     const themeMutedText = isDarkMode ? '#94a3b8' : '#64748b';
@@ -49,8 +50,19 @@ export const SignupScreen = ({ navigation }: Props) => {
             style={[styles.container, { backgroundColor: themeBg }]}
         >
             <View style={[styles.inner, { backgroundColor: themeBg }]}>
-                <Text style={[styles.title, { color: themeTextColor }]}>Create Account</Text>
-                <Text style={[styles.subtitle, { color: themeMutedText }]}>Start organizing your personal finances</Text>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 32 }}>
+                    <View style={{ flex: 1 }}>
+                        <Text style={[styles.title, { color: themeTextColor, marginBottom: 4 }]}>Create Account</Text>
+                        <Text style={[styles.subtitle, { color: themeMutedText, marginBottom: 0 }]}>Start organizing your personal finances</Text>
+                    </View>
+                    <TouchableOpacity onPress={toggleTheme} style={{ padding: 8 }}>
+                        {isDarkMode ? (
+                            <Sun color="#10b981" size={24} />
+                        ) : (
+                            <Moon color="#10b981" size={24} />
+                        )}
+                    </TouchableOpacity>
+                </View>
 
                 <Input
                     label="Email"
