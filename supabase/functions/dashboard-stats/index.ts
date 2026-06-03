@@ -65,12 +65,71 @@ serve(async (req) => {
 
     if (recentError) throw recentError
 
+    // 5. Fetch Budgets for Safe to Spend calculation
+    const { data: budgets } = await supabase
+      .from('budgets')
+      .select('amount')
+      .eq('month', now.getMonth() + 1)
+      .eq('year', now.getFullYear())
+    const totalBudgeted = budgets?.reduce((acc, curr) => acc + (curr.amount || 0), 0) || 0;
+
+    // 6. Fetch Recurring Transactions for Safe to Spend calculation
+    const { data: recurring } = await supabase
+      .from('recurring_transactions')
+      .select('*')
+      .eq('is_active', true)
+    const totalRecurring = recurring?.reduce((acc, curr) => acc + (curr.amount || 0), 0) || 0;
+
+    // 7. Calculate Safe to Spend
+    const safeToSpend = totalBalance - totalBudgeted - totalRecurring;
+
+    // 8. Calculate Budget Health Score (out of 100)
+    const spentRatio = totalBudgeted > 0 ? (monthlyExpenses / totalBudgeted) : 0;
+    const budgetHealth = totalBudgeted > 0 
+      ? Math.max(0, Math.min(100, Math.round((1 - spentRatio) * 100)))
+      : 100;
+
+    // 9. Generate dynamic smart insights
+    const insights: string[] = [];
+    if (monthlyExpenses > totalBudgeted && totalBudgeted > 0) {
+      insights.push(`⚠️ Budget limit exceeded! You are overspent by $${(monthlyExpenses - totalBudgeted).toFixed(2)}.`);
+    } else if (monthlyExpenses > totalBudgeted * 0.8 && totalBudgeted > 0) {
+      insights.push(`⚠️ Eating out and other categories have reached 80% of your budget.`);
+    } else {
+      insights.push(`🟢 Great job! Your spending is currently well within your budget limits.`);
+    }
+
+    if (totalRecurring > 0) {
+      insights.push(`📅 Subscriptions and recurring bills total $${totalRecurring.toFixed(2)} monthly.`);
+    }
+
+    if (safeToSpend > 0) {
+      insights.push(`💪 Safe to Spend looks healthy! You are fully covered for your monthly bills.`);
+    } else {
+      insights.push(`⚠️ Available balance is tight compared to upcoming bills and budgets.`);
+    }
+
+    // 10. Map upcoming bills
+    const upcomingBills = recurring
+      ? recurring.map(r => ({
+          id: r.id,
+          name: r.note || 'Recurring Bill',
+          amount: r.amount,
+          dueDate: r.next_run_date,
+          frequency: r.frequency
+        })).sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime()).slice(0, 3)
+      : [];
+
     return new Response(
       JSON.stringify({
         totalBalance,
         monthlyIncome,
         monthlyExpenses,
         recentTransactions,
+        safeToSpend,
+        budgetHealth,
+        insights,
+        upcomingBills,
       }),
       {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
