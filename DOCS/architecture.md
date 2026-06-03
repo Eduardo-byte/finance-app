@@ -12,10 +12,11 @@ This application is a collaborative, automated, and insightful personal finance 
 1. **Date Selection**: Fully custom transaction date selection using a native date picker.
 2. **"Safe to Spend" Command Center**: Calculates and displays your actual disposable cash flow after factoring in upcoming monthly bills, active category budgets, and savings goals.
 3. **Budget Health Score**: Generates a dynamic health signal (out of 100) indicating how consistently you are sticking to your monthly category budgets.
-4. **Interactive "Together" Portal (App-Level / Settings)**: Users can link their entire profiles bidirectionally on the **Settings Screen** via an interactive accept/decline invite confirmation flow. Once accepted, both partners share a unified financial workspace:
+4. **Interactive "Together" Joint Finance Cockpit**: Once bidirectionally linked via Settings or directly from the Together screen sharing action, couples share a unified workspace:
    - **Combined Shared Balance**: Sums all shared account balances automatically.
-   - **"Who Paid What" split ledger**: Dynamically computes contributions made to joint accounts and outputs the net settlement difference.
-   - **Shared Goals & Pots**: Couples can create and track shared financial targets with interactive progress indicators.
+   - **Connected Bank Accounts Management**: Inline management of cash, credit, and bank accounts (Add, Edit, Delete, Share) directly from the cockpit. Sharing an account initiates full-workspace profile linking.
+   - **Shared Savings Pots Creator**: Dynamic plus (`+`) button to create custom shared savings goals with target dates and preset theme colors (Green, Orange, Purple, Pink, Gold).
+   - **"Who Paid What" split ledger**: A comparison progress bar showing the proportion of shared expenses paid by each partner (with no debt-scoring or owes text).
    - **Privacy Shield**: Full assurance that any transaction toggled as "Hide from partner" stays 100% invisible to the partner.
 5. **Dynamic Categories**: Users can fetch categories dynamically from the database and create custom categories on the fly. These custom categories are automatically shared with their active partners.
 6. **Dynamic Expense Natures**: Users can fetch expense natures dynamically from the database and create custom natures on the fly (e.g. `subscription`, `direct-debit`, `dynamic`). Natures are pre-populated with defaults upon registration and automatically shared with active partners.
@@ -193,7 +194,38 @@ All custom business logic, aggregations, and secured workflows are implemented u
 
 ---
 
-## 5. Local Development Setup
+## 5. React Native Screen Structure & Navigation
+
+The mobile application is structured around a central Tab Navigator (`AppNavigator.tsx`) wrapping 5 premium dashboard screens, and an authentication stack (`AuthNavigator.tsx`) for Login and Sign Up.
+
+### Screen Directory (`src/screens/`)
+
+1. **DashboardScreen (`DashboardScreen.tsx`)**:
+   - The primary command center containing the "Safe to Spend" hero panel, "Budget Health" score bar, a carousel of upcoming bills, smart insights list, and recent transactions.
+
+2. **TogetherScreen (`TogetherScreen.tsx`)**:
+   - The unified joint finance cockpit. Includes:
+     - Combined joint account balance tracker.
+     - Connected Bank Accounts inline management (CRUD).
+     - Pots / Shared Savings Goals dynamic creator and contribution handlers.
+     - Joint ledger spending comparative split progress bar (without Splitwise owes-debt messaging).
+     - Profile sharing triggers for full bidirectional workspace linking.
+
+3. **TransactionsScreen (`TransactionsScreen.tsx`)**:
+   - The main historical ledger showing category-specific transactions with inline editing via `TransactionForm.tsx` and custom month selectors.
+
+4. **AnalyticsScreen (`AnalyticsScreen.tsx`)**:
+   - Dual pie charts tracking monthly spending breakdowns by both Category and Nature of Expense, utilizing custom brand colors with zero blue elements.
+
+5. **SettingsScreen (`SettingsScreen.tsx`)**:
+   - System controls for changing passwords, unlinking workspaces, viewing pending profile share invites, and logging out.
+
+6. **Login & Signup Screens (`LoginScreen.tsx` / `SignupScreen.tsx`)**:
+   - Form wizards for authentication with integrated safe area padding and dark-mode toggles.
+
+---
+
+## 6. Local Development Setup
 
 To run this project on your machine, you must run a local instance of the backend using Supabase Local Development.
 

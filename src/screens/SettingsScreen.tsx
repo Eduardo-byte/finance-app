@@ -1,14 +1,22 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, Alert, ScrollView } from 'react-native';
+import { View, StyleSheet, Alert, ScrollView } from 'react-native';
 import { supabase } from '../services/supabase';
 import { useAuthStore } from '../store/useAuthStore';
-import { Button } from '../components/ui/Button';
-import { Input } from '../components/ui/Input';
+import { useAppTheme } from '../theme';
 import AppLogger from '../utils/logger';
-import { useThemeStore } from '../store/useThemeStore';
+
+// UI Components
+import { AppScreen } from '../components/ui/AppScreen';
+import { AppCard } from '../components/ui/AppCard';
+import { AppText } from '../components/ui/AppText';
+import { AppButton } from '../components/ui/AppButton';
+import { AppBadge } from '../components/ui/AppBadge';
+import { Input } from '../components/ui/Input';
 
 export const SettingsScreen = () => {
     const { user, signOut } = useAuthStore();
+    const { colors, spacing, radius, isDarkMode } = useAppTheme();
+
     const [newPassword, setNewPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [isLoading, setIsLoading] = useState(false);
@@ -19,13 +27,6 @@ export const SettingsScreen = () => {
     const [incomingInvites, setIncomingInvites] = useState<any[]>([]);
     const [sentInvites, setSentInvites] = useState<any[]>([]);
     const [isSharing, setIsSharing] = useState(false);
-
-    const { isDarkMode } = useThemeStore();
-    const themeBg = isDarkMode ? '#090d16' : '#f8fafc';
-    const themeCardBg = isDarkMode ? '#111827' : '#ffffff';
-    const themeBorder = isDarkMode ? '#1e293b' : '#e2e8f0';
-    const themeTextColor = isDarkMode ? '#ffffff' : '#0f172a';
-    const themeMutedText = isDarkMode ? '#94a3b8' : '#64748b';
 
     useEffect(() => {
         fetchLinkedPartner();
@@ -250,217 +251,186 @@ export const SettingsScreen = () => {
     };
 
     return (
-        <ScrollView style={[styles.container, { backgroundColor: themeBg }]}>
-            <View style={[styles.section, { backgroundColor: themeCardBg, borderBottomColor: themeBorder }]}>
-                <Text style={[styles.sectionTitle, { color: themeTextColor }]}>Account Info</Text>
-                <Text style={[styles.emailText, { color: themeMutedText }]}>Logged in as: {user?.email}</Text>
-            </View>
+        <AppScreen withSafeArea={true} scrollable={true}>
+            <View style={{ padding: spacing.md, paddingBottom: 60 }}>
+                {/* Title */}
+                <AppText variant="screenTitle" weight="bold" style={{ marginBottom: spacing.md }}>
+                    Settings
+                </AppText>
 
-            <View style={[styles.section, { backgroundColor: themeCardBg, borderBottomColor: themeBorder }]}>
-                <Text style={[styles.sectionTitle, { color: themeTextColor }]}>Partner Workspace Share (👥 Full App)</Text>
-                {linkedPartner ? (
-                    <View>
-                        <View style={[styles.partnerContainer, { backgroundColor: isDarkMode ? '#052e16' : '#f0fdf4', borderColor: isDarkMode ? '#10b981' : '#bbf7d0' }]}>
-                            <Text style={[styles.partnerStatusText, { color: isDarkMode ? '#10b981' : '#166534' }]}>🟢 Linked Partner Account:</Text>
-                            <Text style={[styles.partnerEmailText, { color: isDarkMode ? '#ffffff' : '#15803d' }]}>{linkedPartner}</Text>
-                            <Text style={[styles.partnerDescription, { color: isDarkMode ? '#94a3b8' : '#475569' }]}>
-                                Your entire app workspace is linked! Both of you can view joint bank accounts, transactions, share categories, natures of expenses, and spending analytics seamlessly.
-                            </Text>
+                {/* Account Info */}
+                <AppCard variant="default" style={styles.card}>
+                    <AppText variant="cardTitle" weight="bold">
+                        Account Info
+                    </AppText>
+                    <AppText variant="body" color="textSecondary" style={{ marginTop: spacing.xs }}>
+                        Logged in as: {user?.email}
+                    </AppText>
+                </AppCard>
+
+                {/* Partner Workspace Share */}
+                <AppCard variant="elevated" style={styles.card}>
+                    <AppText variant="cardTitle" weight="bold" style={{ marginBottom: spacing.sm }}>
+                        Partner Workspace Share (👥 Full App)
+                    </AppText>
+                    {linkedPartner ? (
+                        <View>
+                            <View style={[styles.partnerContainer, { backgroundColor: isDarkMode ? '#052E16' : '#F0FDF4', borderColor: isDarkMode ? colors.primary : '#BBF7D0' }]}>
+                                <AppText variant="caption" weight="bold" color="success">
+                                    🟢 Linked Partner Account:
+                                </AppText>
+                                <AppText variant="cardTitle" weight="bold" style={{ marginVertical: spacing.xs }}>
+                                    {linkedPartner}
+                                </AppText>
+                                <AppText variant="caption" color="textSecondary" style={{ lineHeight: 18 }}>
+                                    Your entire app workspace is linked! Both of you can view joint bank accounts, transactions, share categories, natures of expenses, and spending analytics seamlessly.
+                                </AppText>
+                            </View>
+                            <AppButton
+                                title="Unlink Partner Account"
+                                onPress={handleUnlinkPartner}
+                                variant="outline"
+                                style={{ marginTop: spacing.md }}
+                            />
                         </View>
-                        <Button
-                            title="Unlink Partner Account"
-                            onPress={handleUnlinkPartner}
-                            variant="outline"
-                            style={{ marginTop: 12 }}
-                        />
-                    </View>
-                ) : (
-                    <View>
-                        <Text style={[styles.partnerDescription, { color: themeMutedText }]}>
-                            Link your entire app workspace (accounts, transactions, categories, expense natures, and analytics) with your partner's email address.
-                        </Text>
-                        <Input
-                            placeholder="partner@example.com"
-                            value={partnerEmail}
-                            onChangeText={setPartnerEmail}
-                            autoCapitalize="none"
-                            keyboardType="email-address"
-                        />
-                        <Button
-                            title="Send Link Invitation"
-                            onPress={handleLinkPartner}
-                            isLoading={isSharing}
-                        />
+                    ) : (
+                        <View>
+                            <AppText variant="caption" color="textSecondary" style={{ lineHeight: 18, marginBottom: spacing.md }}>
+                                Link your entire app workspace (accounts, transactions, categories, expense natures, and analytics) with your partner's email address.
+                            </AppText>
+                            <Input
+                                placeholder="partner@example.com"
+                                value={partnerEmail}
+                                onChangeText={setPartnerEmail}
+                                autoCapitalize="none"
+                                keyboardType="email-address"
+                            />
+                            <AppButton
+                                title="Send Link Invitation"
+                                onPress={handleLinkPartner}
+                                isLoading={isSharing}
+                                style={{ marginTop: spacing.sm }}
+                            />
 
-                        {incomingInvites.length > 0 && (
-                            <View style={{ marginTop: 20 }}>
-                                <Text style={[styles.subTitle, { color: themeTextColor }]}>📩 Incoming Link Invitations</Text>
-                                {incomingInvites.map((invite) => (
-                                    <View key={invite.id} style={[styles.inviteItem, { backgroundColor: isDarkMode ? '#1e293b' : '#eff6ff', borderColor: isDarkMode ? '#10b981' : '#bfdbfe' }]}>
-                                        <Text style={[styles.inviteText, { color: isDarkMode ? '#ffffff' : '#1e3a8a' }]}>
-                                            <Text style={{ fontWeight: 'bold' }}>{invite.sharer_email}</Text> wants to link app accounts with you.
-                                        </Text>
-                                        <View style={styles.inviteButtons}>
-                                            <Button
-                                                title="Accept"
-                                                onPress={() => handleAcceptInvite(invite.id)}
-                                                style={{ flex: 1, height: 36 }}
-                                            />
-                                            <Button
-                                                title="Decline"
-                                                variant="outline"
-                                                onPress={() => handleDeclineInvite(invite.id)}
-                                                style={{ flex: 1, height: 36 }}
-                                            />
+                            {/* Incoming Invitations */}
+                            {incomingInvites.length > 0 && (
+                                <View style={{ marginTop: spacing.lg }}>
+                                    <AppText variant="cardTitle" weight="bold" style={{ marginBottom: spacing.sm }}>
+                                        📩 Incoming Link Invitations
+                                    </AppText>
+                                    {incomingInvites.map((invite) => (
+                                        <View key={invite.id} style={[styles.inviteCard, { borderColor: colors.primary, backgroundColor: isDarkMode ? '#1E293B' : '#E6FBF4' }]}>
+                                            <AppText variant="body" style={{ lineHeight: 20 }}>
+                                                <AppText weight="bold">{invite.sharer_email}</AppText> wants to link app accounts with you.
+                                            </AppText>
+                                            <View style={styles.inviteButtons}>
+                                                <AppButton
+                                                    title="Accept"
+                                                    onPress={() => handleAcceptInvite(invite.id)}
+                                                    style={{ flex: 1, minHeight: 38 }}
+                                                />
+                                                <AppButton
+                                                    title="Decline"
+                                                    variant="outline"
+                                                    onPress={() => handleDeclineInvite(invite.id)}
+                                                    style={{ flex: 1, minHeight: 38 }}
+                                                />
+                                            </View>
                                         </View>
-                                    </View>
-                                ))}
-                            </View>
-                        )}
+                                    ))}
+                                </View>
+                            )}
 
-                        {sentInvites.length > 0 && (
-                            <View style={{ marginTop: 20 }}>
-                                <Text style={[styles.subTitle, { color: themeTextColor }]}>✉️ Sent Invitations (Pending Partner)</Text>
-                                {sentInvites.map((invite) => (
-                                    <View key={invite.id} style={[styles.sentInviteItem, { backgroundColor: themeCardBg, borderColor: themeBorder }]}>
-                                        <Text style={[styles.sentInviteText, { color: themeMutedText }]}>
-                                            Waiting for: <Text style={{ fontWeight: 'bold' }}>{invite.shared_with_email}</Text>
-                                        </Text>
-                                    </View>
-                                ))}
-                            </View>
-                        )}
-                    </View>
-                )}
-            </View>
+                            {/* Sent Invitations */}
+                            {sentInvites.length > 0 && (
+                                <View style={{ marginTop: spacing.lg }}>
+                                    <AppText variant="cardTitle" weight="bold" style={{ marginBottom: spacing.sm }}>
+                                        ✉️ Sent Invitations (Pending Partner)
+                                    </AppText>
+                                    {sentInvites.map((invite) => (
+                                        <View key={invite.id} style={[styles.sentInviteItem, { borderColor: colors.border }]}>
+                                            <AppText variant="body" color="textSecondary">
+                                                Waiting for: <AppText weight="bold">{invite.shared_with_email}</AppText>
+                                            </AppText>
+                                        </View>
+                                    ))}
+                                </View>
+                            )}
+                        </View>
+                    )}
+                </AppCard>
 
-            <View style={[styles.section, { backgroundColor: themeCardBg, borderBottomColor: themeBorder }]}>
-                <Text style={[styles.sectionTitle, { color: themeTextColor }]}>Security</Text>
-                <Input
-                    label="New Password"
-                    placeholder="••••••••"
-                    value={newPassword}
-                    onChangeText={setNewPassword}
-                    secureTextEntry
-                />
-                <Input
-                    label="Confirm New Password"
-                    placeholder="••••••••"
-                    value={confirmPassword}
-                    onChangeText={setConfirmPassword}
-                    secureTextEntry
-                />
-                <Button
-                    title="Update Password"
-                    onPress={handleUpdatePassword}
-                    isLoading={isLoading}
-                    variant="outline"
-                />
-            </View>
+                {/* Security Section */}
+                <AppCard variant="default" style={styles.card}>
+                    <AppText variant="cardTitle" weight="bold" style={{ marginBottom: spacing.sm }}>
+                        Security
+                    </AppText>
+                    <Input
+                        label="New Password"
+                        placeholder="••••••••"
+                        value={newPassword}
+                        onChangeText={setNewPassword}
+                        secureTextEntry
+                    />
+                    <Input
+                        label="Confirm New Password"
+                        placeholder="••••••••"
+                        value={confirmPassword}
+                        onChangeText={setConfirmPassword}
+                        secureTextEntry
+                    />
+                    <AppButton
+                        title="Update Password"
+                        onPress={handleUpdatePassword}
+                        isLoading={isLoading}
+                        variant="outline"
+                        style={{ marginTop: spacing.sm }}
+                    />
+                </AppCard>
 
-            <View style={styles.footer}>
-                <Button
-                    title="Logout"
-                    onPress={handleLogout}
-                    variant="danger"
-                />
-                <Text style={[styles.versionText, { color: themeMutedText }]}>Version 1.0.0</Text>
+                {/* Footer Section */}
+                <View style={[styles.footer, { marginTop: spacing.xl }]}>
+                    <AppButton
+                        title="Logout"
+                        onPress={handleLogout}
+                        variant="danger"
+                    />
+                    <AppText variant="caption" color="textSecondary" align="center" style={{ marginTop: spacing.md }}>
+                        Version 1.0.0
+                    </AppText>
+                </View>
             </View>
-        </ScrollView>
+        </AppScreen>
     );
 };
 
 const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: '#f8fafc',
-    },
-    section: {
-        backgroundColor: '#ffffff',
-        padding: 24,
-        marginBottom: 12,
-        borderBottomWidth: 1,
-        borderBottomColor: '#e2e8f0',
-    },
-    sectionTitle: {
-        fontSize: 18,
-        fontWeight: 'bold',
-        color: '#0f172a',
+    card: {
         marginBottom: 16,
     },
-    emailText: {
-        fontSize: 16,
-        color: '#64748b',
-    },
     partnerContainer: {
-        backgroundColor: '#f0fdf4',
         padding: 16,
-        borderRadius: 8,
+        borderRadius: 12,
         borderWidth: 1,
-        borderColor: '#bbf7d0',
     },
-    partnerStatusText: {
-        fontSize: 14,
-        fontWeight: 'bold',
-        color: '#166534',
-        marginBottom: 4,
-    },
-    partnerEmailText: {
-        fontSize: 18,
-        fontWeight: 'bold',
-        color: '#15803d',
-        marginBottom: 12,
-    },
-    partnerDescription: {
-        fontSize: 14,
-        color: '#475569',
-        lineHeight: 20,
-        marginBottom: 12,
-    },
-    subTitle: {
-        fontSize: 15,
-        fontWeight: 'bold',
-        color: '#0f172a',
-        marginBottom: 10,
-    },
-    inviteItem: {
-        backgroundColor: '#eff6ff',
+    inviteCard: {
         padding: 16,
-        borderRadius: 8,
+        borderRadius: 12,
         borderWidth: 1,
-        borderColor: '#bfdbfe',
         marginBottom: 12,
-    },
-    inviteText: {
-        fontSize: 14,
-        color: '#1e3a8a',
-        marginBottom: 8,
-        lineHeight: 20,
     },
     inviteButtons: {
         flexDirection: 'row',
         gap: 8,
+        marginTop: 12,
     },
     sentInviteItem: {
-        backgroundColor: '#f8fafc',
         padding: 12,
-        borderRadius: 8,
+        borderRadius: 12,
         borderWidth: 1,
-        borderColor: '#e2e8f0',
         marginBottom: 8,
     },
-    sentInviteText: {
-        fontSize: 14,
-        color: '#64748b',
-    },
     footer: {
-        padding: 24,
-        marginTop: 20,
-    },
-    versionText: {
-        textAlign: 'center',
-        color: '#94a3b8',
-        fontSize: 12,
-        marginTop: 16,
+        width: '100%',
     },
 });

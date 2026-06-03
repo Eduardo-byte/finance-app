@@ -3,38 +3,39 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { AppTabsParamList } from '../types/navigation';
 import { DashboardScreen } from '../screens/DashboardScreen';
 import { TogetherScreen } from '../screens/TogetherScreen';
+import { BudgetsScreen } from '../screens/BudgetsScreen';
 import { TransactionsScreen } from '../screens/TransactionsScreen';
 import { AnalyticsScreen } from '../screens/AnalyticsScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
-import { LayoutDashboard, Wallet, ArrowLeftRight, Settings, PieChart, Heart } from 'lucide-react-native';
-import { useThemeStore } from '../store/useThemeStore';
+import { LayoutDashboard, ArrowLeftRight, Settings, PieChart, Heart, Flame, Wallet } from 'lucide-react-native';
+import { useAppTheme } from '../theme';
 
 const Tab = createBottomTabNavigator<AppTabsParamList>();
 
 export const AppNavigator = () => {
-    const { isDarkMode } = useThemeStore();
-    const themeCardBg = isDarkMode ? '#111827' : '#ffffff';
-    const themeBorder = isDarkMode ? '#1e293b' : '#e2e8f0';
-    const themeTextColor = isDarkMode ? '#ffffff' : '#0f172a';
+    const { colors, radius } = useAppTheme();
 
     return (
         <Tab.Navigator
             screenOptions={{
-                tabBarActiveTintColor: '#10b981',
-                tabBarInactiveTintColor: '#64748b',
+                tabBarActiveTintColor: colors.primary,
+                tabBarInactiveTintColor: colors.textSecondary,
                 tabBarStyle: {
-                    backgroundColor: themeCardBg,
-                    borderTopColor: themeBorder,
+                    backgroundColor: colors.surface,
+                    borderTopColor: colors.border,
+                    elevation: 8,
+                    shadowOpacity: 0.1,
+                    shadowOffset: { width: 0, height: -2 },
                 },
                 headerStyle: {
-                    backgroundColor: themeCardBg,
-                    borderBottomColor: themeBorder,
+                    backgroundColor: colors.surface,
+                    borderBottomColor: colors.border,
                     borderBottomWidth: 1,
                     elevation: 0,
                     shadowOpacity: 0,
                 },
                 headerTitleStyle: {
-                    color: themeTextColor,
+                    color: colors.textPrimary,
                     fontWeight: 'bold',
                 },
             }}
@@ -43,6 +44,7 @@ export const AppNavigator = () => {
                 name="Dashboard"
                 component={DashboardScreen}
                 options={{
+                    headerShown: false,
                     tabBarIcon: ({ color, size }) => <LayoutDashboard color={color} size={size} />,
                 }}
             />
@@ -50,7 +52,15 @@ export const AppNavigator = () => {
                 name="Together"
                 component={TogetherScreen}
                 options={{
-                    tabBarIcon: ({ color, size }) => <Heart color={color} size={size} />,
+                    title: 'Accounts',
+                    tabBarIcon: ({ color, size }) => <Wallet color={color} size={size} />,
+                }}
+            />
+            <Tab.Screen
+                name="Budgets"
+                component={BudgetsScreen}
+                options={{
+                    tabBarIcon: ({ color, size }) => <Flame color={color} size={size} />,
                 }}
             />
             <Tab.Screen

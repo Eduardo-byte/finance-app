@@ -28,7 +28,7 @@ For each new feature set, we will follow these exact steps:
   - Refactor `manage-accounts` Edge Function to remove explicit `.eq('user_id', user.id)` and rely on the new RLS policies.
   - Refactor `manage-transactions` Edge Function to support shared transactions.
   - Add "Hide from partner" privacy toggle to `TransactionForm.tsx`.
-  - Build UI in `AccountsScreen` or `SettingsScreen` to manage account sharing (invite by email).
+  - Build UI in `TogetherScreen` or `SettingsScreen` to manage account sharing and workspace linking (invite by email).
 
 - [x] **Milestone 4**: **Dynamic Categories & Manual Recurring**
   - Implement dynamic category fetching from the database.

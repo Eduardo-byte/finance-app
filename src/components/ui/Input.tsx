@@ -25,7 +25,7 @@ export const Input = ({ label, error, style, containerStyle, secureTextEntry, ..
             {label && <Text style={[styles.label, { color: labelColor }]}>{label}</Text>}
             <View style={styles.inputWrapper}>
                 <TextInput
-                    style={[styles.input, { backgroundColor: inputBg, borderColor: inputBorder, color: inputTextColor }, error ? styles.inputError : null, style, isPassword && styles.inputWithIcon]}
+                    style={[styles.input, style, { backgroundColor: inputBg, borderColor: inputBorder, color: inputTextColor }, error ? styles.inputError : null, isPassword && styles.inputWithIcon]}
                     placeholderTextColor="#94a3b8"
                     secureTextEntry={isPassword && !isPasswordVisible}
                     {...props}

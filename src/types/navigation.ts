@@ -6,6 +6,7 @@ export type AuthStackParamList = {
 export type AppTabsParamList = {
   Dashboard: undefined;
   Together: undefined;
+  Budgets: undefined;
   Transactions: undefined;
   Analytics: undefined;
   Settings: undefined;

@@ -1,23 +1,30 @@
 import React, { useState, useCallback } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { PieChart } from 'react-native-gifted-charts';
-import { ChevronLeft, ChevronRight, PieChart as PieIcon, BarChart3 } from 'lucide-react-native';
+import { ChevronLeft, ChevronRight, PieChart as PieIcon, BarChart3, TrendingUp, Sparkles, FolderOpen, Heart } from 'lucide-react-native';
 import { callEdgeFunction } from '../services/api';
-import { StatCard } from '../components/dashboard/StatCard';
-import { useThemeStore } from '../store/useThemeStore';
+import { useAppTheme } from '../theme';
+
+// UI Components
+import { AppScreen } from '../components/ui/AppScreen';
+import { AppCard } from '../components/ui/AppCard';
+import { AppText } from '../components/ui/AppText';
+import { AppButton } from '../components/ui/AppButton';
+import { AppSectionHeader } from '../components/ui/AppSectionHeader';
+import { AppProgressBar } from '../components/ui/AppProgressBar';
+import { AmountText } from '../components/ui/AmountText';
+import { StatCard } from '../components/ui/StatCard';
+import { EmptyState } from '../components/ui/EmptyState';
 
 export const AnalyticsScreen = () => {
+    const { colors, spacing, radius } = useAppTheme();
     const [isLoading, setIsLoading] = useState(true);
     const [data, setData] = useState<any>(null);
     const [currentDate, setCurrentDate] = useState(new Date());
 
-    const { isDarkMode } = useThemeStore();
-    const themeBg = isDarkMode ? '#090d16' : '#f8fafc';
-    const themeCardBg = isDarkMode ? '#111827' : '#ffffff';
-    const themeBorder = isDarkMode ? '#1e293b' : '#e2e8f0';
-    const themeTextColor = isDarkMode ? '#ffffff' : '#0f172a';
-    const themeMutedText = isDarkMode ? '#94a3b8' : '#64748b';
+    // Segment State
+    const [activeTab, setActiveTab] = useState<'category' | 'nature'>('category');
 
     const fetchAnalytics = async () => {
         setIsLoading(true);
@@ -49,8 +56,11 @@ export const AnalyticsScreen = () => {
 
     if (isLoading && !data) {
         return (
-            <View style={styles.center}>
-                <ActivityIndicator size="large" color="#2563eb" />
+            <View style={[styles.center, { backgroundColor: colors.background }]}>
+                <ActivityIndicator size="large" color={colors.primary} />
+                <AppText variant="body" color="textSecondary" style={{ marginTop: spacing.sm }}>
+                    Compiling transactional trends...
+                </AppText>
             </View>
         );
     }
@@ -67,220 +77,234 @@ export const AnalyticsScreen = () => {
         text: item.name,
     })) || [];
 
+    const activePieData = activeTab === 'category' ? pieData : naturePieData;
+    const activeRawData = activeTab === 'category' ? (data?.byCategory || []) : (data?.byNature || []);
+
+    const totalIncome = data?.summary?.totalIncome || 0;
+    const totalExpense = data?.summary?.totalExpense || 0;
+    const netSavings = totalIncome - totalExpense;
+
     return (
-        <ScrollView style={[styles.container, { backgroundColor: themeBg }]}>
-            <View style={styles.header}>
-                <Text style={[styles.title, { color: themeTextColor }]}>Spending Insights</Text>
-                <View style={[styles.monthSelector, { backgroundColor: themeCardBg, borderColor: themeBorder }]}>
-                    <TouchableOpacity onPress={() => changeMonth(-1)}>
-                        <ChevronLeft color={themeTextColor} />
+        <AppScreen withSafeArea={true} scrollable={true} onRefresh={fetchAnalytics} refreshing={isLoading}>
+            {/* Elegant Header with Month Picker */}
+            <View style={[styles.header, { padding: spacing.md }]}>
+                <View>
+                    <AppText variant="screenTitle" weight="bold">
+                        Analytics
+                    </AppText>
+                    <AppText variant="caption" color="textSecondary" style={{ marginTop: 2 }}>
+                        Visualizing cash flow behaviors & distributions.
+                    </AppText>
+                </View>
+
+                <View style={[styles.monthSelector, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                    <TouchableOpacity onPress={() => changeMonth(-1)} style={styles.chevron}>
+                        <ChevronLeft size={18} color={colors.textPrimary} />
                     </TouchableOpacity>
-                    <Text style={[styles.monthText, { color: themeTextColor }]}>{monthYear}</Text>
-                    <TouchableOpacity onPress={() => changeMonth(1)}>
-                        <ChevronRight color={themeTextColor} />
+                    <AppText variant="caption" weight="bold">
+                        {monthYear}
+                    </AppText>
+                    <TouchableOpacity onPress={() => changeMonth(1)} style={styles.chevron}>
+                        <ChevronRight size={18} color={colors.textPrimary} />
                     </TouchableOpacity>
                 </View>
             </View>
 
-            <View style={styles.statsGrid}>
-                <StatCard
-                    label="Income"
-                    value={data?.summary?.totalIncome || 0}
-                    type="income"
-                />
-                <StatCard
-                    label="Expenses"
-                    value={data?.summary?.totalExpense || 0}
-                    type="expense"
-                />
-            </View>
-
-            <View style={[styles.chartSection, { backgroundColor: themeCardBg, borderColor: themeBorder }]}>
-                <View style={styles.sectionHeader}>
-                    <PieIcon size={20} color="#10b981" />
-                    <Text style={[styles.sectionTitle, { color: themeTextColor }]}>Expenses by Category</Text>
+            <View style={{ paddingHorizontal: spacing.md, paddingBottom: 60 }}>
+                {/* Stats Summary cards */}
+                <View style={[styles.statsGrid, { marginBottom: spacing.md }]}>
+                    <StatCard label="Total Income" value={totalIncome} type="income" />
+                    <StatCard label="Total Expenses" value={totalExpense} type="expense" />
                 </View>
 
-                {pieData.length > 0 ? (
-                    <View style={styles.chartContainer}>
-                        <PieChart
-                            data={pieData}
-                            donut
-                            radius={120}
-                            innerRadius={60}
-                            innerCircleColor={themeCardBg}
-                            showText={false}
-                            focusOnPress
-                        />
-                        <View style={styles.legendContainer}>
-                            {data.byCategory.map((item: any, index: number) => (
-                                <View key={index} style={styles.legendItem}>
-                                    <View style={[styles.legendDot, { backgroundColor: item.color }]} />
-                                    <Text style={[styles.legendLabel, { color: themeMutedText }]}>{item.name}</Text>
-                                    <Text style={[styles.legendValue, { color: themeTextColor }]}>${item.value.toFixed(2)}</Text>
+                <AppCard variant="elevated" style={styles.savingsCard}>
+                    <AppText variant="caption" color="textSecondary" weight="medium" style={{ textTransform: 'uppercase' }}>
+                        Net Savings / Cash Left
+                    </AppText>
+                    <AmountText value={netSavings} type={netSavings >= 0 ? 'positive' : 'negative'} variant="sectionTitle" weight="bold" style={{ marginTop: 2 }} />
+                </AppCard>
+
+                {/* Tab Segment Selector */}
+                <View style={[styles.segmentContainer, { backgroundColor: colors.surfaceMuted, borderRadius: radius.md }]}>
+                    <TouchableOpacity
+                        style={[
+                            styles.segmentButton,
+                            activeTab === 'category' && { backgroundColor: colors.surface, ...radius },
+                        ]}
+                        onPress={() => setActiveTab('category')}
+                        activeOpacity={0.8}
+                    >
+                        <FolderOpen size={16} color={activeTab === 'category' ? colors.primary : colors.textSecondary} style={{ marginRight: 6 }} />
+                        <AppText variant="caption" weight="bold" color={activeTab === 'category' ? 'primary' : 'textSecondary'}>
+                            By Category
+                        </AppText>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                        style={[
+                            styles.segmentButton,
+                            activeTab === 'nature' && { backgroundColor: colors.surface, ...radius },
+                        ]}
+                        onPress={() => setActiveTab('nature')}
+                        activeOpacity={0.8}
+                    >
+                        <TrendingUp size={16} color={activeTab === 'nature' ? colors.primary : colors.textSecondary} style={{ marginRight: 6 }} />
+                        <AppText variant="caption" weight="bold" color={activeTab === 'nature' ? 'primary' : 'textSecondary'}>
+                            By Nature
+                        </AppText>
+                    </TouchableOpacity>
+                </View>
+
+                {/* Visual Chart Section Card */}
+                <AppCard variant="elevated" style={styles.chartCard}>
+                    <View style={styles.chartHeader}>
+                        <PieIcon size={18} color={colors.primary} />
+                        <AppText variant="cardTitle" weight="bold" style={{ marginLeft: spacing.xs }}>
+                            Spending Breakdown
+                        </AppText>
+                    </View>
+
+                    {activePieData.length > 0 ? (
+                        <View style={styles.chartContainer}>
+                            <View style={styles.chartWrap}>
+                                <PieChart
+                                    data={activePieData}
+                                    donut
+                                    radius={90}
+                                    innerRadius={50}
+                                    innerCircleColor={colors.surface}
+                                    showText={false}
+                                    focusOnPress
+                                />
+                                <View style={styles.chartCenterText}>
+                                    <AppText variant="label" weight="bold" color="textSecondary" align="center">
+                                        TOTAL
+                                    </AppText>
+                                    <AmountText value={totalExpense} showSign={false} variant="cardTitle" weight="bold" style={{ textAlign: 'center' }} />
                                 </View>
-                            ))}
+                            </View>
+
+                            {/* Polished Legends aligned beautifully */}
+                            <View style={[styles.legendList, { marginTop: spacing.md }]}>
+                                {activeRawData.map((item: any, index: number) => {
+                                    const percent = totalExpense > 0 ? (item.value / totalExpense) * 100 : 0;
+                                    return (
+                                        <View key={index} style={[styles.legendRow, { borderBottomColor: colors.border }]}>
+                                            <View style={styles.legendLeft}>
+                                                <View style={[styles.legendDot, { backgroundColor: item.color }]} />
+                                                <AppText variant="caption" weight="medium" style={{ marginLeft: spacing.sm }}>
+                                                    {item.name}
+                                                </AppText>
+                                            </View>
+                                            <View style={styles.legendRight}>
+                                                <AmountText value={item.value} showSign={false} variant="caption" weight="bold" />
+                                                <AppText variant="label" color="textSecondary" style={{ marginLeft: spacing.xs }}>
+                                                    ({percent.toFixed(1)}%)
+                                                </AppText>
+                                            </View>
+                                        </View>
+                                    );
+                                })}
+                            </View>
                         </View>
-                    </View>
-                ) : (
-                    <View style={styles.emptyChart}>
-                        <Text style={[styles.emptyText, { color: themeMutedText }]}>No expenses found for this month.</Text>
-                    </View>
-                )}
-            </View>
-
-            <View style={[styles.chartSection, { backgroundColor: themeCardBg, borderColor: themeBorder }]}>
-                <View style={styles.sectionHeader}>
-                    <PieIcon size={20} color="#10b981" />
-                    <Text style={[styles.sectionTitle, { color: themeTextColor }]}>Expenses by Nature of Expense</Text>
-                </View>
-
-                {naturePieData.length > 0 ? (
-                    <View style={styles.chartContainer}>
-                        <PieChart
-                            data={naturePieData}
-                            donut
-                            radius={120}
-                            innerRadius={60}
-                            innerCircleColor={themeCardBg}
-                            showText={false}
-                            focusOnPress
+                    ) : (
+                        <EmptyState
+                            title="No expenses tracked"
+                            description="Add transactions to view category ratios and expense nature breakdown graphs."
+                            style={{ marginVertical: 30 }}
                         />
-                        <View style={styles.legendContainer}>
-                            {data.byNature.map((item: any, index: number) => (
-                                <View key={index} style={styles.legendItem}>
-                                    <View style={[styles.legendDot, { backgroundColor: item.color }]} />
-                                    <Text style={[styles.legendLabel, { color: themeMutedText }]}>{item.name}</Text>
-                                    <Text style={[styles.legendValue, { color: themeTextColor }]}>${item.value.toFixed(2)}</Text>
-                                </View>
-                            ))}
-                        </View>
-                    </View>
-                ) : (
-                    <View style={styles.emptyChart}>
-                        <Text style={[styles.emptyText, { color: themeMutedText }]}>No expenses found for this month.</Text>
-                    </View>
-                )}
+                    )}
+                </AppCard>
             </View>
-
-            <View style={[styles.chartSection, { backgroundColor: themeCardBg, borderColor: themeBorder }]}>
-                <View style={styles.sectionHeader}>
-                    <BarChart3 size={20} color="#10b981" />
-                    <Text style={[styles.sectionTitle, { color: themeTextColor }]}>Net Balance</Text>
-                </View>
-                <StatCard
-                    label="Net Savings"
-                    value={data?.summary?.netBalance || 0}
-                    type={data?.summary?.netBalance >= 0 ? 'income' : 'expense'}
-                />
-            </View>
-            <View style={{ height: 40 }} />
-        </ScrollView>
+        </AppScreen>
     );
 };
 
 const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: '#f8fafc',
-    },
     center: {
         flex: 1,
         justifyContent: 'center',
         alignItems: 'center',
-        backgroundColor: '#f8fafc',
     },
     header: {
-        padding: 24,
-        paddingBottom: 12,
-    },
-    title: {
-        fontSize: 24,
-        fontWeight: 'bold',
-        color: '#0f172a',
-        marginBottom: 16,
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
     },
     monthSelector: {
         flexDirection: 'row',
         alignItems: 'center',
-        justifyContent: 'space-between',
-        backgroundColor: '#ffffff',
-        padding: 12,
-        borderRadius: 12,
         borderWidth: 1,
-        borderColor: '#e2e8f0',
+        borderRadius: 16,
+        paddingHorizontal: 8,
+        paddingVertical: 4,
     },
-    monthText: {
-        fontSize: 16,
-        fontWeight: '600',
-        color: '#0f172a',
+    chevron: {
+        padding: 4,
     },
     statsGrid: {
         flexDirection: 'row',
-        paddingHorizontal: 24,
-        gap: 12,
-        marginBottom: 24,
+        gap: 8,
     },
-    chartSection: {
-        backgroundColor: '#ffffff',
-        marginHorizontal: 24,
-        marginBottom: 24,
-        borderRadius: 16,
-        padding: 20,
-        borderWidth: 1,
-        borderColor: '#e2e8f0',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.05,
-        shadowRadius: 5,
-        elevation: 1,
+    savingsCard: {
+        marginVertical: 0,
+        marginBottom: 16,
     },
-    sectionHeader: {
+    segmentContainer: {
+        flexDirection: 'row',
+        padding: 4,
+        marginBottom: 16,
+    },
+    segmentButton: {
+        flex: 1,
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 8,
-        marginBottom: 20,
+        justifyContent: 'center',
+        paddingVertical: 10,
     },
-    sectionTitle: {
-        fontSize: 18,
-        fontWeight: 'bold',
-        color: '#0f172a',
+    chartCard: {
+        marginVertical: 0,
+    },
+    chartHeader: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        marginBottom: 16,
     },
     chartContainer: {
         alignItems: 'center',
-    },
-    legendContainer: {
         width: '100%',
-        marginTop: 24,
     },
-    legendItem: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        marginBottom: 8,
-    },
-    legendDot: {
-        width: 12,
-        height: 12,
-        borderRadius: 6,
-        marginRight: 8,
-    },
-    legendLabel: {
-        flex: 1,
-        fontSize: 14,
-        color: '#64748b',
-    },
-    legendValue: {
-        fontSize: 14,
-        fontWeight: '600',
-        color: '#0f172a',
-    },
-    emptyChart: {
-        height: 150,
+    chartWrap: {
+        position: 'relative',
         justifyContent: 'center',
         alignItems: 'center',
     },
-    emptyText: {
-        color: '#64748b',
-        fontStyle: 'italic',
+    chartCenterText: {
+        position: 'absolute',
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    legendList: {
+        width: '100%',
+    },
+    legendRow: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        paddingVertical: 10,
+        borderBottomWidth: StyleSheet.hairlineWidth,
+    },
+    legendLeft: {
+        flexDirection: 'row',
+        alignItems: 'center',
+    },
+    legendDot: {
+        width: 10,
+        height: 10,
+        borderRadius: 5,
+    },
+    legendRight: {
+        flexDirection: 'row',
+        alignItems: 'center',
     },
 });
