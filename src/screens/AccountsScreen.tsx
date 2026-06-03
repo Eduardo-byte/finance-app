@@ -6,6 +6,7 @@ import { callEdgeFunction } from '../services/api';
 import { Plus, Trash2, Share2 } from 'lucide-react-native';
 import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
+import { useThemeStore } from '../store/useThemeStore';
 
 export const AccountsScreen = () => {
     const [accounts, setAccounts] = useState<any[]>([]);
@@ -22,6 +23,13 @@ export const AccountsScreen = () => {
     const [selectedAccountForShare, setSelectedAccountForShare] = useState<any>(null);
     const [shareEmail, setShareEmail] = useState('');
     const [isSharing, setIsSharing] = useState(false);
+
+    const { isDarkMode } = useThemeStore();
+    const themeBg = isDarkMode ? '#090d16' : '#f8fafc';
+    const themeCardBg = isDarkMode ? '#111827' : '#ffffff';
+    const themeBorder = isDarkMode ? '#1e293b' : '#e2e8f0';
+    const themeTextColor = isDarkMode ? '#ffffff' : '#0f172a';
+    const themeMutedText = isDarkMode ? '#94a3b8' : '#64748b';
 
     const fetchAccounts = useCallback(async () => {
         const { data, error } = await supabase.from('accounts').select('*').order('created_at', { ascending: false });
@@ -149,13 +157,13 @@ export const AccountsScreen = () => {
     };
 
     const renderItem = ({ item }: { item: any }) => (
-        <View style={styles.accountItem}>
+        <View style={[styles.accountItem, { backgroundColor: themeCardBg, borderColor: themeBorder }]}>
             <TouchableOpacity style={{ flex: 1, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }} onPress={() => handleOpenModal(item)}>
                 <View>
-                    <Text style={styles.accountName}>{item.name}</Text>
-                    <Text style={styles.accountType}>{item.type.toUpperCase()}</Text>
+                    <Text style={[styles.accountName, { color: themeTextColor }]}>{item.name}</Text>
+                    <Text style={[styles.accountType, { color: themeMutedText }]}>{item.type.toUpperCase()}</Text>
                 </View>
-                <Text style={styles.accountBalance}>${item.balance.toFixed(2)}</Text>
+                <Text style={[styles.accountBalance, { color: themeTextColor }]}>${item.balance.toFixed(2)}</Text>
             </TouchableOpacity>
             <TouchableOpacity
                 style={styles.shareButtonContainer}
@@ -168,14 +176,14 @@ export const AccountsScreen = () => {
     );
 
     return (
-        <View style={styles.container}>
+        <View style={[styles.container, { backgroundColor: themeBg }]}>
             <FlatList
                 data={accounts}
                 keyExtractor={(item) => item.id}
                 renderItem={renderItem}
                 contentContainerStyle={styles.listContent}
                 refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-                ListEmptyComponent={<Text style={styles.emptyText}>No accounts found. Add one to get started!</Text>}
+                ListEmptyComponent={<Text style={[styles.emptyText, { color: themeMutedText }]}>No accounts found. Add one to get started!</Text>}
             />
 
             <TouchableOpacity style={styles.fab} onPress={() => handleOpenModal()}>
@@ -184,9 +192,9 @@ export const AccountsScreen = () => {
 
             <Modal visible={isShareModalVisible} animationType="fade" transparent={true}>
                 <View style={styles.modalOverlay}>
-                    <View style={styles.shareModalContent}>
-                        <Text style={styles.modalTitle}>Link Partner & Share App</Text>
-                        <Text style={styles.modalSubtitle}>
+                    <View style={[styles.shareModalContent, { backgroundColor: themeCardBg, borderColor: themeBorder }]}>
+                        <Text style={[styles.modalTitle, { color: themeTextColor }]}>Link Partner & Share App</Text>
+                        <Text style={[styles.modalSubtitle, { color: themeMutedText }]}>
                             Invite your partner to view and manage this account and link your entire workspaces together! They will see your accounts, joint transactions, custom categories, expense natures, and Spending Analytics.
                         </Text>
 
@@ -218,9 +226,9 @@ export const AccountsScreen = () => {
 
             <Modal visible={isModalVisible} animationType="slide" transparent={true}>
                 <View style={styles.modalContainer}>
-                    <View style={styles.modalContent}>
+                    <View style={[styles.modalContent, { backgroundColor: themeCardBg, borderColor: themeBorder }]}>
                         <View style={styles.modalHeader}>
-                            <Text style={styles.modalTitle}>{editingAccount ? 'Edit Account' : 'New Account'}</Text>
+                            <Text style={[styles.modalTitle, { color: themeTextColor }]}>{editingAccount ? 'Edit Account' : 'New Account'}</Text>
                             {editingAccount && (
                                 <TouchableOpacity onPress={handleDeleteAccount} style={styles.deleteButton}>
                                     <Trash2 color="#ef4444" size={20} />
@@ -230,15 +238,15 @@ export const AccountsScreen = () => {
                         <Input label="Account Name" placeholder="e.g. Main Bank" value={name} onChangeText={setName} />
                         <Input label="Initial Balance" placeholder="0.00" keyboardType="numeric" value={balance} onChangeText={setBalance} />
 
-                        <Text style={styles.label}>Account Type</Text>
+                        <Text style={[styles.label, { color: themeMutedText }]}>Account Type</Text>
                         <View style={styles.typeContainer}>
                             {['bank', 'cash', 'credit'].map((t) => (
                                 <TouchableOpacity
                                     key={t}
-                                    style={[styles.typeButton, type === t && styles.typeButtonActive]}
+                                    style={[styles.typeButton, { backgroundColor: themeCardBg, borderColor: themeBorder }, type === t && styles.typeButtonActive]}
                                     onPress={() => setType(t)}
                                 >
-                                    <Text style={[styles.typeText, type === t && styles.typeTextActive]}>{t.toUpperCase()}</Text>
+                                    <Text style={[styles.typeText, { color: themeMutedText }, type === t && styles.typeTextActive]}>{t.toUpperCase()}</Text>
                                 </TouchableOpacity>
                             ))}
                         </View>

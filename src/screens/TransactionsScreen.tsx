@@ -4,6 +4,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { callEdgeFunction } from '../services/api';
 import { Plus, ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { TransactionForm } from '../components/transactions/TransactionForm';
+import { useThemeStore } from '../store/useThemeStore';
 
 export const TransactionsScreen = () => {
     const [transactions, setTransactions] = useState<any[]>([]);
@@ -11,6 +12,13 @@ export const TransactionsScreen = () => {
     const [isFormVisible, setIsFormVisible] = useState(false);
     const [editingTransaction, setEditingTransaction] = useState<any | null>(null);
     const [selectedDate, setSelectedDate] = useState(new Date());
+
+    const { isDarkMode } = useThemeStore();
+    const themeBg = isDarkMode ? '#090d16' : '#f8fafc';
+    const themeCardBg = isDarkMode ? '#111827' : '#ffffff';
+    const themeBorder = isDarkMode ? '#1e293b' : '#e2e8f0';
+    const themeTextColor = isDarkMode ? '#ffffff' : '#0f172a';
+    const themeMutedText = isDarkMode ? '#94a3b8' : '#64748b';
 
     const fetchTransactions = useCallback(async () => {
         try {
@@ -62,12 +70,12 @@ export const TransactionsScreen = () => {
     };
 
     const renderItem = ({ item }: { item: any }) => (
-        <TouchableOpacity style={styles.transactionItem} onPress={() => handleOpenForm(item)}>
+        <TouchableOpacity style={[styles.transactionItem, { backgroundColor: themeCardBg, borderColor: themeBorder }]} onPress={() => handleOpenForm(item)}>
             <View style={styles.leftContent}>
                 <View style={[styles.typeIndicator, { backgroundColor: item.type === 'income' ? '#10b981' : '#ef4444' }]} />
                 <View>
-                    <Text style={styles.txTitle}>{item.note || 'Transaction'}</Text>
-                    <Text style={styles.txSubtitle}>
+                    <Text style={[styles.txTitle, { color: themeTextColor }]}>{item.note || 'Transaction'}</Text>
+                    <Text style={[styles.txSubtitle, { color: themeMutedText }]}>
                         {new Date(item.date).toLocaleDateString()} • {item.expense_nature || 'N/A'}
                     </Text>
                 </View>
@@ -79,30 +87,30 @@ export const TransactionsScreen = () => {
     );
 
     return (
-        <View style={styles.container}>
-            <View style={styles.monthSelector}>
+        <View style={[styles.container, { backgroundColor: themeBg }]}>
+            <View style={[styles.monthSelector, { backgroundColor: themeCardBg, borderBottomColor: themeBorder }]}>
                 <TouchableOpacity onPress={handlePrevMonth}>
-                    <ChevronLeft color="#0f172a" size={24} />
+                    <ChevronLeft color={themeTextColor} size={24} />
                 </TouchableOpacity>
-                <Text style={styles.monthText}>
+                <Text style={[styles.monthText, { color: themeTextColor }]}>
                     {selectedDate.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
                 </Text>
                 <TouchableOpacity onPress={handleNextMonth}>
-                    <ChevronRight color="#0f172a" size={24} />
+                    <ChevronRight color={themeTextColor} size={24} />
                 </TouchableOpacity>
             </View>
 
-            <View style={styles.summaryContainer}>
+            <View style={[styles.summaryContainer, { backgroundColor: themeCardBg, borderBottomColor: themeBorder }]}>
                 <View style={styles.summaryItem}>
-                    <Text style={styles.summaryLabel}>Income</Text>
+                    <Text style={[styles.summaryLabel, { color: themeMutedText }]}>Income</Text>
                     <Text style={[styles.summaryValue, { color: '#10b981' }]}>+${monthlyIncome.toFixed(2)}</Text>
                 </View>
                 <View style={styles.summaryItem}>
-                    <Text style={styles.summaryLabel}>Expenses</Text>
+                    <Text style={[styles.summaryLabel, { color: themeMutedText }]}>Expenses</Text>
                     <Text style={[styles.summaryValue, { color: '#ef4444' }]}>-${monthlyExpenses.toFixed(2)}</Text>
                 </View>
                 <View style={styles.summaryItem}>
-                    <Text style={styles.summaryLabel}>Net</Text>
+                    <Text style={[styles.summaryLabel, { color: themeMutedText }]}>Net</Text>
                     <Text style={[styles.summaryValue, { color: netBalance >= 0 ? '#10b981' : '#ef4444' }]}>
                         {netBalance >= 0 ? '+' : '-'}${Math.abs(netBalance).toFixed(2)}
                     </Text>
@@ -115,7 +123,7 @@ export const TransactionsScreen = () => {
                 renderItem={renderItem}
                 contentContainerStyle={styles.listContent}
                 refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-                ListEmptyComponent={<Text style={styles.emptyText}>No transactions found for this month</Text>}
+                ListEmptyComponent={<Text style={[styles.emptyText, { color: themeMutedText }]}>No transactions found for this month</Text>}
             />
 
             <TouchableOpacity style={styles.fab} onPress={() => handleOpenForm()}>
