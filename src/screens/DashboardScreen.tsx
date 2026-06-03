@@ -1,11 +1,23 @@
 import React, { useState, useCallback } from 'react';
-import { View, Text, StyleSheet, ScrollView, RefreshControl, TouchableOpacity, Alert } from 'react-native';
+import { View, StyleSheet, ScrollView, RefreshControl, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { Sun, Moon, LogOut } from 'lucide-react-native';
-import { StatCard } from '../components/dashboard/StatCard';
-import { callEdgeFunction } from '../services/api';
+import { Sun, Moon, LogOut, ArrowRight, Shield, Award, Calendar, ChevronRight, TrendingUp, Sparkles } from 'lucide-react-native';
 import { useAuthStore } from '../store/useAuthStore';
-import { useThemeStore } from '../store/useThemeStore';
+import { useAppTheme } from '../theme';
+import { callEdgeFunction } from '../services/api';
+
+// UI Components
+import { AppScreen } from '../components/ui/AppScreen';
+import { AppCard } from '../components/ui/AppCard';
+import { AppText } from '../components/ui/AppText';
+import { AppButton } from '../components/ui/AppButton';
+import { AppIconButton } from '../components/ui/AppIconButton';
+import { AppBadge } from '../components/ui/AppBadge';
+import { AppProgressBar } from '../components/ui/AppProgressBar';
+import { AmountText } from '../components/ui/AmountText';
+import { ListRow } from '../components/ui/ListRow';
+import { StatCard } from '../components/ui/StatCard';
+import { EmptyState } from '../components/ui/EmptyState';
 
 interface DashboardData {
     totalBalance: number;
@@ -18,18 +30,14 @@ interface DashboardData {
     upcomingBills?: any[];
 }
 
-export const DashboardScreen = () => {
+export const DashboardScreen = ({ navigation }: { navigation: any }) => {
+    const { colors, spacing, radius, isDarkMode } = useAppTheme();
     const [data, setData] = useState<DashboardData | null>(null);
     const [refreshing, setRefreshing] = useState(false);
+
     const user = useAuthStore((state) => state.user);
     const signOut = useAuthStore((state) => state.signOut);
-    const { isDarkMode, toggleTheme } = useThemeStore();
-
-    const themeBg = isDarkMode ? '#090d16' : '#f8fafc';
-    const themeCardBg = isDarkMode ? '#111827' : '#ffffff';
-    const themeBorder = isDarkMode ? '#1e293b' : '#e2e8f0';
-    const themeTextColor = isDarkMode ? '#ffffff' : '#0f172a';
-    const themeMutedText = isDarkMode ? '#94a3b8' : '#64748b';
+    const { toggleTheme: globalToggleTheme } = require('../store/useThemeStore').useThemeStore();
 
     const fetchDashboardData = useCallback(async () => {
         try {
@@ -49,7 +57,7 @@ export const DashboardScreen = () => {
     const handleLogout = async () => {
         Alert.alert(
             'Logout',
-            'Are you sure you want to log out?',
+            'Are you sure you want to log out of your premium finance cockpit?',
             [
                 { text: 'Cancel', style: 'cancel' },
                 {
@@ -75,277 +83,326 @@ export const DashboardScreen = () => {
 
     if (!data) {
         return (
-            <View style={[styles.loadingContainer, { backgroundColor: themeBg }]}>
-                <Text style={{ color: themeTextColor }}>Loading Dashboard...</Text>
+            <View style={[styles.loadingContainer, { backgroundColor: colors.background }]}>
+                <ActivityIndicator size="large" color={colors.primary} />
+                <AppText variant="body" color="textSecondary" style={{ marginTop: spacing.sm }}>
+                    Connecting to secure vault...
+                </AppText>
             </View>
         );
     }
 
+    const userName = user?.email?.split('@')[0] || 'Member';
+    const capitalizedName = userName.charAt(0).toUpperCase() + userName.slice(1);
+
+    // Safe to Spend Health Logic
+    const safeToSpendVal = data.safeToSpend ?? 0;
+    let safeToSpendStatus: 'success' | 'warning' | 'danger' = 'success';
+    let safeToSpendStatusLabel = 'Healthy';
+    if (safeToSpendVal <= 0) {
+        safeToSpendStatus = 'danger';
+        safeToSpendStatusLabel = 'Risk';
+    } else if (safeToSpendVal < 200) {
+        safeToSpendStatus = 'warning';
+        safeToSpendStatusLabel = 'Watch';
+    }
+
+    // Budget Health Description Logic
+    const budgetScore = data.budgetHealth ?? 100;
+    let budgetScoreText = 'You are sticking to your monthly category limits perfectly!';
+    if (budgetScore < 50) {
+        budgetScoreText = 'Budget overspending risk. Review your category limits soon.';
+    } else if (budgetScore < 80) {
+        budgetScoreText = 'You are doing okay, but some categories are near their limits.';
+    }
+
     return (
-        <ScrollView
-            style={[styles.container, { backgroundColor: themeBg }]}
-            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+        <AppScreen
+            scrollable={true}
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            withSafeArea={true}
+            containerStyle={{ backgroundColor: colors.background }}
         >
-            <View style={[styles.header, { backgroundColor: isDarkMode ? '#090d16' : '#ffffff', borderBottomColor: themeBorder }]}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <View>
-                        <Text style={[styles.greeting, { color: themeTextColor }]}>Hello, {user?.email?.split('@')[0]}</Text>
-                        <Text style={[styles.date, { color: themeMutedText }]}>{new Date().toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</Text>
-                    </View>
-                    <View style={{ flexDirection: 'row', gap: 16, alignItems: 'center' }}>
-                        <TouchableOpacity onPress={toggleTheme}>
-                            {isDarkMode ? (
-                                <Sun color="#10b981" size={24} />
-                            ) : (
-                                <Moon color="#10b981" size={24} />
-                            )}
-                        </TouchableOpacity>
-                        <TouchableOpacity onPress={handleLogout}>
-                            <LogOut color="#ef4444" size={24} />
-                        </TouchableOpacity>
-                    </View>
+            {/* Elegant Header Row */}
+            <View style={[styles.header, { padding: spacing.md }]}>
+                <View>
+                    <AppText variant="screenTitle" weight="bold">
+                        Hello, {capitalizedName}
+                    </AppText>
+                    <AppText variant="caption" color="textSecondary" style={{ marginTop: 2 }}>
+                        {new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}
+                    </AppText>
+                </View>
+                <View style={styles.headerActions}>
+                    <AppIconButton
+                        icon={isDarkMode ? <Sun color={colors.primary} size={20} /> : <Moon color={colors.primary} size={20} />}
+                        onPress={globalToggleTheme}
+                    />
+                    <AppIconButton
+                        icon={<LogOut color={colors.danger} size={20} />}
+                        onPress={handleLogout}
+                    />
                 </View>
             </View>
 
-            {/* Safe to Spend Hero Section */}
-            <View style={styles.statsContainer}>
-                <View style={[styles.safeToSpendCard, { backgroundColor: isDarkMode ? '#111827' : '#f0fdf4', borderColor: isDarkMode ? '#1e293b' : '#bbf7d0' }]}>
-                    <Text style={[styles.safeToSpendLabel, { color: '#10b981' }]}>Safe To Spend 🟢</Text>
-                    <Text style={[styles.safeToSpendValue, { color: themeTextColor }]}>
-                        ${data.safeToSpend !== undefined ? data.safeToSpend.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '0.00'}
-                    </Text>
-                    <Text style={[styles.safeToSpendMuted, { color: themeMutedText }]}>
-                        This is what you have left to spend after bills, subscriptions, and monthly budget limits.
-                    </Text>
-                </View>
-            </View>
-
-            {/* Balances summary */}
-            <View style={styles.statsContainer}>
-                <StatCard label="Total Balance" value={data.totalBalance} />
-            </View>
-
-            <View style={styles.row}>
-                <StatCard label="Income" value={data.monthlyIncome} type="income" />
-                <StatCard label="Expenses" value={data.monthlyExpenses} type="expense" />
-            </View>
-
-            {/* Budget Health Score */}
-            <View style={styles.statsContainer}>
-                <View style={[styles.healthCard, { backgroundColor: themeCardBg, borderColor: themeBorder }]}>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-                        <Text style={[styles.healthLabel, { color: themeTextColor }]}>Budget Health Score</Text>
-                        <Text style={[styles.healthValueText, { color: '#10b981' }]}>{data.budgetHealth}/100</Text>
+            <View style={{ paddingHorizontal: spacing.md }}>
+                {/* Safe to Spend HERO Card */}
+                <AppCard variant="elevated" accentBorder={safeToSpendStatus} style={styles.heroCard}>
+                    <View style={styles.heroHeader}>
+                        <AppText variant="caption" weight="bold" color="primary" style={{ textTransform: 'uppercase', letterSpacing: 1 }}>
+                            Safe To Spend
+                        </AppText>
+                        <AppBadge label={safeToSpendStatusLabel} variant={safeToSpendStatus} />
                     </View>
-                    <View style={[styles.progressBarBg, { backgroundColor: isDarkMode ? '#1e293b' : '#e2e8f0' }]}>
-                        <View style={[styles.progressBarFill, { width: `${data.budgetHealth || 100}%`, backgroundColor: '#10b981' }]} />
-                    </View>
-                </View>
-            </View>
 
-            {/* Smart Insights List */}
-            {data.insights && data.insights.length > 0 && (
-                <View style={styles.section}>
-                    <Text style={[styles.sectionTitle, { color: themeTextColor }]}>Smart Insights 💡</Text>
-                    {data.insights.map((insight, idx) => (
-                        <View key={idx} style={[styles.insightCard, { backgroundColor: themeCardBg, borderColor: themeBorder }]}>
-                            <Text style={[styles.insightText, { color: themeTextColor }]}>{insight}</Text>
+                    <AmountText
+                        value={safeToSpendVal}
+                        variant="display"
+                        weight="bold"
+                        showSign={false}
+                        style={{ marginVertical: spacing.xs }}
+                    />
+
+                    <AppText variant="caption" color="textSecondary" style={{ lineHeight: 18 }}>
+                        Actual disposable cash flow left after factoring in upcoming bills, category budgets, and savings goals.
+                    </AppText>
+                </AppCard>
+
+                {/* Grid stats cards: Balances, Income, Expenses */}
+                <View style={[styles.statsGrid, { marginVertical: spacing.sm }]}>
+                    <StatCard label="Total Balance" value={data.totalBalance} />
+                </View>
+
+                <View style={[styles.statsRow, { marginBottom: spacing.md }]}>
+                    <StatCard label="Income" value={data.monthlyIncome} type="income" />
+                    <StatCard label="Expenses" value={data.monthlyExpenses} type="expense" />
+                </View>
+
+                {/* Upcoming Bills Section */}
+                {data.upcomingBills && data.upcomingBills.length > 0 && (
+                    <View style={styles.section}>
+                        <View style={styles.sectionHeader}>
+                            <AppText variant="sectionTitle" weight="bold">
+                                Upcoming Bills 📅
+                            </AppText>
+                            <AppText variant="caption" color="textSecondary">
+                                Next 3 recurring items
+                            </AppText>
                         </View>
-                    ))}
-                </View>
-            )}
+                        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.billsCarousel}>
+                            {data.upcomingBills.slice(0, 3).map((bill) => {
+                                const billDueDate = new Date(bill.dueDate);
+                                const diffTime = billDueDate.getTime() - new Date().getTime();
+                                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
 
-            {/* Upcoming Bills horizontal carousel */}
-            {data.upcomingBills && data.upcomingBills.length > 0 && (
-                <View style={styles.section}>
-                    <Text style={[styles.sectionTitle, { color: themeTextColor }]}>Upcoming Bills 📅</Text>
-                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingVertical: 4 }}>
-                        {data.upcomingBills.map((bill) => (
-                            <View key={bill.id} style={[styles.billCard, { backgroundColor: themeCardBg, borderColor: themeBorder }]}>
-                                <Text style={[styles.billName, { color: themeTextColor }]} numberOfLines={1}>{bill.name}</Text>
-                                <Text style={[styles.billDueDate, { color: themeMutedText }]}>Due: {new Date(bill.dueDate).toLocaleDateString()}</Text>
-                                <Text style={styles.billAmount}>-${Math.abs(bill.amount).toFixed(2)}</Text>
-                            </View>
-                        ))}
-                    </ScrollView>
-                </View>
-            )}
+                                let badgeVal = 'Upcoming';
+                                let badgeVar: 'success' | 'warning' | 'danger' | 'neutral' = 'neutral';
+                                if (diffDays <= 3) {
+                                    badgeVal = 'Due Soon';
+                                    badgeVar = 'danger';
+                                } else if (diffDays <= 7) {
+                                    badgeVal = 'Due Week';
+                                    badgeVar = 'warning';
+                                }
 
-            {/* Recent transactions */}
-            <View style={styles.section}>
-                <Text style={[styles.sectionTitle, { color: themeTextColor }]}>Recent Transactions</Text>
-                {data.recentTransactions.length > 0 ? (
-                    data.recentTransactions.map((tx) => (
-                        <View key={tx.id} style={[styles.transactionItem, { backgroundColor: themeCardBg, borderColor: themeBorder }]}>
-                            <View>
-                                <Text style={[styles.txTitle, { color: themeTextColor }]}>{tx.note || tx.categories?.name || 'Transaction'}</Text>
-                                <Text style={[styles.txDate, { color: themeMutedText }]}>{new Date(tx.date).toLocaleDateString()}</Text>
-                            </View>
-                            <Text style={[styles.txAmount, { color: tx.type === 'income' ? '#10b981' : '#ef4444' }]}>
-                                {tx.type === 'income' ? '+' : '-'}${Math.abs(tx.amount).toFixed(2)}
-                            </Text>
-                        </View>
-                    ))
-                ) : (
-                    <Text style={[styles.emptyText, { color: themeMutedText }]}>No recent transactions</Text>
+                                return (
+                                    <AppCard key={bill.id} variant="default" style={styles.billCard}>
+                                        <View style={{ flex: 1, justifyContent: 'space-between' }}>
+                                            <View>
+                                                <AppText variant="cardTitle" weight="bold" numberOfLines={1}>
+                                                    {bill.name}
+                                                </AppText>
+                                                <AppText variant="caption" color="textSecondary" style={{ marginTop: 2 }}>
+                                                    {billDueDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                                                </AppText>
+                                            </View>
+                                            <View style={{ marginTop: spacing.md, alignItems: 'flex-start' }}>
+                                                <AmountText value={bill.amount} type="expense" variant="cardTitle" weight="bold" />
+                                                <AppBadge label={badgeVal} variant={badgeVar} style={{ marginTop: spacing.xs }} />
+                                            </View>
+                                        </View>
+                                    </AppCard>
+                                );
+                            })}
+                        </ScrollView>
+                    </View>
                 )}
+
+                {/* Budget Health Card */}
+                <View style={styles.section}>
+                    <AppCard variant="elevated" style={styles.healthCard}>
+                        <View style={styles.healthHeader}>
+                            <View style={styles.healthTitleContainer}>
+                                <Award size={18} color={colors.primary} />
+                                <AppText variant="cardTitle" weight="bold" style={{ marginLeft: spacing.xs }}>
+                                    Budget Health Score
+                                </AppText>
+                            </View>
+                            <AppText variant="sectionTitle" weight="bold" color="primary">
+                                {budgetScore}/100
+                            </AppText>
+                        </View>
+                        <AppProgressBar progress={budgetScore / 100} autoColor style={{ marginVertical: spacing.sm }} />
+                        <AppText variant="caption" color="textSecondary" style={{ lineHeight: 18 }}>
+                            {budgetScoreText}
+                        </AppText>
+                    </AppCard>
+                </View>
+
+                {/* Insights List */}
+                {data.insights && data.insights.length > 0 && (
+                    <View style={styles.section}>
+                        <View style={styles.sectionHeader}>
+                            <AppText variant="sectionTitle" weight="bold">
+                                Smart Insights 💡
+                            </AppText>
+                        </View>
+                        {data.insights.slice(0, 3).map((insight, idx) => (
+                            <AppCard key={idx} variant="muted" style={styles.insightCard}>
+                                <View style={styles.insightRow}>
+                                    <Sparkles size={16} color={colors.accent} style={{ marginRight: spacing.sm }} />
+                                    <AppText variant="body" weight="medium" style={{ flex: 1, lineHeight: 20 }}>
+                                        {insight}
+                                    </AppText>
+                                </View>
+                            </AppCard>
+                        ))}
+                    </View>
+                )}
+
+                {/* Recent Transactions List */}
+                <View style={[styles.section, { marginBottom: spacing.xl }]}>
+                    <View style={styles.sectionHeaderWithLink}>
+                        <AppText variant="sectionTitle" weight="bold">
+                            Recent Transactions
+                        </AppText>
+                        <TouchableOpacity
+                            style={styles.seeAllBtn}
+                            onPress={() => navigation.navigate('Transactions')}
+                        >
+                            <AppText variant="caption" weight="semibold" color="primary">
+                                See All
+                            </AppText>
+                            <ChevronRight size={14} color={colors.primary} />
+                        </TouchableOpacity>
+                    </View>
+
+                    {data.recentTransactions.length > 0 ? (
+                        data.recentTransactions.slice(0, 5).map((tx) => (
+                            <ListRow
+                                key={tx.id}
+                                title={tx.note || tx.categories?.name || 'Transaction'}
+                                subtitle={`${new Date(tx.date).toLocaleDateString()} • ${tx.accounts?.name || 'Account'}`}
+                                leftIcon={
+                                    <View style={[styles.iconDot, { backgroundColor: tx.type === 'income' ? '#E6FBF4' : '#FEE2E2' }]}>
+                                        <TrendingUp size={16} color={tx.type === 'income' ? colors.success : colors.danger} style={{ transform: [{ rotate: tx.type === 'income' ? '0deg' : '180deg' }] }} />
+                                    </View>
+                                }
+                                rightElement={
+                                    <AmountText value={tx.amount} type={tx.type} weight="bold" />
+                                }
+                                onPress={() => navigation.navigate('Transactions')}
+                            />
+                        ))
+                    ) : (
+                        <EmptyState
+                            title="No transactions yet"
+                            description="Add transactions on the ledger tab to populate your secure dashboard."
+                        />
+                    )}
+                </View>
             </View>
-        </ScrollView>
+        </AppScreen>
     );
 };
 
 const styles = StyleSheet.create({
-    safeToSpendCard: {
-        padding: 20,
-        borderRadius: 16,
-        borderWidth: 1,
-        marginBottom: 8,
-    },
-    safeToSpendLabel: {
-        fontSize: 13,
-        fontWeight: 'bold',
-        textTransform: 'uppercase',
-        marginBottom: 6,
-    },
-    safeToSpendValue: {
-        fontSize: 32,
-        fontWeight: 'bold',
-        marginBottom: 8,
-    },
-    safeToSpendMuted: {
-        fontSize: 12,
-        lineHeight: 18,
-    },
-    healthCard: {
-        padding: 16,
-        borderRadius: 16,
-        borderWidth: 1,
-        marginBottom: 8,
-    },
-    healthLabel: {
-        fontSize: 14,
-        fontWeight: 'bold',
-    },
-    healthValueText: {
-        fontSize: 18,
-        fontWeight: 'bold',
-    },
-    progressBarBg: {
-        height: 8,
-        borderRadius: 4,
-        width: '100%',
-        overflow: 'hidden',
-    },
-    progressBarFill: {
-        height: '100%',
-        borderRadius: 4,
-    },
-    insightCard: {
-        padding: 12,
-        borderRadius: 12,
-        borderWidth: 1,
-        marginBottom: 8,
-    },
-    insightText: {
-        fontSize: 14,
-        lineHeight: 20,
-    },
-    billCard: {
-        padding: 14,
-        borderRadius: 12,
-        borderWidth: 1,
-        width: 150,
-    },
-    billName: {
-        fontSize: 14,
-        fontWeight: 'bold',
-        marginBottom: 4,
-    },
-    billDueDate: {
-        fontSize: 12,
-        marginBottom: 8,
-    },
-    billAmount: {
-        fontSize: 14,
-        fontWeight: 'bold',
-        color: '#ef4444',
-    },
-    container: {
-        flex: 1,
-        backgroundColor: '#f8fafc',
-    },
     loadingContainer: {
         flex: 1,
         justifyContent: 'center',
         alignItems: 'center',
-        backgroundColor: '#f8fafc',
     },
     header: {
-        padding: 24,
-        backgroundColor: '#ffffff',
-        borderBottomWidth: 1,
-        borderBottomColor: '#e2e8f0',
-    },
-    greeting: {
-        fontSize: 20,
-        fontWeight: 'bold',
-        color: '#0f172a',
-    },
-    date: {
-        fontSize: 14,
-        color: '#64748b',
-        marginTop: 4,
-    },
-    statsContainer: {
-        padding: 16,
-    },
-    row: {
-        flexDirection: 'row',
-        paddingHorizontal: 12,
-        marginBottom: 16,
-    },
-    section: {
-        padding: 24,
-    },
-    sectionTitle: {
-        fontSize: 18,
-        fontWeight: 'bold',
-        color: '#0f172a',
-        marginBottom: 16,
-    },
-    transactionItem: {
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
-        padding: 16,
-        backgroundColor: '#ffffff',
-        borderRadius: 12,
-        marginBottom: 12,
-        borderWidth: 1,
-        borderColor: '#e2e8f0',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.05,
-        shadowRadius: 5,
-        elevation: 1,
+        borderBottomWidth: 1,
+        borderBottomColor: 'transparent',
     },
-    txTitle: {
-        fontSize: 16,
-        fontWeight: '600',
-        color: '#0f172a',
+    headerActions: {
+        flexDirection: 'row',
+        gap: 12,
     },
-    txDate: {
-        fontSize: 12,
-        color: '#64748b',
-        marginTop: 2,
+    heroCard: {
+        marginVertical: 6,
     },
-    txAmount: {
-        fontSize: 16,
-        fontWeight: 'bold',
+    heroHeader: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
     },
-    emptyText: {
-        textAlign: 'center',
-        color: '#94a3b8',
-        marginTop: 20,
+    statsGrid: {
+        flexDirection: 'row',
+        width: '100%',
+    },
+    statsRow: {
+        flexDirection: 'row',
+        width: '100%',
+    },
+    section: {
+        marginTop: 18,
+    },
+    sectionHeader: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginBottom: 10,
+    },
+    sectionHeaderWithLink: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginBottom: 10,
+    },
+    seeAllBtn: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingVertical: 4,
+    },
+    billsCarousel: {
+        gap: 12,
+        paddingVertical: 6,
+    },
+    billCard: {
+        width: 155,
+        height: 135,
+        marginVertical: 0,
+    },
+    healthCard: {
+        marginVertical: 0,
+    },
+    healthHeader: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+    },
+    healthTitleContainer: {
+        flexDirection: 'row',
+        alignItems: 'center',
+    },
+    insightCard: {
+        marginVertical: 4,
+    },
+    insightRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+    },
+    iconDot: {
+        width: 36,
+        height: 36,
+        borderRadius: 18,
+        alignItems: 'center',
+        justifyContent: 'center',
     },
 });

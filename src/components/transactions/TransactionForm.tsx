@@ -7,7 +7,7 @@ import { Button } from '../ui/Button';
 import { callEdgeFunction } from '../../services/api';
 import { supabase } from '../../services/supabase';
 import AppLogger from '../../utils/logger';
-import { useThemeStore } from '../../store/useThemeStore';
+import { useAppTheme } from '../../theme';
 
 interface TransactionFormProps {
     isVisible: boolean;
@@ -37,11 +37,11 @@ export const TransactionForm = ({ isVisible, onClose, onSuccess, initialData }: 
     const [showDatePicker, setShowDatePicker] = useState(false);
     const [isHidden, setIsHidden] = useState(false);
 
-    const { isDarkMode } = useThemeStore();
-    const themeCardBg = isDarkMode ? '#111827' : '#ffffff';
-    const themeBorder = isDarkMode ? '#1e293b' : '#cbd5e1';
-    const themeTextColor = isDarkMode ? '#ffffff' : '#0f172a';
-    const themeMutedText = isDarkMode ? '#94a3b8' : '#64748b';
+    const { colors, isDarkMode } = useAppTheme();
+    const themeCardBg = colors.surface;
+    const themeBorder = colors.border;
+    const themeTextColor = colors.textPrimary;
+    const themeMutedText = colors.textSecondary;
 
     useEffect(() => {
         fetchAccounts();
@@ -398,7 +398,7 @@ export const TransactionForm = ({ isVisible, onClose, onSuccess, initialData }: 
                                 accounts.map((acc) => (
                                     <TouchableOpacity
                                         key={acc.id}
-                                        style={[styles.accountItem, { backgroundColor: themeCardBg, borderColor: themeBorder }, selectedAccount === acc.id && { borderColor: '#10b981', backgroundColor: isDarkMode ? '#052e16' : '#eff6ff' }]}
+                                        style={[styles.accountItem, { backgroundColor: themeCardBg, borderColor: themeBorder }, selectedAccount === acc.id && { borderColor: colors.primary, backgroundColor: isDarkMode ? '#052e16' : '#e6fbf4' }]}
                                         onPress={() => setSelectedAccount(acc.id)}
                                     >
                                         <Text style={selectedAccount === acc.id ? styles.accountTextActive : [styles.accountText, { color: themeTextColor }]}>

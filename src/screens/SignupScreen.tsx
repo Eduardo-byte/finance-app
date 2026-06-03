@@ -1,13 +1,18 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, KeyboardAvoidingView, Platform, Alert, TouchableOpacity } from 'react-native';
+import { View, StyleSheet, Alert } from 'react-native';
 import { supabase } from '../services/supabase';
 import { Input } from '../components/ui/Input';
-import { Button } from '../components/ui/Button';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AuthStackParamList } from '../types/navigation';
 import AppLogger from '../utils/logger';
-import { useThemeStore } from '../store/useThemeStore';
+import { useAppTheme } from '../theme';
 import { Sun, Moon } from 'lucide-react-native';
+
+// UI Components
+import { AppScreen } from '../components/ui/AppScreen';
+import { AppText } from '../components/ui/AppText';
+import { AppButton } from '../components/ui/AppButton';
+import { AppIconButton } from '../components/ui/AppIconButton';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Signup'>;
 
@@ -16,10 +21,8 @@ export const SignupScreen = ({ navigation }: Props) => {
     const [password, setPassword] = useState('');
     const [isLoading, setIsLoading] = useState(false);
 
-    const { isDarkMode, toggleTheme } = useThemeStore();
-    const themeBg = isDarkMode ? '#090d16' : '#ffffff';
-    const themeTextColor = isDarkMode ? '#ffffff' : '#1e293b';
-    const themeMutedText = isDarkMode ? '#94a3b8' : '#64748b';
+    const { colors, spacing, isDarkMode } = useAppTheme();
+    const { toggleTheme: globalToggleTheme } = require('../store/useThemeStore').useThemeStore();
 
     const handleSignup = async () => {
         if (!email || !password) {
@@ -45,25 +48,25 @@ export const SignupScreen = ({ navigation }: Props) => {
     };
 
     return (
-        <KeyboardAvoidingView
-            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-            style={[styles.container, { backgroundColor: themeBg }]}
-        >
-            <View style={[styles.inner, { backgroundColor: themeBg }]}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 32 }}>
+        <AppScreen withSafeArea={true} avoidKeyboard={true} scrollable={true} contentContainerStyle={styles.scrollContent}>
+            <View style={[styles.inner, { padding: spacing.lg }]}>
+                {/* Top header row */}
+                <View style={[styles.headerRow, { marginBottom: spacing.xl }]}>
                     <View style={{ flex: 1 }}>
-                        <Text style={[styles.title, { color: themeTextColor, marginBottom: 4 }]}>Create Account</Text>
-                        <Text style={[styles.subtitle, { color: themeMutedText, marginBottom: 0 }]}>Start organizing your personal finances</Text>
+                        <AppText variant="screenTitle" weight="bold" style={{ marginBottom: spacing.xs }}>
+                            Create Account
+                        </AppText>
+                        <AppText variant="body" color="textSecondary">
+                            Start organizing your personal + joint finances.
+                        </AppText>
                     </View>
-                    <TouchableOpacity onPress={toggleTheme} style={{ padding: 8 }}>
-                        {isDarkMode ? (
-                            <Sun color="#10b981" size={24} />
-                        ) : (
-                            <Moon color="#10b981" size={24} />
-                        )}
-                    </TouchableOpacity>
+                    <AppIconButton
+                        icon={isDarkMode ? <Sun color={colors.primary} size={20} /> : <Moon color={colors.primary} size={20} />}
+                        onPress={globalToggleTheme}
+                    />
                 </View>
 
+                {/* Form fields */}
                 <Input
                     label="Email"
                     placeholder="email@example.com"
@@ -81,37 +84,36 @@ export const SignupScreen = ({ navigation }: Props) => {
                     secureTextEntry
                 />
 
-                <Button title="Sign Up" onPress={handleSignup} isLoading={isLoading} />
+                <AppButton
+                    title="Sign Up"
+                    onPress={handleSignup}
+                    isLoading={isLoading}
+                    style={{ marginTop: spacing.lg }}
+                />
 
-                <Button
+                <AppButton
                     title="Already have an account? Sign In"
                     onPress={() => navigation.navigate('Login')}
                     variant="outline"
+                    style={{ marginTop: spacing.md }}
                 />
             </View>
-        </KeyboardAvoidingView>
+        </AppScreen>
     );
 };
 
 const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: '#fff',
+    scrollContent: {
+        flexGrow: 1,
+        justifyContent: 'center',
     },
     inner: {
         flex: 1,
-        padding: 24,
         justifyContent: 'center',
     },
-    title: {
-        fontSize: 28,
-        fontWeight: 'bold',
-        color: '#1e293b',
-        marginBottom: 8,
-    },
-    subtitle: {
-        fontSize: 16,
-        color: '#64748b',
-        marginBottom: 32,
+    headerRow: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
     },
 });

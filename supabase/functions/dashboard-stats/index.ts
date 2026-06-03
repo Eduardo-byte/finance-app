@@ -89,24 +89,56 @@ serve(async (req) => {
       ? Math.max(0, Math.min(100, Math.round((1 - spentRatio) * 100)))
       : 100;
 
-    // 9. Generate dynamic smart insights
+    // 9. Generate dynamic smart insightsd  
     const insights: string[] = [];
-    if (monthlyExpenses > totalBudgeted && totalBudgeted > 0) {
-      insights.push(`⚠️ Budget limit exceeded! You are overspent by $${(monthlyExpenses - totalBudgeted).toFixed(2)}.`);
-    } else if (monthlyExpenses > totalBudgeted * 0.8 && totalBudgeted > 0) {
-      insights.push(`⚠️ Eating out and other categories have reached 80% of your budget.`);
+    const accountsCount = accounts?.length || 0;
+
+    if (accountsCount === 0) {
+      insights.push(`🏦 Your command center is ready but empty! Connect your cash, bank cards, or Joint accounts to unlock live safe-to-spend tracking.`);
+      insights.push(`💡 Tip: Setting a monthly category limit cap helps you control Dining Out, Groceries, and other expenditures.`);
     } else {
-      insights.push(`🟢 Great job! Your spending is currently well within your budget limits.`);
+      if (monthlyIncome === 0 && monthlyExpenses === 0) {
+        insights.push(`✨ Clean slate! No monthly expenses or incomes logged for this period yet. Tap '+' on the dashboard to record your first transaction.`);
+      } else {
+        if (monthlyIncome > 0 && monthlyExpenses > 0) {
+          const savings = monthlyIncome - monthlyExpenses;
+          const savingsRate = Math.round((savings / monthlyIncome) * 100);
+          if (savings > 0) {
+            insights.push(`💰 Exceptional saving power! You've retained $${savings.toFixed(2)} this month—a premium savings rate of ${savingsRate}%.`);
+          } else {
+            insights.push(`⚠️ Liquidity check: This month's expenses have consumed 100%+ of your recorded income. Try trimming non-essential categories.`);
+          }
+        } else if (monthlyIncome > 0 && monthlyExpenses === 0) {
+          insights.push(`📈 Income of $${monthlyIncome.toFixed(2)} loaded! Excellent start—keep expenses budgeted to supercharge your savings.`);
+        } else if (monthlyIncome === 0 && monthlyExpenses > 0) {
+          insights.push(`💸 Recorded spending is $${monthlyExpenses.toFixed(2)} but no monthly paycheck/income is logged yet. Remember to track your salary!`);
+        }
+      }
+
+      // Budget constraints
+      if (totalBudgeted > 0) {
+        const progressPercent = Math.round((monthlyExpenses / totalBudgeted) * 100);
+        if (monthlyExpenses > totalBudgeted) {
+          insights.push(`🚨 Budget limit exceeded! You are overspent by $${(monthlyExpenses - totalBudgeted).toFixed(2)} across your limit caps.`);
+        } else if (monthlyExpenses > totalBudgeted * 0.8) {
+          insights.push(`⚠️ Caution: Monthly spending has consumed ${progressPercent}% of your total allocated category budgets.`);
+        } else if (monthlyExpenses > 0) {
+          insights.push(`🟢 Great work! Your spend is at a highly disciplined ${progressPercent}% of your active category limits.`);
+        }
+      }
+
+      // Safe to spend check
+      if (totalBalance > 0) {
+        if (safeToSpend > totalBalance * 0.5) {
+          insights.push(`💪 Safe to Spend is highly liquid! Your future bills and budgets are fully covered.`);
+        } else if (safeToSpend < 0) {
+          insights.push(`⚠️ Liquidity caution: Safe to Spend is negative. High risk of overdrawing against upcoming bills.`);
+        }
+      }
     }
 
     if (totalRecurring > 0) {
       insights.push(`📅 Subscriptions and recurring bills total $${totalRecurring.toFixed(2)} monthly.`);
-    }
-
-    if (safeToSpend > 0) {
-      insights.push(`💪 Safe to Spend looks healthy! You are fully covered for your monthly bills.`);
-    } else {
-      insights.push(`⚠️ Available balance is tight compared to upcoming bills and budgets.`);
     }
 
     // 10. Map upcoming bills

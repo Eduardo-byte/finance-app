@@ -1,31 +1,39 @@
 import React, { useState, useCallback } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, RefreshControl } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, RefreshControl, ScrollView, TextInput } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
+import { Plus, ChevronLeft, ChevronRight, Search, EyeOff, Users, ArrowUpRight, ArrowDownLeft } from 'lucide-react-native';
 import { callEdgeFunction } from '../services/api';
-import { Plus, ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { TransactionForm } from '../components/transactions/TransactionForm';
-import { useThemeStore } from '../store/useThemeStore';
+import { useAppTheme } from '../theme';
+
+// UI Components
+import { AppScreen } from '../components/ui/AppScreen';
+import { AppCard } from '../components/ui/AppCard';
+import { AppText } from '../components/ui/AppText';
+import { AppButton } from '../components/ui/AppButton';
+import { AppBadge } from '../components/ui/AppBadge';
+import { AmountText } from '../components/ui/AmountText';
+import { ListRow } from '../components/ui/ListRow';
+import { EmptyState } from '../components/ui/EmptyState';
 
 export const TransactionsScreen = () => {
+    const { colors, spacing, radius } = useAppTheme();
     const [transactions, setTransactions] = useState<any[]>([]);
     const [refreshing, setRefreshing] = useState(false);
     const [isFormVisible, setIsFormVisible] = useState(false);
     const [editingTransaction, setEditingTransaction] = useState<any | null>(null);
     const [selectedDate, setSelectedDate] = useState(new Date());
 
-    const { isDarkMode } = useThemeStore();
-    const themeBg = isDarkMode ? '#090d16' : '#f8fafc';
-    const themeCardBg = isDarkMode ? '#111827' : '#ffffff';
-    const themeBorder = isDarkMode ? '#1e293b' : '#e2e8f0';
-    const themeTextColor = isDarkMode ? '#ffffff' : '#0f172a';
-    const themeMutedText = isDarkMode ? '#94a3b8' : '#64748b';
+    // Search and Filter states
+    const [searchQuery, setSearchQuery] = useState('');
+    const [activeFilter, setActiveFilter] = useState<'All' | 'Income' | 'Expenses' | 'Shared' | 'Hidden'>('All');
 
     const fetchTransactions = useCallback(async () => {
         try {
             const month = (selectedDate.getMonth() + 1).toString();
             const year = selectedDate.getFullYear().toString();
             const data = await callEdgeFunction('manage-transactions', 'GET', undefined, { month, year });
-            setTransactions(data);
+            setTransactions(data || []);
         } catch (error) {
             console.error('Error fetching transactions:', error);
         }
@@ -45,14 +53,6 @@ export const TransactionsScreen = () => {
         setSelectedDate(new Date(selectedDate.getFullYear(), selectedDate.getMonth() + 1, 1));
     };
 
-    const monthlyIncome = transactions
-        .filter((t) => t.type === 'income')
-        .reduce((acc, t) => acc + (t.amount || 0), 0);
-    const monthlyExpenses = transactions
-        .filter((t) => t.type === 'expense')
-        .reduce((acc, t) => acc + (t.amount || 0), 0);
-    const netBalance = monthlyIncome - monthlyExpenses;
-
     const onRefresh = async () => {
         setRefreshing(true);
         await fetchTransactions();
@@ -69,65 +69,233 @@ export const TransactionsScreen = () => {
         setEditingTransaction(null);
     };
 
-    const renderItem = ({ item }: { item: any }) => (
-        <TouchableOpacity style={[styles.transactionItem, { backgroundColor: themeCardBg, borderColor: themeBorder }]} onPress={() => handleOpenForm(item)}>
-            <View style={styles.leftContent}>
-                <View style={[styles.typeIndicator, { backgroundColor: item.type === 'income' ? '#10b981' : '#ef4444' }]} />
-                <View>
-                    <Text style={[styles.txTitle, { color: themeTextColor }]}>{item.note || 'Transaction'}</Text>
-                    <Text style={[styles.txSubtitle, { color: themeMutedText }]}>
-                        {new Date(item.date).toLocaleDateString()} • {item.expense_nature || 'N/A'}
-                    </Text>
-                </View>
-            </View>
-            <Text style={[styles.txAmount, { color: item.type === 'income' ? '#10b981' : '#ef4444' }]}>
-                {item.type === 'income' ? '+' : '-'}${Math.abs(item.amount).toFixed(2)}
-            </Text>
-        </TouchableOpacity>
-    );
+    // Filter and search logic on transactions
+    const getFilteredTransactions = () => {
+        return transactions.filter((tx) => {
+            // Text Search filter
+            const noteMatch = tx.note?.toLowerCase().includes(searchQuery.toLowerCase());
+            const catMatch = tx.categories?.name?.toLowerCase().includes(searchQuery.toLowerCase());
+            const textMatch = noteMatch || catMatch || searchQuery === '';
+
+            if (!textMatch) return false;
+
+            // Chip filter
+            if (activeFilter === 'All') return true;
+            if (activeFilter === 'Income') return tx.type === 'income';
+            if (activeFilter === 'Expenses') return tx.type === 'expense';
+            if (activeFilter === 'Hidden') return tx.is_hidden === true;
+            if (activeFilter === 'Shared') return tx.is_hidden !== true; // In this collaborative setup, non-hidden are shared!
+
+            return true;
+        });
+    };
+
+    const filteredTransactions = getFilteredTransactions();
+
+    const monthlyIncome = filteredTransactions
+        .filter((t) => t.type === 'income')
+        .reduce((acc, t) => acc + (t.amount || 0), 0);
+    const monthlyExpenses = filteredTransactions
+        .filter((t) => t.type === 'expense')
+        .reduce((acc, t) => acc + (t.amount || 0), 0);
+    const netBalance = monthlyIncome - monthlyExpenses;
+
+    // Helper: Group Transactions by Date
+    const getGroupedTransactions = () => {
+        const groups: { [date: string]: any[] } = {};
+
+        filteredTransactions.forEach((tx) => {
+            const dateObj = new Date(tx.date);
+            const todayStr = new Date().toDateString();
+            const yesterdayObj = new Date();
+            yesterdayObj.setDate(yesterdayObj.getDate() - 1);
+            const yesterdayStr = yesterdayObj.toDateString();
+            const txDateStr = dateObj.toDateString();
+
+            let dateLabel = dateObj.toLocaleDateString(undefined, {
+                weekday: 'long',
+                month: 'long',
+                day: 'numeric',
+            });
+
+            if (txDateStr === todayStr) {
+                dateLabel = 'Today';
+            } else if (txDateStr === yesterdayStr) {
+                dateLabel = 'Yesterday';
+            }
+
+            if (!groups[dateLabel]) {
+                groups[dateLabel] = [];
+            }
+            groups[dateLabel].push(tx);
+        });
+
+        return Object.keys(groups).map((date) => ({
+            date,
+            data: groups[date],
+        }));
+    };
+
+    const groupedTransactions = getGroupedTransactions();
 
     return (
-        <View style={[styles.container, { backgroundColor: themeBg }]}>
-            <View style={[styles.monthSelector, { backgroundColor: themeCardBg, borderBottomColor: themeBorder }]}>
-                <TouchableOpacity onPress={handlePrevMonth}>
-                    <ChevronLeft color={themeTextColor} size={24} />
+        <AppScreen withSafeArea={true} scrollable={false}>
+            {/* Month Picker Row */}
+            <View style={[styles.monthSelector, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
+                <TouchableOpacity onPress={handlePrevMonth} style={styles.chevron}>
+                    <ChevronLeft color={colors.textPrimary} size={22} />
                 </TouchableOpacity>
-                <Text style={[styles.monthText, { color: themeTextColor }]}>
+                <AppText variant="cardTitle" weight="bold">
                     {selectedDate.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
-                </Text>
-                <TouchableOpacity onPress={handleNextMonth}>
-                    <ChevronRight color={themeTextColor} size={24} />
+                </AppText>
+                <TouchableOpacity onPress={handleNextMonth} style={styles.chevron}>
+                    <ChevronRight color={colors.textPrimary} size={22} />
                 </TouchableOpacity>
             </View>
 
-            <View style={[styles.summaryContainer, { backgroundColor: themeCardBg, borderBottomColor: themeBorder }]}>
+            {/* Quick summary stats */}
+            <View style={[styles.summaryContainer, { backgroundColor: colors.surface, borderBottomColor: colors.border, padding: spacing.md }]}>
                 <View style={styles.summaryItem}>
-                    <Text style={[styles.summaryLabel, { color: themeMutedText }]}>Income</Text>
-                    <Text style={[styles.summaryValue, { color: '#10b981' }]}>+${monthlyIncome.toFixed(2)}</Text>
+                    <AppText variant="label" weight="bold" color="textSecondary" style={{ textTransform: 'uppercase' }}>
+                        Income
+                    </AppText>
+                    <AmountText value={monthlyIncome} type="income" variant="cardTitle" weight="bold" />
                 </View>
+                <View style={[styles.summaryDivider, { backgroundColor: colors.border }]} />
                 <View style={styles.summaryItem}>
-                    <Text style={[styles.summaryLabel, { color: themeMutedText }]}>Expenses</Text>
-                    <Text style={[styles.summaryValue, { color: '#ef4444' }]}>-${monthlyExpenses.toFixed(2)}</Text>
+                    <AppText variant="label" weight="bold" color="textSecondary" style={{ textTransform: 'uppercase' }}>
+                        Expenses
+                    </AppText>
+                    <AmountText value={monthlyExpenses} type="expense" variant="cardTitle" weight="bold" />
                 </View>
+                <View style={[styles.summaryDivider, { backgroundColor: colors.border }]} />
                 <View style={styles.summaryItem}>
-                    <Text style={[styles.summaryLabel, { color: themeMutedText }]}>Net</Text>
-                    <Text style={[styles.summaryValue, { color: netBalance >= 0 ? '#10b981' : '#ef4444' }]}>
-                        {netBalance >= 0 ? '+' : '-'}${Math.abs(netBalance).toFixed(2)}
-                    </Text>
+                    <AppText variant="label" weight="bold" color="textSecondary" style={{ textTransform: 'uppercase' }}>
+                        Net Balance
+                    </AppText>
+                    <AmountText value={netBalance} type={netBalance >= 0 ? 'positive' : 'negative'} variant="cardTitle" weight="bold" />
                 </View>
             </View>
 
-            <FlatList
-                data={transactions}
-                keyExtractor={(item) => item.id}
-                renderItem={renderItem}
-                contentContainerStyle={styles.listContent}
-                refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-                ListEmptyComponent={<Text style={[styles.emptyText, { color: themeMutedText }]}>No transactions found for this month</Text>}
-            />
+            {/* Filter and Search Section */}
+            <View style={[styles.filterSection, { padding: spacing.md }]}>
+                <View style={[styles.searchBar, { backgroundColor: colors.surfaceMuted, borderRadius: radius.md }]}>
+                    <Search size={18} color={colors.textSecondary} style={{ marginRight: spacing.sm }} />
+                    <TextInput
+                        placeholder="Search notes or categories..."
+                        placeholderTextColor={colors.textSecondary}
+                        value={searchQuery}
+                        onChangeText={setSearchQuery}
+                        style={[styles.searchInput, { color: colors.textPrimary }]}
+                    />
+                </View>
 
-            <TouchableOpacity style={styles.fab} onPress={() => handleOpenForm()}>
-                <Plus color="#fff" size={24} />
+                {/* Horizontal Scroll of Filter Chips */}
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsScroll}>
+                    {(['All', 'Income', 'Expenses', 'Shared', 'Hidden'] as const).map((filter) => {
+                        const isSelected = activeFilter === filter;
+                        return (
+                            <TouchableOpacity
+                                key={filter}
+                                style={[
+                                    styles.chip,
+                                    {
+                                        backgroundColor: isSelected ? colors.primary : colors.surface,
+                                        borderColor: isSelected ? 'transparent' : colors.border,
+                                    },
+                                ]}
+                                onPress={() => setActiveFilter(filter)}
+                            >
+                                <AppText
+                                    variant="caption"
+                                    weight="semibold"
+                                    style={{ color: isSelected ? '#FFFFFF' : colors.textSecondary }}
+                                >
+                                    {filter}
+                                </AppText>
+                            </TouchableOpacity>
+                        );
+                    })}
+                </ScrollView>
+            </View>
+
+            {/* Date-grouped Transactions list */}
+            <ScrollView
+                style={styles.flex}
+                refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
+                contentContainerStyle={{ paddingBottom: 100 }}
+            >
+                {groupedTransactions.length > 0 ? (
+                    groupedTransactions.map((group) => (
+                        <View key={group.date} style={styles.groupContainer}>
+                            <View style={styles.groupHeader}>
+                                <AppText variant="label" weight="bold" color="textSecondary" style={{ textTransform: 'uppercase' }}>
+                                    {group.date}
+                                </AppText>
+                            </View>
+                            <AppCard variant="default" style={styles.groupCard}>
+                                {group.data.map((item, index) => (
+                                    <ListRow
+                                        key={item.id}
+                                        title={item.note || item.categories?.name || 'Transaction'}
+                                        subtitle={
+                                            <View style={styles.rowSubtitle}>
+                                                <AppText variant="caption" color="textSecondary">
+                                                    {item.accounts?.name || 'Account'}
+                                                </AppText>
+                                                <AppText variant="caption" color="textSecondary">
+                                                    {' • '}{item.expense_nature || 'N/A'}
+                                                </AppText>
+                                                {item.is_hidden ? (
+                                                    <View style={styles.badgeRow}>
+                                                        <EyeOff size={12} color={colors.textSecondary} style={{ marginLeft: 6 }} />
+                                                        <AppText variant="label" color="textSecondary" style={{ marginLeft: 2 }}>
+                                                            Private
+                                                        </AppText>
+                                                    </View>
+                                                ) : (
+                                                    <View style={styles.badgeRow}>
+                                                        <Users size={12} color={colors.primary} style={{ marginLeft: 6 }} />
+                                                        <AppText variant="label" color="primary" style={{ marginLeft: 2 }}>
+                                                            Shared
+                                                        </AppText>
+                                                    </View>
+                                                )}
+                                            </View>
+                                        }
+                                        leftIcon={
+                                            <View style={[styles.iconDot, { backgroundColor: item.type === 'income' ? '#E6FBF4' : '#FEE2E2' }]}>
+                                                {item.type === 'income' ? (
+                                                    <ArrowDownLeft size={16} color={colors.success} />
+                                                ) : (
+                                                    <ArrowUpRight size={16} color={colors.danger} />
+                                                )}
+                                            </View>
+                                        }
+                                        rightElement={
+                                            <AmountText value={item.amount} type={item.type} weight="bold" />
+                                        }
+                                        onPress={() => handleOpenForm(item)}
+                                        style={index === group.data.length - 1 ? { borderBottomWidth: 0 } : undefined}
+                                    />
+                                ))}
+                            </AppCard>
+                        </View>
+                    ))
+                ) : (
+                    <EmptyState
+                        title="No ledger items found"
+                        description="Adjust your search criteria, pick another month, or post a new transaction."
+                        buttonTitle="Post Transaction"
+                        onButtonPress={() => handleOpenForm()}
+                        style={{ marginTop: 40 }}
+                    />
+                )}
+            </ScrollView>
+
+            {/* Posting FAB Button */}
+            <TouchableOpacity style={[styles.fab, { backgroundColor: colors.primary }]} onPress={() => handleOpenForm()}>
+                <Plus color="#FFFFFF" size={24} />
             </TouchableOpacity>
 
             <TransactionForm
@@ -136,97 +304,92 @@ export const TransactionsScreen = () => {
                 onSuccess={fetchTransactions}
                 initialData={editingTransaction}
             />
-        </View>
+        </AppScreen>
     );
 };
 
 const styles = StyleSheet.create({
-    container: {
+    flex: {
         flex: 1,
-        backgroundColor: '#f8fafc',
     },
     monthSelector: {
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
-        padding: 16,
-        backgroundColor: '#ffffff',
+        paddingVertical: 14,
+        paddingHorizontal: 16,
         borderBottomWidth: 1,
-        borderBottomColor: '#e2e8f0',
     },
-    monthText: {
-        fontSize: 18,
-        fontWeight: 'bold',
-        color: '#0f172a',
+    chevron: {
+        padding: 6,
     },
     summaryContainer: {
         flexDirection: 'row',
-        padding: 16,
-        backgroundColor: '#ffffff',
-        borderBottomWidth: 1,
-        borderBottomColor: '#e2e8f0',
+        alignItems: 'center',
         justifyContent: 'space-between',
+        borderBottomWidth: 1,
     },
     summaryItem: {
-        alignItems: 'center',
         flex: 1,
-    },
-    summaryLabel: {
-        fontSize: 12,
-        color: '#64748b',
-        marginBottom: 4,
-    },
-    summaryValue: {
-        fontSize: 14,
-        fontWeight: 'bold',
-    },
-    listContent: {
-        padding: 16,
-    },
-    transactionItem: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
         alignItems: 'center',
-        padding: 16,
-        backgroundColor: '#ffffff',
-        borderRadius: 12,
+    },
+    summaryDivider: {
+        width: 1,
+        height: 24,
+    },
+    filterSection: {
+        borderBottomWidth: 0,
+    },
+    searchBar: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingHorizontal: 12,
+        height: 44,
         marginBottom: 12,
-        borderWidth: 1,
-        borderColor: '#e2e8f0',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.05,
-        shadowRadius: 5,
-        elevation: 1,
     },
-    leftContent: {
+    searchInput: {
+        flex: 1,
+        fontSize: 14,
+        paddingVertical: 8,
+    },
+    chipsScroll: {
+        gap: 8,
+        paddingVertical: 4,
+    },
+    chip: {
+        paddingVertical: 6,
+        paddingHorizontal: 14,
+        borderRadius: 16,
+        borderWidth: 1,
+    },
+    groupContainer: {
+        paddingHorizontal: 16,
+        marginTop: 16,
+    },
+    groupHeader: {
+        marginBottom: 6,
+        paddingHorizontal: 4,
+    },
+    groupCard: {
+        paddingVertical: 0,
+        paddingHorizontal: 16,
+        marginVertical: 0,
+    },
+    rowSubtitle: {
         flexDirection: 'row',
         alignItems: 'center',
-    },
-    typeIndicator: {
-        width: 4,
-        height: 32,
-        borderRadius: 2,
-        marginRight: 12,
-    },
-    txTitle: {
-        fontSize: 16,
-        fontWeight: '600',
-        color: '#0f172a',
-    },
-    txSubtitle: {
-        fontSize: 12,
-        color: '#64748b',
         marginTop: 2,
     },
-    txAmount: {
-        fontSize: 16,
-        fontWeight: 'bold',
+    badgeRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
     },
-    emptyText: {
-        textAlign: 'center',
-        color: '#94a3b8',
-        marginTop: 40,
+    iconDot: {
+        width: 36,
+        height: 36,
+        borderRadius: 18,
+        alignItems: 'center',
+        justifyContent: 'center',
     },
     fab: {
         position: 'absolute',
@@ -235,9 +398,12 @@ const styles = StyleSheet.create({
         width: 56,
         height: 56,
         borderRadius: 28,
-        backgroundColor: '#10b981',
-        justifyContent: 'center',
         alignItems: 'center',
-        elevation: 4,
+        justifyContent: 'center',
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.15,
+        shadowRadius: 10,
+        elevation: 5,
     },
 });
