@@ -158,10 +158,11 @@ export const AccountsScreen = () => {
                 <Text style={styles.accountBalance}>${item.balance.toFixed(2)}</Text>
             </TouchableOpacity>
             <TouchableOpacity
-                style={styles.shareButton}
+                style={styles.shareButtonContainer}
                 onPress={() => handleSharePress(item)}
             >
-                <Share2 size={20} color="#64748b" />
+                <Share2 size={14} color="#fff" />
+                <Text style={styles.shareButtonText}>Share</Text>
             </TouchableOpacity>
         </View>
     );
@@ -184,9 +185,9 @@ export const AccountsScreen = () => {
             <Modal visible={isShareModalVisible} animationType="fade" transparent={true}>
                 <View style={styles.modalOverlay}>
                     <View style={styles.shareModalContent}>
-                        <Text style={styles.modalTitle}>Share Account</Text>
+                        <Text style={styles.modalTitle}>Link Partner & Share App</Text>
                         <Text style={styles.modalSubtitle}>
-                            Invite someone to view and manage "{selectedAccountForShare?.name}".
+                            Invite your partner to view and manage this account and link your entire workspaces together! They will see your accounts, joint transactions, custom categories, expense natures, and Spending Analytics.
                         </Text>
 
                         <Input
@@ -264,9 +265,11 @@ const styles = StyleSheet.create({
         justifyContent: 'space-between',
         alignItems: 'center',
         padding: 16,
-        backgroundColor: '#fff',
+        backgroundColor: '#ffffff',
         borderRadius: 12,
         marginBottom: 12,
+        borderWidth: 1,
+        borderColor: '#e2e8f0',
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 1 },
         shadowOpacity: 0.05,
@@ -276,7 +279,7 @@ const styles = StyleSheet.create({
     accountName: {
         fontSize: 16,
         fontWeight: '600',
-        color: '#1e293b',
+        color: '#0f172a',
     },
     accountType: {
         fontSize: 12,
@@ -286,7 +289,7 @@ const styles = StyleSheet.create({
     accountBalance: {
         fontSize: 16,
         fontWeight: 'bold',
-        color: '#1e293b',
+        color: '#0f172a',
     },
     emptyText: {
         textAlign: 'center',
@@ -300,14 +303,10 @@ const styles = StyleSheet.create({
         width: 56,
         height: 56,
         borderRadius: 28,
-        backgroundColor: '#2563eb',
+        backgroundColor: '#10b981',
         justifyContent: 'center',
         alignItems: 'center',
         elevation: 4,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.25,
-        shadowRadius: 4,
     },
     modalContainer: {
         flex: 1,
@@ -315,10 +314,12 @@ const styles = StyleSheet.create({
         backgroundColor: 'rgba(0,0,0,0.5)',
     },
     modalContent: {
-        backgroundColor: '#fff',
+        backgroundColor: '#ffffff',
         borderTopLeftRadius: 24,
         borderTopRightRadius: 24,
         padding: 24,
+        borderWidth: 1,
+        borderColor: '#e2e8f0',
     },
     modalHeader: {
         flexDirection: 'row',
@@ -331,6 +332,7 @@ const styles = StyleSheet.create({
         fontSize: 20,
         fontWeight: 'bold',
         textAlign: 'center',
+        color: '#0f172a',
     },
     deleteButton: {
         position: 'absolute',
@@ -355,10 +357,11 @@ const styles = StyleSheet.create({
         borderRadius: 8,
         borderWidth: 1,
         borderColor: '#cbd5e1',
+        backgroundColor: '#ffffff',
     },
     typeButtonActive: {
-        backgroundColor: '#2563eb',
-        borderColor: '#2563eb',
+        backgroundColor: '#10b981',
+        borderColor: '#10b981',
     },
     typeText: {
         fontSize: 12,
@@ -366,11 +369,22 @@ const styles = StyleSheet.create({
         color: '#64748b',
     },
     typeTextActive: {
-        color: '#fff',
+        color: '#ffffff',
     },
-    shareButton: {
-        padding: 8,
-        marginLeft: 8,
+    shareButtonContainer: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: '#10b981',
+        paddingVertical: 6,
+        paddingHorizontal: 12,
+        borderRadius: 16,
+        gap: 6,
+        marginLeft: 12,
+    },
+    shareButtonText: {
+        color: '#ffffff',
+        fontSize: 12,
+        fontWeight: '600',
     },
     modalOverlay: {
         flex: 1,
@@ -379,13 +393,15 @@ const styles = StyleSheet.create({
         padding: 24,
     },
     shareModalContent: {
-        backgroundColor: '#fff',
+        backgroundColor: '#ffffff',
         borderRadius: 16,
         padding: 24,
+        borderWidth: 1,
+        borderColor: '#e2e8f0',
     },
     modalSubtitle: {
         fontSize: 14,
-        color: '#64748b',
+        color: '#475569',
         marginBottom: 16,
         lineHeight: 20,
     },

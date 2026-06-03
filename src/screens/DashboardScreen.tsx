@@ -96,17 +96,18 @@ const styles = StyleSheet.create({
         flex: 1,
         justifyContent: 'center',
         alignItems: 'center',
+        backgroundColor: '#f8fafc',
     },
     header: {
         padding: 24,
-        backgroundColor: '#fff',
+        backgroundColor: '#ffffff',
         borderBottomWidth: 1,
-        borderBottomColor: '#f1f5f9',
+        borderBottomColor: '#e2e8f0',
     },
     greeting: {
         fontSize: 20,
         fontWeight: 'bold',
-        color: '#1e293b',
+        color: '#0f172a',
     },
     date: {
         fontSize: 14,
@@ -127,7 +128,7 @@ const styles = StyleSheet.create({
     sectionTitle: {
         fontSize: 18,
         fontWeight: 'bold',
-        color: '#1e293b',
+        color: '#0f172a',
         marginBottom: 16,
     },
     transactionItem: {
@@ -135,9 +136,11 @@ const styles = StyleSheet.create({
         justifyContent: 'space-between',
         alignItems: 'center',
         padding: 16,
-        backgroundColor: '#fff',
+        backgroundColor: '#ffffff',
         borderRadius: 12,
         marginBottom: 12,
+        borderWidth: 1,
+        borderColor: '#e2e8f0',
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 1 },
         shadowOpacity: 0.05,
@@ -147,7 +150,7 @@ const styles = StyleSheet.create({
     txTitle: {
         fontSize: 16,
         fontWeight: '600',
-        color: '#1e293b',
+        color: '#0f172a',
     },
     txDate: {
         fontSize: 12,
