@@ -1,9 +1,11 @@
 import React, { useState, useCallback } from 'react';
-import { View, Text, StyleSheet, ScrollView, RefreshControl } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, RefreshControl, TouchableOpacity, Alert } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
+import { Sun, Moon, LogOut } from 'lucide-react-native';
 import { StatCard } from '../components/dashboard/StatCard';
 import { callEdgeFunction } from '../services/api';
 import { useAuthStore } from '../store/useAuthStore';
+import { useThemeStore } from '../store/useThemeStore';
 
 interface DashboardData {
     totalBalance: number;
@@ -16,6 +18,14 @@ export const DashboardScreen = () => {
     const [data, setData] = useState<DashboardData | null>(null);
     const [refreshing, setRefreshing] = useState(false);
     const user = useAuthStore((state) => state.user);
+    const signOut = useAuthStore((state) => state.signOut);
+    const { isDarkMode, toggleTheme } = useThemeStore();
+
+    const themeBg = isDarkMode ? '#090d16' : '#f8fafc';
+    const themeCardBg = isDarkMode ? '#111827' : '#ffffff';
+    const themeBorder = isDarkMode ? '#1e293b' : '#e2e8f0';
+    const themeTextColor = isDarkMode ? '#ffffff' : '#0f172a';
+    const themeMutedText = isDarkMode ? '#94a3b8' : '#64748b';
 
     const fetchDashboardData = useCallback(async () => {
         try {
@@ -32,6 +42,27 @@ export const DashboardScreen = () => {
         setRefreshing(false);
     };
 
+    const handleLogout = async () => {
+        Alert.alert(
+            'Logout',
+            'Are you sure you want to log out?',
+            [
+                { text: 'Cancel', style: 'cancel' },
+                {
+                    text: 'Logout',
+                    style: 'destructive',
+                    onPress: async () => {
+                        try {
+                            await signOut();
+                        } catch (error: any) {
+                            console.error('Logout failed:', error.message);
+                        }
+                    },
+                },
+            ]
+        );
+    };
+
     useFocusEffect(
         useCallback(() => {
             fetchDashboardData();
@@ -40,20 +71,36 @@ export const DashboardScreen = () => {
 
     if (!data) {
         return (
-            <View style={styles.loadingContainer}>
-                <Text>Loading Dashboard...</Text>
+            <View style={[styles.loadingContainer, { backgroundColor: themeBg }]}>
+                <Text style={{ color: themeTextColor }}>Loading Dashboard...</Text>
             </View>
         );
     }
 
     return (
         <ScrollView
-            style={styles.container}
+            style={[styles.container, { backgroundColor: themeBg }]}
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         >
-            <View style={styles.header}>
-                <Text style={styles.greeting}>Hello, {user?.email?.split('@')[0]}</Text>
-                <Text style={styles.date}>{new Date().toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</Text>
+            <View style={[styles.header, { backgroundColor: isDarkMode ? '#090d16' : '#ffffff', borderBottomColor: themeBorder }]}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <View>
+                        <Text style={[styles.greeting, { color: themeTextColor }]}>Hello, {user?.email?.split('@')[0]}</Text>
+                        <Text style={[styles.date, { color: themeMutedText }]}>{new Date().toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</Text>
+                    </View>
+                    <View style={{ flexDirection: 'row', gap: 16, alignItems: 'center' }}>
+                        <TouchableOpacity onPress={toggleTheme}>
+                            {isDarkMode ? (
+                                <Sun color="#10b981" size={24} />
+                            ) : (
+                                <Moon color="#10b981" size={24} />
+                            )}
+                        </TouchableOpacity>
+                        <TouchableOpacity onPress={handleLogout}>
+                            <LogOut color="#ef4444" size={24} />
+                        </TouchableOpacity>
+                    </View>
+                </View>
             </View>
 
             <View style={styles.statsContainer}>
@@ -66,13 +113,13 @@ export const DashboardScreen = () => {
             </View>
 
             <View style={styles.section}>
-                <Text style={styles.sectionTitle}>Recent Transactions</Text>
+                <Text style={[styles.sectionTitle, { color: themeTextColor }]}>Recent Transactions</Text>
                 {data.recentTransactions.length > 0 ? (
                     data.recentTransactions.map((tx) => (
-                        <View key={tx.id} style={styles.transactionItem}>
+                        <View key={tx.id} style={[styles.transactionItem, { backgroundColor: themeCardBg, borderColor: themeBorder }]}>
                             <View>
-                                <Text style={styles.txTitle}>{tx.note || tx.categories?.name || 'Transaction'}</Text>
-                                <Text style={styles.txDate}>{new Date(tx.date).toLocaleDateString()}</Text>
+                                <Text style={[styles.txTitle, { color: themeTextColor }]}>{tx.note || tx.categories?.name || 'Transaction'}</Text>
+                                <Text style={[styles.txDate, { color: themeMutedText }]}>{new Date(tx.date).toLocaleDateString()}</Text>
                             </View>
                             <Text style={[styles.txAmount, { color: tx.type === 'income' ? '#10b981' : '#ef4444' }]}>
                                 {tx.type === 'income' ? '+' : '-'}${Math.abs(tx.amount).toFixed(2)}
@@ -80,7 +127,7 @@ export const DashboardScreen = () => {
                         </View>
                     ))
                 ) : (
-                    <Text style={styles.emptyText}>No recent transactions</Text>
+                    <Text style={[styles.emptyText, { color: themeMutedText }]}>No recent transactions</Text>
                 )}
             </View>
         </ScrollView>
