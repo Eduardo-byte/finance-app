@@ -42,7 +42,7 @@ serve(async (req) => {
 
     const byCategoryMap: Record<string, { value: number; color?: string }> = {};
     const byNatureMap: Record<string, { value: number; color?: string }> = {};
-    const colors = ['#10b981', '#1e293b', '#f97316', '#ef4444', '#eab308', '#14b8a6', '#8b5cf6', '#f43f5e', '#ec4899', '#78716c'];
+    const colors = ['#10b981', '#a855f7', '#f97316', '#ef4444', '#eab308', '#14b8a6', '#8b5cf6', '#f43f5e', '#ec4899', '#78716c'];
     let colorIdx = 0;
     let natureColorIdx = 0;
 

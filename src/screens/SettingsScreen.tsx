@@ -5,6 +5,7 @@ import { useAuthStore } from '../store/useAuthStore';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import AppLogger from '../utils/logger';
+import { useThemeStore } from '../store/useThemeStore';
 
 export const SettingsScreen = () => {
     const { user, signOut } = useAuthStore();
@@ -18,6 +19,13 @@ export const SettingsScreen = () => {
     const [incomingInvites, setIncomingInvites] = useState<any[]>([]);
     const [sentInvites, setSentInvites] = useState<any[]>([]);
     const [isSharing, setIsSharing] = useState(false);
+
+    const { isDarkMode } = useThemeStore();
+    const themeBg = isDarkMode ? '#090d16' : '#f8fafc';
+    const themeCardBg = isDarkMode ? '#111827' : '#ffffff';
+    const themeBorder = isDarkMode ? '#1e293b' : '#e2e8f0';
+    const themeTextColor = isDarkMode ? '#ffffff' : '#0f172a';
+    const themeMutedText = isDarkMode ? '#94a3b8' : '#64748b';
 
     useEffect(() => {
         fetchLinkedPartner();
@@ -242,20 +250,20 @@ export const SettingsScreen = () => {
     };
 
     return (
-        <ScrollView style={styles.container}>
-            <View style={styles.section}>
-                <Text style={styles.sectionTitle}>Account Info</Text>
-                <Text style={styles.emailText}>Logged in as: {user?.email}</Text>
+        <ScrollView style={[styles.container, { backgroundColor: themeBg }]}>
+            <View style={[styles.section, { backgroundColor: themeCardBg, borderBottomColor: themeBorder }]}>
+                <Text style={[styles.sectionTitle, { color: themeTextColor }]}>Account Info</Text>
+                <Text style={[styles.emailText, { color: themeMutedText }]}>Logged in as: {user?.email}</Text>
             </View>
 
-            <View style={styles.section}>
-                <Text style={styles.sectionTitle}>Partner Workspace Share (👥 Full App)</Text>
+            <View style={[styles.section, { backgroundColor: themeCardBg, borderBottomColor: themeBorder }]}>
+                <Text style={[styles.sectionTitle, { color: themeTextColor }]}>Partner Workspace Share (👥 Full App)</Text>
                 {linkedPartner ? (
                     <View>
-                        <View style={styles.partnerContainer}>
-                            <Text style={styles.partnerStatusText}>🟢 Linked Partner Account:</Text>
-                            <Text style={styles.partnerEmailText}>{linkedPartner}</Text>
-                            <Text style={styles.partnerDescription}>
+                        <View style={[styles.partnerContainer, { backgroundColor: isDarkMode ? '#052e16' : '#f0fdf4', borderColor: isDarkMode ? '#10b981' : '#bbf7d0' }]}>
+                            <Text style={[styles.partnerStatusText, { color: isDarkMode ? '#10b981' : '#166534' }]}>🟢 Linked Partner Account:</Text>
+                            <Text style={[styles.partnerEmailText, { color: isDarkMode ? '#ffffff' : '#15803d' }]}>{linkedPartner}</Text>
+                            <Text style={[styles.partnerDescription, { color: isDarkMode ? '#94a3b8' : '#475569' }]}>
                                 Your entire app workspace is linked! Both of you can view joint bank accounts, transactions, share categories, natures of expenses, and spending analytics seamlessly.
                             </Text>
                         </View>
@@ -268,7 +276,7 @@ export const SettingsScreen = () => {
                     </View>
                 ) : (
                     <View>
-                        <Text style={styles.partnerDescription}>
+                        <Text style={[styles.partnerDescription, { color: themeMutedText }]}>
                             Link your entire app workspace (accounts, transactions, categories, expense natures, and analytics) with your partner's email address.
                         </Text>
                         <Input
@@ -286,10 +294,10 @@ export const SettingsScreen = () => {
 
                         {incomingInvites.length > 0 && (
                             <View style={{ marginTop: 20 }}>
-                                <Text style={styles.subTitle}>📩 Incoming Link Invitations</Text>
+                                <Text style={[styles.subTitle, { color: themeTextColor }]}>📩 Incoming Link Invitations</Text>
                                 {incomingInvites.map((invite) => (
-                                    <View key={invite.id} style={styles.inviteItem}>
-                                        <Text style={styles.inviteText}>
+                                    <View key={invite.id} style={[styles.inviteItem, { backgroundColor: isDarkMode ? '#1e293b' : '#eff6ff', borderColor: isDarkMode ? '#10b981' : '#bfdbfe' }]}>
+                                        <Text style={[styles.inviteText, { color: isDarkMode ? '#ffffff' : '#1e3a8a' }]}>
                                             <Text style={{ fontWeight: 'bold' }}>{invite.sharer_email}</Text> wants to link app accounts with you.
                                         </Text>
                                         <View style={styles.inviteButtons}>
@@ -312,10 +320,10 @@ export const SettingsScreen = () => {
 
                         {sentInvites.length > 0 && (
                             <View style={{ marginTop: 20 }}>
-                                <Text style={styles.subTitle}>✉️ Sent Invitations (Pending Partner)</Text>
+                                <Text style={[styles.subTitle, { color: themeTextColor }]}>✉️ Sent Invitations (Pending Partner)</Text>
                                 {sentInvites.map((invite) => (
-                                    <View key={invite.id} style={styles.sentInviteItem}>
-                                        <Text style={styles.sentInviteText}>
+                                    <View key={invite.id} style={[styles.sentInviteItem, { backgroundColor: themeCardBg, borderColor: themeBorder }]}>
+                                        <Text style={[styles.sentInviteText, { color: themeMutedText }]}>
                                             Waiting for: <Text style={{ fontWeight: 'bold' }}>{invite.shared_with_email}</Text>
                                         </Text>
                                     </View>
@@ -326,8 +334,8 @@ export const SettingsScreen = () => {
                 )}
             </View>
 
-            <View style={styles.section}>
-                <Text style={styles.sectionTitle}>Security</Text>
+            <View style={[styles.section, { backgroundColor: themeCardBg, borderBottomColor: themeBorder }]}>
+                <Text style={[styles.sectionTitle, { color: themeTextColor }]}>Security</Text>
                 <Input
                     label="New Password"
                     placeholder="••••••••"
@@ -354,9 +362,9 @@ export const SettingsScreen = () => {
                 <Button
                     title="Logout"
                     onPress={handleLogout}
-                    variant="secondary"
+                    variant="danger"
                 />
-                <Text style={styles.versionText}>Version 1.0.0</Text>
+                <Text style={[styles.versionText, { color: themeMutedText }]}>Version 1.0.0</Text>
             </View>
         </ScrollView>
     );
