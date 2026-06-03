@@ -5,7 +5,7 @@ interface ButtonProps {
     title: string;
     onPress: () => void;
     isLoading?: boolean;
-    variant?: 'primary' | 'secondary' | 'outline';
+    variant?: 'primary' | 'secondary' | 'outline' | 'danger';
     style?: any;
 }
 
@@ -56,5 +56,11 @@ const styles = StyleSheet.create({
     },
     outlineText: {
         color: '#10b981',
+    },
+    danger: {
+        backgroundColor: '#ef4444',
+    },
+    dangerText: {
+        color: '#fff',
     },
 } as any);

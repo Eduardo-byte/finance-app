@@ -6,6 +6,7 @@ import { Button } from '../components/ui/Button';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AuthStackParamList } from '../types/navigation';
 import AppLogger from '../utils/logger';
+import { useThemeStore } from '../store/useThemeStore';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Signup'>;
 
@@ -13,6 +14,11 @@ export const SignupScreen = ({ navigation }: Props) => {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [isLoading, setIsLoading] = useState(false);
+
+    const { isDarkMode } = useThemeStore();
+    const themeBg = isDarkMode ? '#090d16' : '#ffffff';
+    const themeTextColor = isDarkMode ? '#ffffff' : '#1e293b';
+    const themeMutedText = isDarkMode ? '#94a3b8' : '#64748b';
 
     const handleSignup = async () => {
         if (!email || !password) {
@@ -40,11 +46,11 @@ export const SignupScreen = ({ navigation }: Props) => {
     return (
         <KeyboardAvoidingView
             behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-            style={styles.container}
+            style={[styles.container, { backgroundColor: themeBg }]}
         >
-            <View style={styles.inner}>
-                <Text style={styles.title}>Create Account</Text>
-                <Text style={styles.subtitle}>Start organizing your personal finances</Text>
+            <View style={[styles.inner, { backgroundColor: themeBg }]}>
+                <Text style={[styles.title, { color: themeTextColor }]}>Create Account</Text>
+                <Text style={[styles.subtitle, { color: themeMutedText }]}>Start organizing your personal finances</Text>
 
                 <Input
                     label="Email"

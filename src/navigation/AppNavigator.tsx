@@ -7,28 +7,34 @@ import { TransactionsScreen } from '../screens/TransactionsScreen';
 import { AnalyticsScreen } from '../screens/AnalyticsScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { LayoutDashboard, Wallet, ArrowLeftRight, Settings, PieChart } from 'lucide-react-native';
+import { useThemeStore } from '../store/useThemeStore';
 
 const Tab = createBottomTabNavigator<AppTabsParamList>();
 
 export const AppNavigator = () => {
+    const { isDarkMode } = useThemeStore();
+    const themeCardBg = isDarkMode ? '#111827' : '#ffffff';
+    const themeBorder = isDarkMode ? '#1e293b' : '#e2e8f0';
+    const themeTextColor = isDarkMode ? '#ffffff' : '#0f172a';
+
     return (
         <Tab.Navigator
             screenOptions={{
                 tabBarActiveTintColor: '#10b981',
                 tabBarInactiveTintColor: '#64748b',
                 tabBarStyle: {
-                    backgroundColor: '#ffffff',
-                    borderTopColor: '#e2e8f0',
+                    backgroundColor: themeCardBg,
+                    borderTopColor: themeBorder,
                 },
                 headerStyle: {
-                    backgroundColor: '#ffffff',
-                    borderBottomColor: '#e2e8f0',
+                    backgroundColor: themeCardBg,
+                    borderBottomColor: themeBorder,
                     borderBottomWidth: 1,
                     elevation: 0,
                     shadowOpacity: 0,
                 },
                 headerTitleStyle: {
-                    color: '#0f172a',
+                    color: themeTextColor,
                     fontWeight: 'bold',
                 },
             }}

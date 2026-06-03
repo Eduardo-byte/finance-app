@@ -5,11 +5,19 @@ import { PieChart } from 'react-native-gifted-charts';
 import { ChevronLeft, ChevronRight, PieChart as PieIcon, BarChart3 } from 'lucide-react-native';
 import { callEdgeFunction } from '../services/api';
 import { StatCard } from '../components/dashboard/StatCard';
+import { useThemeStore } from '../store/useThemeStore';
 
 export const AnalyticsScreen = () => {
     const [isLoading, setIsLoading] = useState(true);
     const [data, setData] = useState<any>(null);
     const [currentDate, setCurrentDate] = useState(new Date());
+
+    const { isDarkMode } = useThemeStore();
+    const themeBg = isDarkMode ? '#090d16' : '#f8fafc';
+    const themeCardBg = isDarkMode ? '#111827' : '#ffffff';
+    const themeBorder = isDarkMode ? '#1e293b' : '#e2e8f0';
+    const themeTextColor = isDarkMode ? '#ffffff' : '#0f172a';
+    const themeMutedText = isDarkMode ? '#94a3b8' : '#64748b';
 
     const fetchAnalytics = async () => {
         setIsLoading(true);
@@ -60,16 +68,16 @@ export const AnalyticsScreen = () => {
     })) || [];
 
     return (
-        <ScrollView style={styles.container}>
+        <ScrollView style={[styles.container, { backgroundColor: themeBg }]}>
             <View style={styles.header}>
-                <Text style={styles.title}>Spending Insights</Text>
-                <View style={styles.monthSelector}>
+                <Text style={[styles.title, { color: themeTextColor }]}>Spending Insights</Text>
+                <View style={[styles.monthSelector, { backgroundColor: themeCardBg, borderColor: themeBorder }]}>
                     <TouchableOpacity onPress={() => changeMonth(-1)}>
-                        <ChevronLeft color="#0f172a" />
+                        <ChevronLeft color={themeTextColor} />
                     </TouchableOpacity>
-                    <Text style={styles.monthText}>{monthYear}</Text>
+                    <Text style={[styles.monthText, { color: themeTextColor }]}>{monthYear}</Text>
                     <TouchableOpacity onPress={() => changeMonth(1)}>
-                        <ChevronRight color="#0f172a" />
+                        <ChevronRight color={themeTextColor} />
                     </TouchableOpacity>
                 </View>
             </View>
@@ -87,10 +95,10 @@ export const AnalyticsScreen = () => {
                 />
             </View>
 
-            <View style={styles.chartSection}>
+            <View style={[styles.chartSection, { backgroundColor: themeCardBg, borderColor: themeBorder }]}>
                 <View style={styles.sectionHeader}>
                     <PieIcon size={20} color="#10b981" />
-                    <Text style={styles.sectionTitle}>Expenses by Category</Text>
+                    <Text style={[styles.sectionTitle, { color: themeTextColor }]}>Expenses by Category</Text>
                 </View>
 
                 {pieData.length > 0 ? (
@@ -100,32 +108,31 @@ export const AnalyticsScreen = () => {
                             donut
                             radius={120}
                             innerRadius={60}
-                            showText
-                            textColor="black"
-                            textSize={10}
+                            innerCircleColor={themeCardBg}
+                            showText={false}
                             focusOnPress
                         />
                         <View style={styles.legendContainer}>
                             {data.byCategory.map((item: any, index: number) => (
                                 <View key={index} style={styles.legendItem}>
                                     <View style={[styles.legendDot, { backgroundColor: item.color }]} />
-                                    <Text style={styles.legendLabel}>{item.name}</Text>
-                                    <Text style={styles.legendValue}>${item.value.toFixed(2)}</Text>
+                                    <Text style={[styles.legendLabel, { color: themeMutedText }]}>{item.name}</Text>
+                                    <Text style={[styles.legendValue, { color: themeTextColor }]}>${item.value.toFixed(2)}</Text>
                                 </View>
                             ))}
                         </View>
                     </View>
                 ) : (
                     <View style={styles.emptyChart}>
-                        <Text style={styles.emptyText}>No expenses found for this month.</Text>
+                        <Text style={[styles.emptyText, { color: themeMutedText }]}>No expenses found for this month.</Text>
                     </View>
                 )}
             </View>
 
-            <View style={styles.chartSection}>
+            <View style={[styles.chartSection, { backgroundColor: themeCardBg, borderColor: themeBorder }]}>
                 <View style={styles.sectionHeader}>
                     <PieIcon size={20} color="#10b981" />
-                    <Text style={styles.sectionTitle}>Expenses by Nature of Expense</Text>
+                    <Text style={[styles.sectionTitle, { color: themeTextColor }]}>Expenses by Nature of Expense</Text>
                 </View>
 
                 {naturePieData.length > 0 ? (
@@ -135,32 +142,31 @@ export const AnalyticsScreen = () => {
                             donut
                             radius={120}
                             innerRadius={60}
-                            showText
-                            textColor="black"
-                            textSize={10}
+                            innerCircleColor={themeCardBg}
+                            showText={false}
                             focusOnPress
                         />
                         <View style={styles.legendContainer}>
                             {data.byNature.map((item: any, index: number) => (
                                 <View key={index} style={styles.legendItem}>
                                     <View style={[styles.legendDot, { backgroundColor: item.color }]} />
-                                    <Text style={styles.legendLabel}>{item.name}</Text>
-                                    <Text style={styles.legendValue}>${item.value.toFixed(2)}</Text>
+                                    <Text style={[styles.legendLabel, { color: themeMutedText }]}>{item.name}</Text>
+                                    <Text style={[styles.legendValue, { color: themeTextColor }]}>${item.value.toFixed(2)}</Text>
                                 </View>
                             ))}
                         </View>
                     </View>
                 ) : (
                     <View style={styles.emptyChart}>
-                        <Text style={styles.emptyText}>No expenses found for this month.</Text>
+                        <Text style={[styles.emptyText, { color: themeMutedText }]}>No expenses found for this month.</Text>
                     </View>
                 )}
             </View>
 
-            <View style={styles.chartSection}>
+            <View style={[styles.chartSection, { backgroundColor: themeCardBg, borderColor: themeBorder }]}>
                 <View style={styles.sectionHeader}>
                     <BarChart3 size={20} color="#10b981" />
-                    <Text style={styles.sectionTitle}>Net Balance</Text>
+                    <Text style={[styles.sectionTitle, { color: themeTextColor }]}>Net Balance</Text>
                 </View>
                 <StatCard
                     label="Net Savings"

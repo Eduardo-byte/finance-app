@@ -7,6 +7,7 @@ import { Button } from '../ui/Button';
 import { callEdgeFunction } from '../../services/api';
 import { supabase } from '../../services/supabase';
 import AppLogger from '../../utils/logger';
+import { useThemeStore } from '../../store/useThemeStore';
 
 interface TransactionFormProps {
     isVisible: boolean;
@@ -35,6 +36,12 @@ export const TransactionForm = ({ isVisible, onClose, onSuccess, initialData }: 
     const [date, setDate] = useState(new Date());
     const [showDatePicker, setShowDatePicker] = useState(false);
     const [isHidden, setIsHidden] = useState(false);
+
+    const { isDarkMode } = useThemeStore();
+    const themeCardBg = isDarkMode ? '#111827' : '#ffffff';
+    const themeBorder = isDarkMode ? '#1e293b' : '#cbd5e1';
+    const themeTextColor = isDarkMode ? '#ffffff' : '#0f172a';
+    const themeMutedText = isDarkMode ? '#94a3b8' : '#64748b';
 
     useEffect(() => {
         fetchAccounts();
@@ -225,9 +232,9 @@ export const TransactionForm = ({ isVisible, onClose, onSuccess, initialData }: 
     return (
         <Modal visible={isVisible} animationType="slide" transparent={true}>
             <View style={styles.modalContainer}>
-                <View style={styles.modalContent}>
+                <View style={[styles.modalContent, { backgroundColor: themeCardBg, borderColor: themeBorder }]}>
                     <View style={styles.header}>
-                        <Text style={styles.title}>{initialData ? 'Edit Transaction' : 'New Transaction'}</Text>
+                        <Text style={[styles.title, { color: themeTextColor }]}>{initialData ? 'Edit Transaction' : 'New Transaction'}</Text>
                         {initialData && (
                             <TouchableOpacity onPress={handleDelete} style={styles.deleteButton}>
                                 <Trash2 color="#ef4444" size={20} />
@@ -236,7 +243,7 @@ export const TransactionForm = ({ isVisible, onClose, onSuccess, initialData }: 
                     </View>
 
                     <ScrollView>
-                        <View style={styles.typeContainer}>
+                        <View style={[styles.typeContainer, { backgroundColor: isDarkMode ? '#1e293b' : '#f1f5f9' }]}>
                             <TouchableOpacity
                                 style={[styles.typeButton, type === 'expense' && styles.typeButtonActive]}
                                 onPress={() => setType('expense')}
@@ -267,13 +274,13 @@ export const TransactionForm = ({ isVisible, onClose, onSuccess, initialData }: 
                         />
 
                         <View style={styles.section}>
-                            <Text style={styles.label}>Date</Text>
+                            <Text style={[styles.label, { color: themeTextColor }]}>Date</Text>
                             <TouchableOpacity
-                                style={styles.dateSelector}
+                                style={[styles.dateSelector, { backgroundColor: themeCardBg, borderColor: themeBorder }]}
                                 onPress={() => setShowDatePicker(true)}
                             >
                                 <Calendar size={20} color="#64748b" />
-                                <Text style={styles.dateText}>
+                                <Text style={[styles.dateText, { color: themeTextColor }]}>
                                     {date.toLocaleDateString()}
                                 </Text>
                             </TouchableOpacity>
@@ -292,18 +299,18 @@ export const TransactionForm = ({ isVisible, onClose, onSuccess, initialData }: 
                                 style={styles.privacyContainer}
                                 onPress={() => setIsHidden(!isHidden)}
                             >
-                                <View style={[styles.checkbox, isHidden && styles.checkboxChecked]}>
+                                <View style={[styles.checkbox, { borderColor: themeBorder }, isHidden && styles.checkboxChecked]}>
                                     {isHidden && <View style={styles.checkboxInner} />}
                                 </View>
-                                <Text style={styles.privacyText}>Hide from shared partners</Text>
+                                <Text style={[styles.privacyText, { color: themeMutedText }]}>Hide from shared partners</Text>
                             </TouchableOpacity>
                         </View>
 
                         <View style={styles.section}>
                             <View style={styles.labelContainer}>
-                                <Text style={styles.label}>Category</Text>
+                                <Text style={[styles.label, { color: themeTextColor }]}>Category</Text>
                                 <TouchableOpacity onPress={() => setIsAddingCategory(!isAddingCategory)}>
-                                    <Plus size={20} color="#2563eb" />
+                                    <Plus size={20} color="#10b981" />
                                 </TouchableOpacity>
                             </View>
 
@@ -330,16 +337,16 @@ export const TransactionForm = ({ isVisible, onClose, onSuccess, initialData }: 
                                         .map((cat) => (
                                             <TouchableOpacity
                                                 key={cat.id}
-                                                style={[styles.categoryButton, selectedCategory === cat.id && styles.categoryButtonActive]}
+                                                style={[styles.categoryButton, { backgroundColor: themeCardBg, borderColor: themeBorder }, selectedCategory === cat.id && styles.categoryButtonActive]}
                                                 onPress={() => setSelectedCategory(cat.id)}
                                             >
-                                                <Text style={[styles.categoryText, selectedCategory === cat.id && styles.categoryTextActive]}>
+                                                <Text style={[styles.categoryText, { color: themeMutedText }, selectedCategory === cat.id && styles.categoryTextActive]}>
                                                     {cat.name}
                                                 </Text>
                                             </TouchableOpacity>
                                         ))
                                 ) : (
-                                    <Text style={styles.emptyText}>No categories found for this type.</Text>
+                                    <Text style={[styles.emptyText, { color: themeMutedText }]}>No categories found for this type.</Text>
                                 )}
                             </View>
                         </View>
@@ -347,9 +354,9 @@ export const TransactionForm = ({ isVisible, onClose, onSuccess, initialData }: 
                         {type === 'expense' && (
                             <View style={styles.section}>
                                 <View style={styles.labelContainer}>
-                                    <Text style={styles.label}>Nature of Expense</Text>
+                                    <Text style={[styles.label, { color: themeTextColor }]}>Nature of Expense</Text>
                                     <TouchableOpacity onPress={() => setIsAddingNature(!isAddingNature)}>
-                                        <Plus size={20} color="#2563eb" />
+                                        <Plus size={20} color="#10b981" />
                                     </TouchableOpacity>
                                 </View>
 
@@ -373,10 +380,10 @@ export const TransactionForm = ({ isVisible, onClose, onSuccess, initialData }: 
                                     {natures.map((opt) => (
                                         <TouchableOpacity
                                             key={opt.id || opt.name}
-                                            style={[styles.natureButton, nature === opt.name && styles.natureButtonActive]}
+                                            style={[styles.natureButton, { backgroundColor: themeCardBg, borderColor: themeBorder }, nature === opt.name && styles.natureButtonActive]}
                                             onPress={() => setNature(opt.name)}
                                         >
-                                            <Text style={[styles.natureText, nature === opt.name && styles.natureTextActive]}>
+                                            <Text style={[styles.natureText, { color: themeMutedText }, nature === opt.name && styles.natureTextActive]}>
                                                 {opt.name.charAt(0).toUpperCase() + opt.name.slice(1)}
                                             </Text>
                                         </TouchableOpacity>
@@ -386,21 +393,21 @@ export const TransactionForm = ({ isVisible, onClose, onSuccess, initialData }: 
                         )}
 
                         <View style={styles.section}>
-                            <Text style={styles.label}>Account</Text>
+                            <Text style={[styles.label, { color: themeTextColor }]}>Account</Text>
                             {accounts.length > 0 ? (
                                 accounts.map((acc) => (
                                     <TouchableOpacity
                                         key={acc.id}
-                                        style={[styles.accountItem, selectedAccount === acc.id && styles.accountItemActive]}
+                                        style={[styles.accountItem, { backgroundColor: themeCardBg, borderColor: themeBorder }, selectedAccount === acc.id && { borderColor: '#10b981', backgroundColor: isDarkMode ? '#052e16' : '#eff6ff' }]}
                                         onPress={() => setSelectedAccount(acc.id)}
                                     >
-                                        <Text style={selectedAccount === acc.id ? styles.accountTextActive : styles.accountText}>
+                                        <Text style={selectedAccount === acc.id ? styles.accountTextActive : [styles.accountText, { color: themeTextColor }]}>
                                             {acc.name} (${acc.balance.toFixed(2)})
                                         </Text>
                                     </TouchableOpacity>
                                 ))
                             ) : (
-                                <Text style={styles.emptyText}>No accounts found. Please add one first.</Text>
+                                <Text style={[styles.emptyText, { color: themeMutedText }]}>No accounts found. Please add one first.</Text>
                             )}
                         </View>
 
