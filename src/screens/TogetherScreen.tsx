@@ -56,6 +56,12 @@ export const TogetherScreen = () => {
     const [newGoalIsShared, setNewGoalIsShared] = useState(true);
     const [isSavingGoal, setIsSavingGoal] = useState(false);
 
+    // Savings Pot Contribution States
+    const [isContributeModalVisible, setIsContributeModalVisible] = useState(false);
+    const [selectedGoalForContribute, setSelectedGoalForContribute] = useState<any | null>(null);
+    const [contributionAmount, setContributionAmount] = useState('');
+    const [isContributing, setIsContributing] = useState(false);
+
     const fetchTogetherData = useCallback(async () => {
         try {
             const { data: { user } } = await supabase.auth.getUser();
@@ -384,40 +390,36 @@ export const TogetherScreen = () => {
         }, [fetchTogetherData])
     );
 
-    const handleContributeGoal = async (goal: any) => {
-        Alert.prompt(
-            'Contribute to Pot 💰',
-            `Enter amount to add to "${goal.name}":`,
-            [
-                { text: 'Cancel', style: 'cancel' },
-                {
-                    text: 'Contribute',
-                    onPress: async (amountText?: string) => {
-                        const amount = parseFloat(amountText || '0');
-                        if (isNaN(amount) || amount <= 0) {
-                            Alert.alert('Error', 'Please enter a valid contribution amount.');
-                            return;
-                        }
+    const handleContributeGoal = (goal: any) => {
+        setSelectedGoalForContribute(goal);
+        setContributionAmount('');
+        setIsContributeModalVisible(true);
+    };
 
-                        try {
-                            const { error } = await supabase
-                                .from('saving_goals')
-                                .update({ current_amount: goal.current_amount + amount })
-                                .eq('id', goal.id);
+    const handleSaveContribution = async () => {
+        if (!selectedGoalForContribute) return;
+        const amount = parseFloat(contributionAmount);
+        if (isNaN(amount) || amount <= 0) {
+            Alert.alert('Error', 'Please enter a valid contribution amount.');
+            return;
+        }
 
-                            if (error) throw error;
-                            Alert.alert('Success', `Contributed $${amount} successfully!`);
-                            fetchTogetherData();
-                        } catch (err: any) {
-                            Alert.alert('Error', err.message);
-                        }
-                    }
-                }
-            ],
-            'plain-text',
-            '',
-            'number-pad'
-        );
+        setIsContributing(true);
+        try {
+            const { error } = await supabase
+                .from('saving_goals')
+                .update({ current_amount: selectedGoalForContribute.current_amount + amount })
+                .eq('id', selectedGoalForContribute.id);
+
+            if (error) throw error;
+            Alert.alert('Success', `Contributed $${amount} successfully!`);
+            setIsContributeModalVisible(false);
+            fetchTogetherData();
+        } catch (err: any) {
+            Alert.alert('Error', err.message);
+        } finally {
+            setIsContributing(false);
+        }
     };
 
     return (
@@ -829,6 +831,47 @@ export const TogetherScreen = () => {
                                 title={editingGoal ? 'Update Pot' : 'Create Pot'}
                                 onPress={handleSaveGoal}
                                 isLoading={isSavingGoal}
+                                style={{ flex: 1 }}
+                            />
+                        </View>
+                    </View>
+                </View>
+            </Modal>
+
+            {/* Savings Pot Contribution Modal */}
+            <Modal visible={isContributeModalVisible} animationType="slide" transparent={true}>
+                <View style={styles.modalOverlay}>
+                    <View style={[styles.modalContent, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                        <AppText variant="sectionTitle" weight="bold" style={{ marginBottom: spacing.xs }}>
+                            Contribute to Pot 💰
+                        </AppText>
+                        <AppText variant="caption" color="textSecondary" style={{ marginBottom: spacing.md }}>
+                            Add funds to "{selectedGoalForContribute?.name}"
+                        </AppText>
+
+                        <Input
+                            label="Contribution Amount ($)"
+                            placeholder="e.g. 50.00"
+                            keyboardType="numeric"
+                            value={contributionAmount}
+                            onChangeText={setContributionAmount}
+                        />
+
+                        <View style={styles.modalButtons}>
+                            <AppButton
+                                title="Cancel"
+                                variant="outline"
+                                onPress={() => {
+                                    setIsContributeModalVisible(false);
+                                    setSelectedGoalForContribute(null);
+                                    setContributionAmount('');
+                                }}
+                                style={{ flex: 1, marginRight: spacing.sm }}
+                            />
+                            <AppButton
+                                title="Contribute"
+                                onPress={handleSaveContribution}
+                                isLoading={isContributing}
                                 style={{ flex: 1 }}
                             />
                         </View>

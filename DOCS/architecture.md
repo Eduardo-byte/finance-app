@@ -12,13 +12,13 @@ This application is a collaborative, automated, and insightful personal finance 
 1. **Date Selection**: Fully custom transaction date selection using a native date picker.
 2. **"Safe to Spend" Command Center**: Calculates and displays your actual disposable cash flow after factoring in upcoming monthly bills, active category budgets, and savings goals.
 3. **Budget Health Score**: Generates a dynamic health signal (out of 100) indicating how consistently you are sticking to your monthly category budgets.
-4. **Interactive "Together" Joint Finance Cockpit**: Once bidirectionally linked via Settings or directly from the Together screen sharing action, couples share a unified workspace:
+4. **Interactive "Accounts & Together" Finance Cockpit**: Standardizes asset tracking across both solo and collaborative contexts. When single, lists personal Connected Bank Accounts and Savings Pots (rebranded as the "Accounts Cockpit"). Once bidirectionally linked via Settings or directly from the screen's CTA sharing action, couples share a unified couple-handshake workspace (the "Together Cockpit"):
    - **Combined Shared Balance**: Sums all shared account balances automatically.
    - **Connected Bank Accounts Management**: Inline management of cash, credit, and bank accounts (Add, Edit, Delete, Share) directly from the cockpit. Sharing an account initiates full-workspace profile linking.
-   - **Shared Savings Pots Creator**: Dynamic plus (`+`) button to create custom shared savings goals with target dates and preset theme colors (Green, Orange, Purple, Pink, Gold).
+   - **Savings Pots Creator (CRUD)**: A unified modal allowing users to create, fully edit (targets, theme colors, current balance values), and delete savings goals/pots with confirmation safety alerts.
    - **"Who Paid What" split ledger**: A comparison progress bar showing the proportion of shared expenses paid by each partner (with no debt-scoring or owes text).
    - **Privacy Shield**: Full assurance that any transaction toggled as "Hide from partner" stays 100% invisible to the partner.
-5. **Dynamic Categories**: Users can fetch categories dynamically from the database and create custom categories on the fly. These custom categories are automatically shared with their active partners.
+5. **Dynamic Categories & Inline Creation**: Users can fetch categories dynamically from the database and create custom categories on the fly. On the **Budgets** tab, they can also trigger inline category creation directly inside the Set Budget form, dynamically inserting and pre-selecting new categories without leaving their current workflow. These custom categories are automatically shared with active partners.
 6. **Dynamic Expense Natures**: Users can fetch expense natures dynamically from the database and create custom natures on the fly (e.g. `subscription`, `direct-debit`, `dynamic`). Natures are pre-populated with defaults upon registration and automatically shared with active partners.
 7. **Double-Graph Spending Analytics**: Dynamic insights mapping monthly expenditures by both **Category** and **Nature of Expense** onto visual pie charts alongside key metrics (Net Balance, Total Income, Total Expense).
 
@@ -185,6 +185,7 @@ All custom business logic, aggregations, and secured workflows are implemented u
 
 1. **`dashboard-stats`**
    * **Purpose**: Aggregates dashboard summaries (Net worth, monthly income, monthly expenses, and recent transaction streams). Computes `safeToSpend`, `budgetHealth` score, lists of `upcomingBills`, and generates dynamic, smart, human-readable insights based on active transactions.
+   * **Upgraded Smart Insights Engine**: Implements fully personalized, cold-start and empty-state awareness. When accounts are empty or transactions are lacking, instead of displaying lazy placeholder "Doing good" metrics, it serves actionable, premium guides on linking partners, setting category limits, and calculating real-time savings rates and wallet liquidity metrics.
 2. **`get-analytics`**
    * **Purpose**: Fetches monthly transactional spending. It returns two aggregated spending lists: `byCategory` and `byNature` (spending aggregated by expense natures), color-coded and sorted in descending order of expenditure. Colors are dynamically selected from a non-blue palette matching your premium branding.
 3. **`manage-accounts`**
@@ -203,12 +204,15 @@ The mobile application is structured around a central Tab Navigator (`AppNavigat
 1. **DashboardScreen (`DashboardScreen.tsx`)**:
    - The primary command center containing the "Safe to Spend" hero panel, "Budget Health" score bar, a carousel of upcoming bills, smart insights list, and recent transactions.
 
-2. **TogetherScreen (`TogetherScreen.tsx`)**:
-   - The unified joint finance cockpit. Includes:
-     - Combined joint account balance tracker.
+2. **Accounts & TogetherScreen (`TogetherScreen.tsx`)**:
+   - Rebranded as the **"Accounts"** tab with a high-end **`Wallet`** icon.
+   - The title dynamically adapts to the link state: **"Accounts Cockpit"** for solo users or **"Together Cockpit"** for linked couples.
+   - Includes:
+     - Combined joint account balance tracker (visible to couples).
      - Connected Bank Accounts inline management (CRUD).
-     - Pots / Shared Savings Goals dynamic creator and contribution handlers.
-     - Joint ledger spending comparative split progress bar (without Splitwise owes-debt messaging).
+     - Pots / Savings Goals dynamic unified Create/Edit/Delete CRUD modals, allowing modifications to pot names, target amounts, current saved balances, theme colors, and couple-sharing switches.
+     - Joint ledger spending comparative split progress bar (without Splitwise owes-debt messaging, visible to couples).
+     - Beautiful "Link Partner Workspace" CTA card displayed to unlinked users with single-tap invitation triggers.
      - Profile sharing triggers for full bidirectional workspace linking.
 
 3. **TransactionsScreen (`TransactionsScreen.tsx`)**:
