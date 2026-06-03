@@ -6,12 +6,13 @@ interface ButtonProps {
     onPress: () => void;
     isLoading?: boolean;
     variant?: 'primary' | 'secondary' | 'outline';
+    style?: any;
 }
 
-export const Button = ({ title, onPress, isLoading, variant = 'primary' }: ButtonProps) => {
+export const Button = ({ title, onPress, isLoading, variant = 'primary', style }: ButtonProps) => {
     return (
         <TouchableOpacity
-            style={[styles.button, styles[variant]]}
+            style={[styles.button, styles[variant], style]}
             onPress={onPress}
             disabled={isLoading}
         >

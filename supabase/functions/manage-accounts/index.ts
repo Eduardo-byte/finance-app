@@ -17,14 +17,19 @@ serve(async (req) => {
     )
 
     const { data: { user } } = await supabase.auth.getUser()
-    if (!user) throw new Error('User not found')
+    if (!user) {
+      console.error('Authorization failed: User not found')
+      throw new Error('User not found')
+    }
+
+    console.log(`Request from user: ${user.id} - ${req.method}`)
 
     const { method } = req
     const url = new URL(req.url)
     const id = url.searchParams.get('id')
 
     if (method === 'GET') {
-      const { data, error } = await supabase.from('accounts').select('*').eq('user_id', user.id)
+      const { data, error } = await supabase.from('accounts').select('*')
       if (error) throw error
       return new Response(JSON.stringify(data), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
     }

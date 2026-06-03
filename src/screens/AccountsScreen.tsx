@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, FlatList, TouchableOpacity, RefreshControl, Mod
 import { useFocusEffect } from '@react-navigation/native';
 import { supabase } from '../services/supabase';
 import { callEdgeFunction } from '../services/api';
-import { Plus, Trash2 } from 'lucide-react-native';
+import { Plus, Trash2, Share2 } from 'lucide-react-native';
 import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
 
@@ -16,6 +16,12 @@ export const AccountsScreen = () => {
     const [type, setType] = useState('bank');
     const [balance, setBalance] = useState('');
     const [isLoading, setIsLoading] = useState(false);
+
+    // Sharing State
+    const [isShareModalVisible, setIsShareModalVisible] = useState(false);
+    const [selectedAccountForShare, setSelectedAccountForShare] = useState<any>(null);
+    const [shareEmail, setShareEmail] = useState('');
+    const [isSharing, setIsSharing] = useState(false);
 
     const fetchAccounts = useCallback(async () => {
         const { data, error } = await supabase.from('accounts').select('*').order('created_at', { ascending: false });
@@ -109,14 +115,55 @@ export const AccountsScreen = () => {
         );
     };
 
+    const handleSharePress = (account: any) => {
+        setSelectedAccountForShare(account);
+        setShareEmail('');
+        setIsShareModalVisible(true);
+    };
+
+    const handleShareAccount = async () => {
+        if (!shareEmail.trim()) {
+            Alert.alert('Error', 'Please enter an email address');
+            return;
+        }
+
+        setIsSharing(true);
+        try {
+            const { error } = await supabase
+                .from('account_shares')
+                .insert({
+                    account_id: selectedAccountForShare.id,
+                    shared_with_email: shareEmail.trim().toLowerCase(),
+                    status: 'accepted'
+                });
+
+            if (error) throw error;
+
+            Alert.alert('Success', `Account shared with ${shareEmail}`);
+            setIsShareModalVisible(false);
+        } catch (error: any) {
+            Alert.alert('Error', error.message);
+        } finally {
+            setIsSharing(false);
+        }
+    };
+
     const renderItem = ({ item }: { item: any }) => (
-        <TouchableOpacity style={styles.accountItem} onPress={() => handleOpenModal(item)}>
-            <View>
-                <Text style={styles.accountName}>{item.name}</Text>
-                <Text style={styles.accountType}>{item.type.toUpperCase()}</Text>
-            </View>
-            <Text style={styles.accountBalance}>${item.balance.toFixed(2)}</Text>
-        </TouchableOpacity>
+        <View style={styles.accountItem}>
+            <TouchableOpacity style={{ flex: 1, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }} onPress={() => handleOpenModal(item)}>
+                <View>
+                    <Text style={styles.accountName}>{item.name}</Text>
+                    <Text style={styles.accountType}>{item.type.toUpperCase()}</Text>
+                </View>
+                <Text style={styles.accountBalance}>${item.balance.toFixed(2)}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+                style={styles.shareButton}
+                onPress={() => handleSharePress(item)}
+            >
+                <Share2 size={20} color="#64748b" />
+            </TouchableOpacity>
+        </View>
     );
 
     return (
@@ -133,6 +180,40 @@ export const AccountsScreen = () => {
             <TouchableOpacity style={styles.fab} onPress={() => handleOpenModal()}>
                 <Plus color="#fff" size={24} />
             </TouchableOpacity>
+
+            <Modal visible={isShareModalVisible} animationType="fade" transparent={true}>
+                <View style={styles.modalOverlay}>
+                    <View style={styles.shareModalContent}>
+                        <Text style={styles.modalTitle}>Share Account</Text>
+                        <Text style={styles.modalSubtitle}>
+                            Invite someone to view and manage "{selectedAccountForShare?.name}".
+                        </Text>
+
+                        <Input
+                            placeholder="partner@example.com"
+                            value={shareEmail}
+                            onChangeText={setShareEmail}
+                            autoCapitalize="none"
+                            keyboardType="email-address"
+                        />
+
+                        <View style={styles.modalButtons}>
+                            <Button
+                                title="Cancel"
+                                variant="outline"
+                                onPress={() => setIsShareModalVisible(false)}
+                                style={{ flex: 1 }}
+                            />
+                            <Button
+                                title="Share"
+                                onPress={handleShareAccount}
+                                isLoading={isSharing}
+                                style={{ flex: 1 }}
+                            />
+                        </View>
+                    </View>
+                </View>
+            </Modal>
 
             <Modal visible={isModalVisible} animationType="slide" transparent={true}>
                 <View style={styles.modalContainer}>
@@ -286,5 +367,31 @@ const styles = StyleSheet.create({
     },
     typeTextActive: {
         color: '#fff',
+    },
+    shareButton: {
+        padding: 8,
+        marginLeft: 8,
+    },
+    modalOverlay: {
+        flex: 1,
+        backgroundColor: 'rgba(0,0,0,0.5)',
+        justifyContent: 'center',
+        padding: 24,
+    },
+    shareModalContent: {
+        backgroundColor: '#fff',
+        borderRadius: 16,
+        padding: 24,
+    },
+    modalSubtitle: {
+        fontSize: 14,
+        color: '#64748b',
+        marginBottom: 16,
+        lineHeight: 20,
+    },
+    modalButtons: {
+        flexDirection: 'row',
+        gap: 12,
+        marginTop: 16,
     },
 });
