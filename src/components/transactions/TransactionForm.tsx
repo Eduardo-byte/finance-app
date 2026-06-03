@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView, Alert } from 'react-native';
-import { Trash2 } from 'lucide-react-native';
+import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView, Alert, Platform } from 'react-native';
+import DateTimePicker from '@react-native-community/datetimepicker';
+import { Trash2, Calendar, Plus } from 'lucide-react-native';
 import { Input } from '../ui/Input';
 import { Button } from '../ui/Button';
 import { callEdgeFunction } from '../../services/api';
 import { supabase } from '../../services/supabase';
+import AppLogger from '../../utils/logger';
 
 interface TransactionFormProps {
     isVisible: boolean;
@@ -14,6 +16,7 @@ interface TransactionFormProps {
 }
 
 const NATURE_OPTIONS = ['one-off', 'extra', 'essential', 'recurring'];
+const FREQUENCY_OPTIONS = ['daily', 'weekly', 'monthly', 'yearly'];
 
 export const TransactionForm = ({ isVisible, onClose, onSuccess, initialData }: TransactionFormProps) => {
     const [amount, setAmount] = useState('');
@@ -22,10 +25,18 @@ export const TransactionForm = ({ isVisible, onClose, onSuccess, initialData }: 
     const [nature, setNature] = useState('one-off');
     const [accounts, setAccounts] = useState<any[]>([]);
     const [selectedAccount, setSelectedAccount] = useState('');
+    const [categories, setCategories] = useState<any[]>([]);
+    const [selectedCategory, setSelectedCategory] = useState('');
+    const [isAddingCategory, setIsAddingCategory] = useState(false);
+    const [newCategoryName, setNewCategoryName] = useState('');
     const [isLoading, setIsLoading] = useState(false);
+    const [date, setDate] = useState(new Date());
+    const [showDatePicker, setShowDatePicker] = useState(false);
+    const [isHidden, setIsHidden] = useState(false);
 
     useEffect(() => {
         fetchAccounts();
+        fetchCategories();
     }, []);
 
     useEffect(() => {
@@ -35,11 +46,18 @@ export const TransactionForm = ({ isVisible, onClose, onSuccess, initialData }: 
             setType(initialData.type);
             setNature(initialData.expense_nature || 'one-off');
             setSelectedAccount(initialData.account_id);
+            setSelectedCategory(initialData.category_id || '');
+            setIsHidden(initialData.is_hidden || false);
+            if (initialData.date) {
+                setDate(new Date(initialData.date));
+            }
         } else {
             setAmount('');
             setNote('');
             setType('expense');
             setNature('one-off');
+            setIsHidden(false);
+            setDate(new Date());
             if (accounts.length > 0) setSelectedAccount(accounts[0].id);
         }
     }, [initialData, isVisible, accounts]);
@@ -52,33 +70,78 @@ export const TransactionForm = ({ isVisible, onClose, onSuccess, initialData }: 
         }
     };
 
+    const fetchCategories = async () => {
+        const { data } = await supabase.from('categories').select('*').order('name');
+        if (data) {
+            setCategories(data);
+            if (!initialData && data.length > 0) setSelectedCategory(data[0].id);
+        }
+    };
+
+    const handleAddCategory = async () => {
+        if (!newCategoryName.trim()) return;
+
+        setIsLoading(true);
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
+            const { data, error } = await supabase
+                .from('categories')
+                .insert({
+                    name: newCategoryName.trim(),
+                    user_id: user.id,
+                    type
+                })
+                .select()
+                .single();
+
+            if (error) {
+                Alert.alert('Error', error.message);
+            } else if (data) {
+                setCategories(prev => [...prev, data].sort((a, b) => a.name.localeCompare(b.name)));
+                setSelectedCategory(data.id);
+                setNewCategoryName('');
+                setIsAddingCategory(false);
+            }
+        }
+        setIsLoading(false);
+    };
+
+    const onDateChange = (event: any, selectedDate?: Date) => {
+        const currentDate = selectedDate || date;
+        setShowDatePicker(Platform.OS === 'ios');
+        setDate(currentDate);
+    };
+
     const handleSubmit = async () => {
         if (!amount || !selectedAccount) {
             Alert.alert('Error', 'Please enter an amount and select an account');
             return;
         }
 
+        const formattedDate = date.toISOString().split('T')[0];
+
         setIsLoading(true);
         try {
+            const transactionData: any = {
+                amount: parseFloat(amount),
+                type,
+                expense_nature: nature,
+                account_id: selectedAccount,
+                category_id: selectedCategory || null,
+                note,
+                date: formattedDate,
+                is_hidden: isHidden,
+            };
+
+            AppLogger.info('Submitting transaction:', transactionData);
+
             if (initialData) {
                 await callEdgeFunction('manage-transactions', 'PUT', {
                     id: initialData.id,
-                    amount: parseFloat(amount),
-                    type,
-                    expense_nature: nature,
-                    account_id: selectedAccount,
-                    note,
-                    date: initialData.date,
+                    ...transactionData,
                 });
             } else {
-                await callEdgeFunction('manage-transactions', 'POST', {
-                    amount: parseFloat(amount),
-                    type,
-                    expense_nature: nature,
-                    account_id: selectedAccount,
-                    note,
-                    date: new Date().toISOString().split('T')[0],
-                });
+                await callEdgeFunction('manage-transactions', 'POST', transactionData);
             }
             onSuccess();
             onClose();
@@ -154,6 +217,84 @@ export const TransactionForm = ({ isVisible, onClose, onSuccess, initialData }: 
                             value={note}
                             onChangeText={setNote}
                         />
+
+                        <View style={styles.section}>
+                            <Text style={styles.label}>Date</Text>
+                            <TouchableOpacity
+                                style={styles.dateSelector}
+                                onPress={() => setShowDatePicker(true)}
+                            >
+                                <Calendar size={20} color="#64748b" />
+                                <Text style={styles.dateText}>
+                                    {date.toLocaleDateString()}
+                                </Text>
+                            </TouchableOpacity>
+                            {showDatePicker && (
+                                <DateTimePicker
+                                    value={date}
+                                    mode="date"
+                                    display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+                                    onChange={onDateChange}
+                                />
+                            )}
+                        </View>
+
+                        <View style={styles.section}>
+                            <TouchableOpacity
+                                style={styles.privacyContainer}
+                                onPress={() => setIsHidden(!isHidden)}
+                            >
+                                <View style={[styles.checkbox, isHidden && styles.checkboxChecked]}>
+                                    {isHidden && <View style={styles.checkboxInner} />}
+                                </View>
+                                <Text style={styles.privacyText}>Hide from shared partners</Text>
+                            </TouchableOpacity>
+                        </View>
+
+                        <View style={styles.section}>
+                            <View style={styles.labelContainer}>
+                                <Text style={styles.label}>Category</Text>
+                                <TouchableOpacity onPress={() => setIsAddingCategory(!isAddingCategory)}>
+                                    <Plus size={20} color="#2563eb" />
+                                </TouchableOpacity>
+                            </View>
+
+                            {isAddingCategory ? (
+                                <View style={styles.addCategoryRow}>
+                                    <Input
+                                        placeholder="New category name"
+                                        value={newCategoryName}
+                                        onChangeText={setNewCategoryName}
+                                        containerStyle={{ flex: 1, marginBottom: 0 }}
+                                    />
+                                    <Button
+                                        title="Add"
+                                        onPress={handleAddCategory}
+                                        style={styles.addButton}
+                                    />
+                                </View>
+                            ) : null}
+
+                            <View style={styles.categoryContainer}>
+                                {categories.length > 0 ? (
+                                    categories
+                                        .filter(cat => cat.type === type)
+                                        .map((cat) => (
+                                            <TouchableOpacity
+                                                key={cat.id}
+                                                style={[styles.categoryButton, selectedCategory === cat.id && styles.categoryButtonActive]}
+                                                onPress={() => setSelectedCategory(cat.id)}
+                                            >
+                                                <Text style={[styles.categoryText, selectedCategory === cat.id && styles.categoryTextActive]}>
+                                                    {cat.name}
+                                                </Text>
+                                            </TouchableOpacity>
+                                        ))
+                                ) : (
+                                    <Text style={styles.emptyText}>No categories found for this type.</Text>
+                                )}
+                            </View>
+                        </View>
 
                         {type === 'expense' && (
                             <View style={styles.section}>
@@ -311,6 +452,90 @@ const styles = StyleSheet.create({
     accountTextActive: {
         color: '#2563eb',
         fontWeight: '600',
+    },
+    dateSelector: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        padding: 12,
+        borderRadius: 8,
+        borderWidth: 1,
+        borderColor: '#cbd5e1',
+        backgroundColor: '#f8fafc',
+        gap: 8,
+    },
+    dateText: {
+        fontSize: 16,
+        color: '#1e293b',
+    },
+    privacyContainer: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10,
+        paddingVertical: 4,
+    },
+    privacyText: {
+        fontSize: 14,
+        color: '#475569',
+    },
+    checkbox: {
+        width: 20,
+        height: 20,
+        borderRadius: 4,
+        borderWidth: 2,
+        borderColor: '#cbd5e1',
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    checkboxChecked: {
+        borderColor: '#2563eb',
+        backgroundColor: '#2563eb',
+    },
+    checkboxInner: {
+        width: 10,
+        height: 10,
+        borderRadius: 2,
+        backgroundColor: '#fff',
+    },
+    labelContainer: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginBottom: 8,
+    },
+    addCategoryRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+        marginBottom: 12,
+    },
+    addButton: {
+        paddingHorizontal: 16,
+        height: 48,
+        justifyContent: 'center',
+    },
+    categoryContainer: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+    },
+    categoryButton: {
+        paddingHorizontal: 12,
+        paddingVertical: 6,
+        borderRadius: 16,
+        borderWidth: 1,
+        borderColor: '#cbd5e1',
+        marginRight: 8,
+        marginBottom: 8,
+    },
+    categoryButtonActive: {
+        backgroundColor: '#2563eb',
+        borderColor: '#2563eb',
+    },
+    categoryText: {
+        fontSize: 12,
+        color: '#64748b',
+    },
+    categoryTextActive: {
+        color: '#fff',
     },
     emptyText: {
         color: '#94a3b8',

@@ -4,8 +4,9 @@ import { AppTabsParamList } from '../types/navigation';
 import { DashboardScreen } from '../screens/DashboardScreen';
 import { AccountsScreen } from '../screens/AccountsScreen';
 import { TransactionsScreen } from '../screens/TransactionsScreen';
+import { AnalyticsScreen } from '../screens/AnalyticsScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
-import { LayoutDashboard, Wallet, ArrowLeftRight, Settings } from 'lucide-react-native';
+import { LayoutDashboard, Wallet, ArrowLeftRight, Settings, PieChart } from 'lucide-react-native';
 
 const Tab = createBottomTabNavigator<AppTabsParamList>();
 
@@ -36,6 +37,13 @@ export const AppNavigator = () => {
                 component={TransactionsScreen}
                 options={{
                     tabBarIcon: ({ color, size }) => <ArrowLeftRight color={color} size={size} />,
+                }}
+            />
+            <Tab.Screen
+                name="Analytics"
+                component={AnalyticsScreen}
+                options={{
+                    tabBarIcon: ({ color, size }) => <PieChart color={color} size={size} />,
                 }}
             />
             <Tab.Screen

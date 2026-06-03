@@ -5,14 +5,15 @@ import { Eye, EyeOff } from 'lucide-react-native';
 interface InputProps extends TextInputProps {
     label?: string;
     error?: string;
+    containerStyle?: any;
 }
 
-export const Input = ({ label, error, style, secureTextEntry, ...props }: InputProps) => {
+export const Input = ({ label, error, style, containerStyle, secureTextEntry, ...props }: InputProps) => {
     const [isPasswordVisible, setIsPasswordVisible] = useState(false);
     const isPassword = secureTextEntry;
 
     return (
-        <View style={styles.container}>
+        <View style={[styles.container, containerStyle]}>
             {label && <Text style={styles.label}>{label}</Text>}
             <View style={styles.inputWrapper}>
                 <TextInput

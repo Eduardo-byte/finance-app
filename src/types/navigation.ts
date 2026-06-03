@@ -7,6 +7,7 @@ export type AppTabsParamList = {
   Dashboard: undefined;
   Accounts: undefined;
   Transactions: undefined;
+  Analytics: undefined;
   Settings: undefined;
 };
 
