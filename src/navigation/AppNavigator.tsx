@@ -2,11 +2,11 @@ import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { AppTabsParamList } from '../types/navigation';
 import { DashboardScreen } from '../screens/DashboardScreen';
-import { AccountsScreen } from '../screens/AccountsScreen';
+import { TogetherScreen } from '../screens/TogetherScreen';
 import { TransactionsScreen } from '../screens/TransactionsScreen';
 import { AnalyticsScreen } from '../screens/AnalyticsScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
-import { LayoutDashboard, Wallet, ArrowLeftRight, Settings, PieChart } from 'lucide-react-native';
+import { LayoutDashboard, Wallet, ArrowLeftRight, Settings, PieChart, Heart } from 'lucide-react-native';
 import { useThemeStore } from '../store/useThemeStore';
 
 const Tab = createBottomTabNavigator<AppTabsParamList>();
@@ -47,10 +47,10 @@ export const AppNavigator = () => {
                 }}
             />
             <Tab.Screen
-                name="Accounts"
-                component={AccountsScreen}
+                name="Together"
+                component={TogetherScreen}
                 options={{
-                    tabBarIcon: ({ color, size }) => <Wallet color={color} size={size} />,
+                    tabBarIcon: ({ color, size }) => <Heart color={color} size={size} />,
                 }}
             />
             <Tab.Screen

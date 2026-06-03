@@ -12,6 +12,10 @@ interface DashboardData {
     monthlyIncome: number;
     monthlyExpenses: number;
     recentTransactions: any[];
+    safeToSpend?: number;
+    budgetHealth?: number;
+    insights?: string[];
+    upcomingBills?: any[];
 }
 
 export const DashboardScreen = () => {
@@ -103,6 +107,20 @@ export const DashboardScreen = () => {
                 </View>
             </View>
 
+            {/* Safe to Spend Hero Section */}
+            <View style={styles.statsContainer}>
+                <View style={[styles.safeToSpendCard, { backgroundColor: isDarkMode ? '#111827' : '#f0fdf4', borderColor: isDarkMode ? '#1e293b' : '#bbf7d0' }]}>
+                    <Text style={[styles.safeToSpendLabel, { color: '#10b981' }]}>Safe To Spend 🟢</Text>
+                    <Text style={[styles.safeToSpendValue, { color: themeTextColor }]}>
+                        ${data.safeToSpend !== undefined ? data.safeToSpend.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '0.00'}
+                    </Text>
+                    <Text style={[styles.safeToSpendMuted, { color: themeMutedText }]}>
+                        This is what you have left to spend after bills, subscriptions, and monthly budget limits.
+                    </Text>
+                </View>
+            </View>
+
+            {/* Balances summary */}
             <View style={styles.statsContainer}>
                 <StatCard label="Total Balance" value={data.totalBalance} />
             </View>
@@ -112,6 +130,48 @@ export const DashboardScreen = () => {
                 <StatCard label="Expenses" value={data.monthlyExpenses} type="expense" />
             </View>
 
+            {/* Budget Health Score */}
+            <View style={styles.statsContainer}>
+                <View style={[styles.healthCard, { backgroundColor: themeCardBg, borderColor: themeBorder }]}>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                        <Text style={[styles.healthLabel, { color: themeTextColor }]}>Budget Health Score</Text>
+                        <Text style={[styles.healthValueText, { color: '#10b981' }]}>{data.budgetHealth}/100</Text>
+                    </View>
+                    <View style={[styles.progressBarBg, { backgroundColor: isDarkMode ? '#1e293b' : '#e2e8f0' }]}>
+                        <View style={[styles.progressBarFill, { width: `${data.budgetHealth || 100}%`, backgroundColor: '#10b981' }]} />
+                    </View>
+                </View>
+            </View>
+
+            {/* Smart Insights List */}
+            {data.insights && data.insights.length > 0 && (
+                <View style={styles.section}>
+                    <Text style={[styles.sectionTitle, { color: themeTextColor }]}>Smart Insights 💡</Text>
+                    {data.insights.map((insight, idx) => (
+                        <View key={idx} style={[styles.insightCard, { backgroundColor: themeCardBg, borderColor: themeBorder }]}>
+                            <Text style={[styles.insightText, { color: themeTextColor }]}>{insight}</Text>
+                        </View>
+                    ))}
+                </View>
+            )}
+
+            {/* Upcoming Bills horizontal carousel */}
+            {data.upcomingBills && data.upcomingBills.length > 0 && (
+                <View style={styles.section}>
+                    <Text style={[styles.sectionTitle, { color: themeTextColor }]}>Upcoming Bills 📅</Text>
+                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingVertical: 4 }}>
+                        {data.upcomingBills.map((bill) => (
+                            <View key={bill.id} style={[styles.billCard, { backgroundColor: themeCardBg, borderColor: themeBorder }]}>
+                                <Text style={[styles.billName, { color: themeTextColor }]} numberOfLines={1}>{bill.name}</Text>
+                                <Text style={[styles.billDueDate, { color: themeMutedText }]}>Due: {new Date(bill.dueDate).toLocaleDateString()}</Text>
+                                <Text style={styles.billAmount}>-${Math.abs(bill.amount).toFixed(2)}</Text>
+                            </View>
+                        ))}
+                    </ScrollView>
+                </View>
+            )}
+
+            {/* Recent transactions */}
             <View style={styles.section}>
                 <Text style={[styles.sectionTitle, { color: themeTextColor }]}>Recent Transactions</Text>
                 {data.recentTransactions.length > 0 ? (
@@ -135,6 +195,81 @@ export const DashboardScreen = () => {
 };
 
 const styles = StyleSheet.create({
+    safeToSpendCard: {
+        padding: 20,
+        borderRadius: 16,
+        borderWidth: 1,
+        marginBottom: 8,
+    },
+    safeToSpendLabel: {
+        fontSize: 13,
+        fontWeight: 'bold',
+        textTransform: 'uppercase',
+        marginBottom: 6,
+    },
+    safeToSpendValue: {
+        fontSize: 32,
+        fontWeight: 'bold',
+        marginBottom: 8,
+    },
+    safeToSpendMuted: {
+        fontSize: 12,
+        lineHeight: 18,
+    },
+    healthCard: {
+        padding: 16,
+        borderRadius: 16,
+        borderWidth: 1,
+        marginBottom: 8,
+    },
+    healthLabel: {
+        fontSize: 14,
+        fontWeight: 'bold',
+    },
+    healthValueText: {
+        fontSize: 18,
+        fontWeight: 'bold',
+    },
+    progressBarBg: {
+        height: 8,
+        borderRadius: 4,
+        width: '100%',
+        overflow: 'hidden',
+    },
+    progressBarFill: {
+        height: '100%',
+        borderRadius: 4,
+    },
+    insightCard: {
+        padding: 12,
+        borderRadius: 12,
+        borderWidth: 1,
+        marginBottom: 8,
+    },
+    insightText: {
+        fontSize: 14,
+        lineHeight: 20,
+    },
+    billCard: {
+        padding: 14,
+        borderRadius: 12,
+        borderWidth: 1,
+        width: 150,
+    },
+    billName: {
+        fontSize: 14,
+        fontWeight: 'bold',
+        marginBottom: 4,
+    },
+    billDueDate: {
+        fontSize: 12,
+        marginBottom: 8,
+    },
+    billAmount: {
+        fontSize: 14,
+        fontWeight: 'bold',
+        color: '#ef4444',
+    },
     container: {
         flex: 1,
         backgroundColor: '#f8fafc',
