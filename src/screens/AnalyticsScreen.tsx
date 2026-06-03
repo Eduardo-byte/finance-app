@@ -53,17 +53,23 @@ export const AnalyticsScreen = () => {
         text: item.name,
     })) || [];
 
+    const naturePieData = data?.byNature?.map((item: any) => ({
+        value: item.value,
+        color: item.color,
+        text: item.name,
+    })) || [];
+
     return (
         <ScrollView style={styles.container}>
             <View style={styles.header}>
                 <Text style={styles.title}>Spending Insights</Text>
                 <View style={styles.monthSelector}>
                     <TouchableOpacity onPress={() => changeMonth(-1)}>
-                        <ChevronLeft color="#64748b" />
+                        <ChevronLeft color="#0f172a" />
                     </TouchableOpacity>
                     <Text style={styles.monthText}>{monthYear}</Text>
                     <TouchableOpacity onPress={() => changeMonth(1)}>
-                        <ChevronRight color="#64748b" />
+                        <ChevronRight color="#0f172a" />
                     </TouchableOpacity>
                 </View>
             </View>
@@ -83,7 +89,7 @@ export const AnalyticsScreen = () => {
 
             <View style={styles.chartSection}>
                 <View style={styles.sectionHeader}>
-                    <PieIcon size={20} color="#2563eb" />
+                    <PieIcon size={20} color="#10b981" />
                     <Text style={styles.sectionTitle}>Expenses by Category</Text>
                 </View>
 
@@ -118,7 +124,42 @@ export const AnalyticsScreen = () => {
 
             <View style={styles.chartSection}>
                 <View style={styles.sectionHeader}>
-                    <BarChart3 size={20} color="#2563eb" />
+                    <PieIcon size={20} color="#10b981" />
+                    <Text style={styles.sectionTitle}>Expenses by Nature of Expense</Text>
+                </View>
+
+                {naturePieData.length > 0 ? (
+                    <View style={styles.chartContainer}>
+                        <PieChart
+                            data={naturePieData}
+                            donut
+                            radius={120}
+                            innerRadius={60}
+                            showText
+                            textColor="black"
+                            textSize={10}
+                            focusOnPress
+                        />
+                        <View style={styles.legendContainer}>
+                            {data.byNature.map((item: any, index: number) => (
+                                <View key={index} style={styles.legendItem}>
+                                    <View style={[styles.legendDot, { backgroundColor: item.color }]} />
+                                    <Text style={styles.legendLabel}>{item.name}</Text>
+                                    <Text style={styles.legendValue}>${item.value.toFixed(2)}</Text>
+                                </View>
+                            ))}
+                        </View>
+                    </View>
+                ) : (
+                    <View style={styles.emptyChart}>
+                        <Text style={styles.emptyText}>No expenses found for this month.</Text>
+                    </View>
+                )}
+            </View>
+
+            <View style={styles.chartSection}>
+                <View style={styles.sectionHeader}>
+                    <BarChart3 size={20} color="#10b981" />
                     <Text style={styles.sectionTitle}>Net Balance</Text>
                 </View>
                 <StatCard
@@ -141,6 +182,7 @@ const styles = StyleSheet.create({
         flex: 1,
         justifyContent: 'center',
         alignItems: 'center',
+        backgroundColor: '#f8fafc',
     },
     header: {
         padding: 24,
@@ -149,26 +191,23 @@ const styles = StyleSheet.create({
     title: {
         fontSize: 24,
         fontWeight: 'bold',
-        color: '#1e293b',
+        color: '#0f172a',
         marginBottom: 16,
     },
     monthSelector: {
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
-        backgroundColor: '#fff',
+        backgroundColor: '#ffffff',
         padding: 12,
         borderRadius: 12,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.05,
-        shadowRadius: 2,
-        elevation: 2,
+        borderWidth: 1,
+        borderColor: '#e2e8f0',
     },
     monthText: {
         fontSize: 16,
         fontWeight: '600',
-        color: '#475569',
+        color: '#0f172a',
     },
     statsGrid: {
         flexDirection: 'row',
@@ -177,16 +216,18 @@ const styles = StyleSheet.create({
         marginBottom: 24,
     },
     chartSection: {
-        backgroundColor: '#fff',
+        backgroundColor: '#ffffff',
         marginHorizontal: 24,
         marginBottom: 24,
         borderRadius: 16,
         padding: 20,
+        borderWidth: 1,
+        borderColor: '#e2e8f0',
         shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
+        shadowOffset: { width: 0, height: 1 },
         shadowOpacity: 0.05,
-        shadowRadius: 4,
-        elevation: 3,
+        shadowRadius: 5,
+        elevation: 1,
     },
     sectionHeader: {
         flexDirection: 'row',
@@ -197,7 +238,7 @@ const styles = StyleSheet.create({
     sectionTitle: {
         fontSize: 18,
         fontWeight: 'bold',
-        color: '#1e293b',
+        color: '#0f172a',
     },
     chartContainer: {
         alignItems: 'center',
@@ -220,12 +261,12 @@ const styles = StyleSheet.create({
     legendLabel: {
         flex: 1,
         fontSize: 14,
-        color: '#475569',
+        color: '#64748b',
     },
     legendValue: {
         fontSize: 14,
         fontWeight: '600',
-        color: '#1e293b',
+        color: '#0f172a',
     },
     emptyChart: {
         height: 150,
@@ -233,7 +274,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
     },
     emptyText: {
-        color: '#94a3b8',
+        color: '#64748b',
         fontStyle: 'italic',
     },
 });

@@ -15,7 +15,6 @@ interface TransactionFormProps {
     initialData?: any;
 }
 
-const NATURE_OPTIONS = ['one-off', 'extra', 'essential', 'recurring'];
 const FREQUENCY_OPTIONS = ['daily', 'weekly', 'monthly', 'yearly'];
 
 export const TransactionForm = ({ isVisible, onClose, onSuccess, initialData }: TransactionFormProps) => {
@@ -29,6 +28,9 @@ export const TransactionForm = ({ isVisible, onClose, onSuccess, initialData }: 
     const [selectedCategory, setSelectedCategory] = useState('');
     const [isAddingCategory, setIsAddingCategory] = useState(false);
     const [newCategoryName, setNewCategoryName] = useState('');
+    const [natures, setNatures] = useState<any[]>([]);
+    const [isAddingNature, setIsAddingNature] = useState(false);
+    const [newNatureName, setNewNatureName] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const [date, setDate] = useState(new Date());
     const [showDatePicker, setShowDatePicker] = useState(false);
@@ -37,6 +39,7 @@ export const TransactionForm = ({ isVisible, onClose, onSuccess, initialData }: 
     useEffect(() => {
         fetchAccounts();
         fetchCategories();
+        fetchNatures();
     }, []);
 
     useEffect(() => {
@@ -75,6 +78,51 @@ export const TransactionForm = ({ isVisible, onClose, onSuccess, initialData }: 
         if (data) {
             setCategories(data);
             if (!initialData && data.length > 0) setSelectedCategory(data[0].id);
+        }
+    };
+
+    const fetchNatures = async () => {
+        const { data, error } = await supabase.from('expense_natures').select('*').order('name');
+        if (error) {
+            console.error('Error fetching natures:', error);
+        } else if (data) {
+            setNatures(data);
+            if (!initialData && data.length > 0) {
+                const hasOneOff = data.some(n => n.name === 'one-off');
+                setNature(hasOneOff ? 'one-off' : data[0].name);
+            }
+        }
+    };
+
+    const handleAddNature = async () => {
+        if (!newNatureName.trim()) return;
+
+        setIsLoading(true);
+        try {
+            const { data: { user } } = await supabase.auth.getUser();
+            if (user) {
+                const { data, error } = await supabase
+                    .from('expense_natures')
+                    .insert({
+                        name: newNatureName.trim().toLowerCase(),
+                        user_id: user.id,
+                    })
+                    .select()
+                    .single();
+
+                if (error) {
+                    Alert.alert('Error', error.message);
+                } else if (data) {
+                    setNatures(prev => [...prev, data].sort((a, b) => a.name.localeCompare(b.name)));
+                    setNature(data.name);
+                    setNewNatureName('');
+                    setIsAddingNature(false);
+                }
+            }
+        } catch (err: any) {
+            Alert.alert('Error', err.message);
+        } finally {
+            setIsLoading(false);
         }
     };
 
@@ -298,16 +346,38 @@ export const TransactionForm = ({ isVisible, onClose, onSuccess, initialData }: 
 
                         {type === 'expense' && (
                             <View style={styles.section}>
-                                <Text style={styles.label}>Nature of Expense</Text>
+                                <View style={styles.labelContainer}>
+                                    <Text style={styles.label}>Nature of Expense</Text>
+                                    <TouchableOpacity onPress={() => setIsAddingNature(!isAddingNature)}>
+                                        <Plus size={20} color="#2563eb" />
+                                    </TouchableOpacity>
+                                </View>
+
+                                {isAddingNature ? (
+                                    <View style={styles.addCategoryRow}>
+                                        <Input
+                                            placeholder="New nature name"
+                                            value={newNatureName}
+                                            onChangeText={setNewNatureName}
+                                            containerStyle={{ flex: 1, marginBottom: 0 }}
+                                        />
+                                        <Button
+                                            title="Add"
+                                            onPress={handleAddNature}
+                                            style={styles.addButton}
+                                        />
+                                    </View>
+                                ) : null}
+
                                 <View style={styles.natureContainer}>
-                                    {NATURE_OPTIONS.map((opt) => (
+                                    {natures.map((opt) => (
                                         <TouchableOpacity
-                                            key={opt}
-                                            style={[styles.natureButton, nature === opt && styles.natureButtonActive]}
-                                            onPress={() => setNature(opt)}
+                                            key={opt.id || opt.name}
+                                            style={[styles.natureButton, nature === opt.name && styles.natureButtonActive]}
+                                            onPress={() => setNature(opt.name)}
                                         >
-                                            <Text style={[styles.natureText, nature === opt && styles.natureTextActive]}>
-                                                {opt.charAt(0).toUpperCase() + opt.slice(1)}
+                                            <Text style={[styles.natureText, nature === opt.name && styles.natureTextActive]}>
+                                                {opt.name.charAt(0).toUpperCase() + opt.name.slice(1)}
                                             </Text>
                                         </TouchableOpacity>
                                     ))}
@@ -350,11 +420,13 @@ const styles = StyleSheet.create({
         backgroundColor: 'rgba(0,0,0,0.5)',
     },
     modalContent: {
-        backgroundColor: '#fff',
+        backgroundColor: '#ffffff',
         borderTopLeftRadius: 24,
         borderTopRightRadius: 24,
         padding: 24,
         maxHeight: '90%',
+        borderWidth: 1,
+        borderColor: '#cbd5e1',
     },
     header: {
         flexDirection: 'row',
@@ -367,6 +439,7 @@ const styles = StyleSheet.create({
         fontSize: 20,
         fontWeight: 'bold',
         textAlign: 'center',
+        color: '#0f172a',
     },
     deleteButton: {
         position: 'absolute',
@@ -387,12 +460,7 @@ const styles = StyleSheet.create({
         borderRadius: 6,
     },
     typeButtonActive: {
-        backgroundColor: '#fff',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.1,
-        shadowRadius: 2,
-        elevation: 2,
+        backgroundColor: '#10b981',
     },
     typeText: {
         fontSize: 14,
@@ -400,7 +468,7 @@ const styles = StyleSheet.create({
         color: '#64748b',
     },
     typeTextActive: {
-        color: '#2563eb',
+        color: '#ffffff',
     },
     section: {
         marginVertical: 12,
@@ -423,17 +491,18 @@ const styles = StyleSheet.create({
         borderColor: '#cbd5e1',
         marginRight: 8,
         marginBottom: 8,
+        backgroundColor: '#ffffff',
     },
     natureButtonActive: {
-        backgroundColor: '#2563eb',
-        borderColor: '#2563eb',
+        backgroundColor: '#10b981',
+        borderColor: '#10b981',
     },
     natureText: {
         fontSize: 12,
         color: '#64748b',
     },
     natureTextActive: {
-        color: '#fff',
+        color: '#ffffff',
     },
     accountItem: {
         padding: 12,
@@ -441,16 +510,17 @@ const styles = StyleSheet.create({
         borderWidth: 1,
         borderColor: '#cbd5e1',
         marginBottom: 8,
+        backgroundColor: '#ffffff',
     },
     accountItemActive: {
-        borderColor: '#2563eb',
+        borderColor: '#10b981',
         backgroundColor: '#eff6ff',
     },
     accountText: {
         color: '#1e293b',
     },
     accountTextActive: {
-        color: '#2563eb',
+        color: '#10b981',
         fontWeight: '600',
     },
     dateSelector: {
@@ -460,7 +530,7 @@ const styles = StyleSheet.create({
         borderRadius: 8,
         borderWidth: 1,
         borderColor: '#cbd5e1',
-        backgroundColor: '#f8fafc',
+        backgroundColor: '#ffffff',
         gap: 8,
     },
     dateText: {
@@ -487,14 +557,14 @@ const styles = StyleSheet.create({
         alignItems: 'center',
     },
     checkboxChecked: {
-        borderColor: '#2563eb',
-        backgroundColor: '#2563eb',
+        borderColor: '#10b981',
+        backgroundColor: '#10b981',
     },
     checkboxInner: {
         width: 10,
         height: 10,
         borderRadius: 2,
-        backgroundColor: '#fff',
+        backgroundColor: '#ffffff',
     },
     labelContainer: {
         flexDirection: 'row',
@@ -525,17 +595,18 @@ const styles = StyleSheet.create({
         borderColor: '#cbd5e1',
         marginRight: 8,
         marginBottom: 8,
+        backgroundColor: '#ffffff',
     },
     categoryButtonActive: {
-        backgroundColor: '#2563eb',
-        borderColor: '#2563eb',
+        backgroundColor: '#10b981',
+        borderColor: '#10b981',
     },
     categoryText: {
         fontSize: 12,
         color: '#64748b',
     },
     categoryTextActive: {
-        color: '#fff',
+        color: '#ffffff',
     },
     emptyText: {
         color: '#94a3b8',

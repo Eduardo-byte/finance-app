@@ -82,13 +82,13 @@ export const TransactionsScreen = () => {
         <View style={styles.container}>
             <View style={styles.monthSelector}>
                 <TouchableOpacity onPress={handlePrevMonth}>
-                    <ChevronLeft color="#1e293b" size={24} />
+                    <ChevronLeft color="#0f172a" size={24} />
                 </TouchableOpacity>
                 <Text style={styles.monthText}>
                     {selectedDate.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
                 </Text>
                 <TouchableOpacity onPress={handleNextMonth}>
-                    <ChevronRight color="#1e293b" size={24} />
+                    <ChevronRight color="#0f172a" size={24} />
                 </TouchableOpacity>
             </View>
 
@@ -142,20 +142,21 @@ const styles = StyleSheet.create({
         justifyContent: 'space-between',
         alignItems: 'center',
         padding: 16,
-        backgroundColor: '#fff',
+        backgroundColor: '#ffffff',
         borderBottomWidth: 1,
-        borderBottomColor: '#f1f5f9',
+        borderBottomColor: '#e2e8f0',
     },
     monthText: {
         fontSize: 18,
         fontWeight: 'bold',
-        color: '#1e293b',
+        color: '#0f172a',
     },
     summaryContainer: {
         flexDirection: 'row',
         padding: 16,
-        backgroundColor: '#fff',
-        marginBottom: 8,
+        backgroundColor: '#ffffff',
+        borderBottomWidth: 1,
+        borderBottomColor: '#e2e8f0',
         justifyContent: 'space-between',
     },
     summaryItem: {
@@ -179,9 +180,11 @@ const styles = StyleSheet.create({
         justifyContent: 'space-between',
         alignItems: 'center',
         padding: 16,
-        backgroundColor: '#fff',
+        backgroundColor: '#ffffff',
         borderRadius: 12,
         marginBottom: 12,
+        borderWidth: 1,
+        borderColor: '#e2e8f0',
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 1 },
         shadowOpacity: 0.05,
@@ -201,7 +204,7 @@ const styles = StyleSheet.create({
     txTitle: {
         fontSize: 16,
         fontWeight: '600',
-        color: '#1e293b',
+        color: '#0f172a',
     },
     txSubtitle: {
         fontSize: 12,
@@ -224,13 +227,9 @@ const styles = StyleSheet.create({
         width: 56,
         height: 56,
         borderRadius: 28,
-        backgroundColor: '#2563eb',
+        backgroundColor: '#10b981',
         justifyContent: 'center',
         alignItems: 'center',
         elevation: 4,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.25,
-        shadowRadius: 4,
     },
 });

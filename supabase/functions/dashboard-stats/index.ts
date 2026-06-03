@@ -28,42 +28,38 @@ serve(async (req) => {
     const now = new Date()
     const firstDayOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString()
 
-    // 1. Total Balance
+    // 1. Total Balance (Relying fully on RLS to fetch owned + shared accounts)
     const { data: accounts, error: accountsError } = await supabase
       .from('accounts')
       .select('balance')
-      .eq('user_id', user.id)
 
     if (accountsError) throw accountsError
     const totalBalance = accounts.reduce((acc, curr) => acc + (curr.balance || 0), 0)
 
-    // 2. Monthly Income
+    // 2. Monthly Income (Relying fully on RLS to fetch owned + shared income)
     const { data: incomeData, error: incomeError } = await supabase
       .from('transactions')
       .select('amount')
-      .eq('user_id', user.id)
       .eq('type', 'income')
       .gte('date', firstDayOfMonth)
 
     if (incomeError) throw incomeError
     const monthlyIncome = incomeData.reduce((acc, curr) => acc + (curr.amount || 0), 0)
 
-    // 3. Monthly Expenses
+    // 3. Monthly Expenses (Relying fully on RLS to fetch owned + shared expenses)
     const { data: expenseData, error: expenseError } = await supabase
       .from('transactions')
       .select('amount')
-      .eq('user_id', user.id)
       .eq('type', 'expense')
       .gte('date', firstDayOfMonth)
 
     if (expenseError) throw expenseError
     const monthlyExpenses = expenseData.reduce((acc, curr) => acc + (curr.amount || 0), 0)
 
-    // 4. Recent Transactions
+    // 4. Recent Transactions (Relying fully on RLS to fetch owned + shared recent transactions)
     const { data: recentTransactions, error: recentError } = await supabase
       .from('transactions')
       .select('*, categories(name, icon), accounts(name)')
-      .eq('user_id', user.id)
       .order('date', { ascending: false })
       .limit(5)
 
@@ -82,7 +78,13 @@ serve(async (req) => {
       }
     )
   } catch (error) {
-    return new Response(JSON.stringify({ error: error instanceof Error ? error.message : 'Unknown error' }), {
+    console.error("Error in dashboard-stats:", error);
+    const errorMessage = error instanceof Error 
+      ? error.message 
+      : (typeof error === 'object' && error !== null && 'message' in error)
+        ? (error as any).message
+        : JSON.stringify(error);
+    return new Response(JSON.stringify({ error: errorMessage }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       status: 400,
     })

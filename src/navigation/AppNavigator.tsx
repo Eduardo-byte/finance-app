@@ -14,8 +14,23 @@ export const AppNavigator = () => {
     return (
         <Tab.Navigator
             screenOptions={{
-                tabBarActiveTintColor: '#2563eb',
+                tabBarActiveTintColor: '#10b981',
                 tabBarInactiveTintColor: '#64748b',
+                tabBarStyle: {
+                    backgroundColor: '#ffffff',
+                    borderTopColor: '#e2e8f0',
+                },
+                headerStyle: {
+                    backgroundColor: '#ffffff',
+                    borderBottomColor: '#e2e8f0',
+                    borderBottomWidth: 1,
+                    elevation: 0,
+                    shadowOpacity: 0,
+                },
+                headerTitleStyle: {
+                    color: '#0f172a',
+                    fontWeight: 'bold',
+                },
             }}
         >
             <Tab.Screen

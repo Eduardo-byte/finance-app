@@ -17,7 +17,7 @@ export const Button = ({ title, onPress, isLoading, variant = 'primary', style }
             disabled={isLoading}
         >
             {isLoading ? (
-                <ActivityIndicator color={variant === 'outline' ? '#2563eb' : '#fff'} />
+                <ActivityIndicator color={variant === 'outline' ? '#10b981' : '#fff'} />
             ) : (
                 <Text style={[styles.text, styles[`${variant}Text`]]}>{title}</Text>
             )}
@@ -34,15 +34,15 @@ const styles = StyleSheet.create({
         marginVertical: 8,
     },
     primary: {
-        backgroundColor: '#2563eb',
+        backgroundColor: '#10b981',
     },
     secondary: {
-        backgroundColor: '#64748b',
+        backgroundColor: '#1e293b',
     },
     outline: {
         backgroundColor: 'transparent',
         borderWidth: 1,
-        borderColor: '#2563eb',
+        borderColor: '#10b981',
     },
     text: {
         fontSize: 16,
@@ -55,6 +55,6 @@ const styles = StyleSheet.create({
         color: '#fff',
     },
     outlineText: {
-        color: '#2563eb',
+        color: '#10b981',
     },
 } as any);

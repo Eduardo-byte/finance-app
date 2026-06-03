@@ -8,7 +8,7 @@ interface StatCardProps {
 }
 
 export const StatCard = ({ label, value, type = 'neutral' }: StatCardProps) => {
-    const valueColor = type === 'income' ? '#10b981' : type === 'expense' ? '#ef4444' : '#1e293b';
+    const valueColor = type === 'income' ? '#10b981' : type === 'expense' ? '#ef4444' : '#0f172a';
 
     return (
         <View style={styles.card}>
@@ -22,16 +22,18 @@ export const StatCard = ({ label, value, type = 'neutral' }: StatCardProps) => {
 
 const styles = StyleSheet.create({
     card: {
-        backgroundColor: '#fff',
+        backgroundColor: '#ffffff',
         padding: 16,
         borderRadius: 12,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.05,
-        shadowRadius: 15,
-        elevation: 2,
+        borderWidth: 1,
+        borderColor: '#e2e8f0',
         flex: 1,
         marginHorizontal: 4,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.05,
+        shadowRadius: 5,
+        elevation: 1,
     },
     label: {
         fontSize: 12,

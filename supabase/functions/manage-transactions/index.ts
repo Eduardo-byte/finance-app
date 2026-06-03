@@ -78,7 +78,6 @@ serve(async (req) => {
         .from('transactions')
         .update(body)
         .eq('id', id)
-        .eq('user_id', user.id)
         .select()
         .single()
 
@@ -95,7 +94,6 @@ serve(async (req) => {
         .from('transactions')
         .delete()
         .eq('id', id)
-        .eq('user_id', user.id)
 
       if (error) throw error
       return new Response(JSON.stringify({ success: true }), {

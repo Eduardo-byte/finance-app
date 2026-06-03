@@ -60,8 +60,8 @@ const styles = StyleSheet.create({
         borderRadius: 8,
         padding: 12,
         fontSize: 16,
-        color: '#1e293b',
-        backgroundColor: '#fff',
+        color: '#0f172a',
+        backgroundColor: '#ffffff',
     },
     inputWithIcon: {
         paddingRight: 48,
