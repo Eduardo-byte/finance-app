@@ -62,12 +62,28 @@ export const TogetherScreen = () => {
     const [contributionAmount, setContributionAmount] = useState('');
     const [isContributing, setIsContributing] = useState(false);
 
+    // Pending Invitation State
+    const [sentPendingShare, setSentPendingShare] = useState<any | null>(null);
+
     const fetchTogetherData = useCallback(async () => {
         try {
             const { data: { user } } = await supabase.auth.getUser();
             if (!user) return;
 
             setCurrentUserId(user.id);
+
+            // 1.5 Fetch pending sent shares
+            const { data: pendingSent } = await supabase
+                .from('profile_shares')
+                .select('*')
+                .eq('sharer_id', user.id)
+                .eq('status', 'pending');
+
+            if (pendingSent && pendingSent.length > 0) {
+                setSentPendingShare(pendingSent[0]);
+            } else {
+                setSentPendingShare(null);
+            }
 
             // 1. Fetch partner relationship
             const { data: sentShares } = await supabase
@@ -390,6 +406,36 @@ export const TogetherScreen = () => {
         }, [fetchTogetherData])
     );
 
+    const handleCancelInvitation = async () => {
+        if (!sentPendingShare) return;
+
+        Alert.alert(
+            'Cancel Invitation',
+            `Are you sure you want to cancel the link invitation sent to ${sentPendingShare.shared_with_email}?`,
+            [
+                { text: 'Cancel', style: 'cancel' },
+                {
+                    text: 'Cancel Invite',
+                    style: 'destructive',
+                    onPress: async () => {
+                        try {
+                            const { error } = await supabase
+                                .from('profile_shares')
+                                .delete()
+                                .eq('id', sentPendingShare.id);
+
+                            if (error) throw error;
+                            Alert.alert('Success', 'Invitation cancelled successfully.');
+                            fetchTogetherData();
+                        } catch (err: any) {
+                            Alert.alert('Error', err.message);
+                        }
+                    }
+                }
+            ]
+        );
+    };
+
     const handleContributeGoal = (goal: any) => {
         setSelectedGoalForContribute(goal);
         setContributionAmount('');
@@ -445,7 +491,7 @@ export const TogetherScreen = () => {
 
             <View style={{ paddingHorizontal: spacing.md, paddingBottom: 100 }}>
                 {/* Premium Link Partner CTA banner card when single */}
-                {!partnerEmail && (
+                {!partnerEmail && !sentPendingShare && (
                     <AppCard variant="elevated" style={[styles.ctaBanner, { borderColor: colors.primary, borderWidth: 1 }]}>
                         <View style={styles.ctaHeader}>
                             <Heart color={colors.primary} fill={colors.primary} size={20} style={{ marginRight: spacing.sm }} />
@@ -459,6 +505,26 @@ export const TogetherScreen = () => {
                         <AppButton
                             title="Send Link Invitation"
                             onPress={() => setIsShareModalVisible(true)}
+                        />
+                    </AppCard>
+                )}
+
+                {/* Sent Pending share invitation status card */}
+                {!partnerEmail && sentPendingShare && (
+                    <AppCard variant="elevated" style={[styles.ctaBanner, { borderColor: colors.warning, borderWidth: 1 }]}>
+                        <View style={styles.ctaHeader}>
+                            <Heart color={colors.warning} fill={colors.warning} size={20} style={{ marginRight: spacing.sm }} />
+                            <AppText variant="cardTitle" weight="bold" color="warning">
+                                Invitation Pending ✉️
+                            </AppText>
+                        </View>
+                        <AppText variant="caption" color="textSecondary" style={{ marginTop: spacing.xs, marginBottom: spacing.md, lineHeight: 18 }}>
+                            You've invited <AppText weight="bold">{sentPendingShare.shared_with_email}</AppText> to link workspaces. We are waiting for them to accept it under their own Settings screen!
+                        </AppText>
+                        <AppButton
+                            title="Cancel Link Invitation"
+                            variant="outline"
+                            onPress={handleCancelInvitation}
                         />
                     </AppCard>
                 )}

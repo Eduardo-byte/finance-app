@@ -79,7 +79,7 @@ export const SettingsScreen = () => {
                 const { data: receivedPending } = await supabase
                     .from('profile_shares')
                     .select('*')
-                    .eq('shared_with_email', currentUser.email)
+                    .ilike('shared_with_email', currentUser.email || '')
                     .eq('status', 'pending');
 
                 if (receivedPending && receivedPending.length > 0) {
