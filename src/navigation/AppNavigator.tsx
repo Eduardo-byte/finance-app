@@ -7,7 +7,8 @@ import { BudgetsScreen } from '../screens/BudgetsScreen';
 import { TransactionsScreen } from '../screens/TransactionsScreen';
 import { AnalyticsScreen } from '../screens/AnalyticsScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
-import { LayoutDashboard, ArrowLeftRight, Settings, PieChart, Heart, Flame, Wallet } from 'lucide-react-native';
+import { AiChatScreen } from '../screens/AiChatScreen';
+import { LayoutDashboard, ArrowLeftRight, Settings, PieChart, Heart, Flame, Wallet, Sparkles } from 'lucide-react-native';
 import { useAppTheme } from '../theme';
 
 const Tab = createBottomTabNavigator<AppTabsParamList>();
@@ -75,6 +76,14 @@ export const AppNavigator = () => {
                 component={AnalyticsScreen}
                 options={{
                     tabBarIcon: ({ color, size }) => <PieChart color={color} size={size} />,
+                }}
+            />
+            <Tab.Screen
+                name="AiChat"
+                component={AiChatScreen}
+                options={{
+                    title: 'AI Chat',
+                    tabBarIcon: ({ color, size }) => <Sparkles color={color} size={size} />,
                 }}
             />
             <Tab.Screen

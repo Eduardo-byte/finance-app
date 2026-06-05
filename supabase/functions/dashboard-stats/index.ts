@@ -89,56 +89,153 @@ serve(async (req) => {
       ? Math.max(0, Math.min(100, Math.round((1 - spentRatio) * 100)))
       : 100;
 
-    // 9. Generate dynamic smart insightsd  
+    // 9. Generate dynamic smart insights
     const insights: string[] = [];
     const accountsCount = accounts?.length || 0;
 
-    if (accountsCount === 0) {
-      insights.push(`🏦 Your command center is ready but empty! Connect your cash, bank cards, or Joint accounts to unlock live safe-to-spend tracking.`);
-      insights.push(`💡 Tip: Setting a monthly category limit cap helps you control Dining Out, Groceries, and other expenditures.`);
-    } else {
-      if (monthlyIncome === 0 && monthlyExpenses === 0) {
-        insights.push(`✨ Clean slate! No monthly expenses or incomes logged for this period yet. Tap '+' on the dashboard to record your first transaction.`);
-      } else {
-        if (monthlyIncome > 0 && monthlyExpenses > 0) {
-          const savings = monthlyIncome - monthlyExpenses;
-          const savingsRate = Math.round((savings / monthlyIncome) * 100);
-          if (savings > 0) {
-            insights.push(`💰 Exceptional saving power! You've retained $${savings.toFixed(2)} this month—a premium savings rate of ${savingsRate}%.`);
-          } else {
-            insights.push(`⚠️ Liquidity check: This month's expenses have consumed 100%+ of your recorded income. Try trimming non-essential categories.`);
+    let aiInsightsGenerated = false;
+
+    if (accountsCount > 0) {
+      try {
+        const ollamaUrl = Deno.env.get('OLLAMA_URL') || 'http://host.docker.internal:11434/api/generate';
+        const ollamaModel = Deno.env.get('OLLAMA_MODEL') || 'gemma3:1b';
+        
+        console.log(`Attempting to generate AI insights using ${ollamaModel} at ${ollamaUrl}...`);
+        
+        const formattedTransactions = recentTransactions?.map(tx => 
+          `- ${tx.type === 'income' ? 'Income' : 'Expense'}: $${tx.amount} on ${tx.date} for "${tx.note || tx.categories?.name || 'Uncategorized'}" (${tx.accounts?.name || 'Unknown Account'})`
+        ).join('\n') || 'No recent transactions';
+
+        const formattedBills = recurring?.map(r => 
+          `- Bill: $${r.amount} (${r.frequency}), Next due: ${r.next_run_date || 'N/A'}`
+        ).join('\n') || 'No recurring bills';
+
+        const systemPrompt = `You are a premium, friendly personal finance coach. Analyze the user's financial dashboard data and generate exactly 3 bullet points of smart, actionable financial advice and observations.
+Return your response STRICTLY as a JSON object with this exact structure:
+{
+  "insights": [
+    "Insight 1 (concise, starting with an emoji)",
+    "Insight 2 (concise, starting with an emoji)",
+    "Insight 3 (concise, starting with an emoji)"
+  ]
+}
+
+Rules:
+1. Each insight must start with an appropriate emoji.
+2. Insights must be extremely short and direct (1-2 sentences maximum per insight).
+3. Strictly write in English and use "$" for currency.
+4. Give specific advice based on the numbers provided (e.g. if safe to spend is negative/low, warn them; if savings rate is high, congratulate them).
+5. Do not include any JSON format explanation or markdown code blocks in your main text. Return ONLY the valid JSON object.
+`;
+
+        const userPrompt = `
+Here is my current financial status:
+- Total cash balance: $${totalBalance.toFixed(2)}
+- Income logged this month: $${monthlyIncome.toFixed(2)}
+- Expenses logged this month: $${monthlyExpenses.toFixed(2)}
+- Safe to Spend balance: $${safeToSpend.toFixed(2)}
+- Budget Health Score: ${budgetHealth}/100
+- Total budgeted for categories: $${totalBudgeted.toFixed(2)}
+- Total recurring bills: $${totalRecurring.toFixed(2)}
+
+Recent transactions:
+${formattedTransactions}
+
+Upcoming recurring bills:
+${formattedBills}
+`;
+
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 8000); // 8 second timeout
+
+        const ollamaResponse = await fetch(ollamaUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: ollamaModel,
+            prompt: `${systemPrompt}\n\nUser Financial Data:\n${userPrompt}`,
+            format: 'json',
+            stream: false,
+          }),
+          signal: controller.signal,
+        });
+        clearTimeout(timeoutId);
+
+        if (ollamaResponse.ok) {
+          const responseData = await ollamaResponse.json();
+          const rawResponseText = responseData.response?.trim();
+          
+          if (rawResponseText) {
+            console.log("Raw Ollama response received:", rawResponseText);
+            const aiData = JSON.parse(rawResponseText);
+            if (aiData && Array.isArray(aiData.insights) && aiData.insights.length > 0) {
+              insights.push(...aiData.insights.slice(0, 3));
+              aiInsightsGenerated = true;
+              console.log("Successfully generated local AI insights!");
+            } else if (Array.isArray(aiData) && aiData.length > 0) {
+              insights.push(...aiData.slice(0, 3));
+              aiInsightsGenerated = true;
+              console.log("Successfully generated local AI insights (array format)!");
+            }
           }
-        } else if (monthlyIncome > 0 && monthlyExpenses === 0) {
-          insights.push(`📈 Income of $${monthlyIncome.toFixed(2)} loaded! Excellent start—keep expenses budgeted to supercharge your savings.`);
-        } else if (monthlyIncome === 0 && monthlyExpenses > 0) {
-          insights.push(`💸 Recorded spending is $${monthlyExpenses.toFixed(2)} but no monthly paycheck/income is logged yet. Remember to track your salary!`);
+        } else {
+          console.warn(`Ollama service returned status ${ollamaResponse.status}`);
         }
-      }
-
-      // Budget constraints
-      if (totalBudgeted > 0) {
-        const progressPercent = Math.round((monthlyExpenses / totalBudgeted) * 100);
-        if (monthlyExpenses > totalBudgeted) {
-          insights.push(`🚨 Budget limit exceeded! You are overspent by $${(monthlyExpenses - totalBudgeted).toFixed(2)} across your limit caps.`);
-        } else if (monthlyExpenses > totalBudgeted * 0.8) {
-          insights.push(`⚠️ Caution: Monthly spending has consumed ${progressPercent}% of your total allocated category budgets.`);
-        } else if (monthlyExpenses > 0) {
-          insights.push(`🟢 Great work! Your spend is at a highly disciplined ${progressPercent}% of your active category limits.`);
-        }
-      }
-
-      // Safe to spend check
-      if (totalBalance > 0) {
-        if (safeToSpend > totalBalance * 0.5) {
-          insights.push(`💪 Safe to Spend is highly liquid! Your future bills and budgets are fully covered.`);
-        } else if (safeToSpend < 0) {
-          insights.push(`⚠️ Liquidity caution: Safe to Spend is negative. High risk of overdrawing against upcoming bills.`);
-        }
+      } catch (err) {
+        console.warn("Could not retrieve AI insights from local Ollama:", err instanceof Error ? err.message : err);
       }
     }
 
-    if (totalRecurring > 0) {
-      insights.push(`📅 Subscriptions and recurring bills total $${totalRecurring.toFixed(2)} monthly.`);
+    // Fallback to static rule-based insights if Ollama is offline/failed or accountsCount === 0
+    if (!aiInsightsGenerated) {
+      console.log("Generating static rule-based insights fallback...");
+      if (accountsCount === 0) {
+        insights.push(`🏦 Your command center is ready but empty! Connect your cash, bank cards, or Joint accounts to unlock live safe-to-spend tracking.`);
+        insights.push(`💡 Tip: Setting a monthly category limit cap helps you control Dining Out, Groceries, and other expenditures.`);
+      } else {
+        if (monthlyIncome === 0 && monthlyExpenses === 0) {
+          insights.push(`✨ Clean slate! No monthly expenses or incomes logged for this period yet. Tap '+' on the dashboard to record your first transaction.`);
+        } else {
+          if (monthlyIncome > 0 && monthlyExpenses > 0) {
+            const savings = monthlyIncome - monthlyExpenses;
+            const savingsRate = Math.round((savings / monthlyIncome) * 100);
+            if (savings > 0) {
+              insights.push(`💰 Exceptional saving power! You've retained $${savings.toFixed(2)} this month—a premium savings rate of ${savingsRate}%.`);
+            } else {
+              insights.push(`⚠️ Liquidity check: This month's expenses have consumed 100%+ of your recorded income. Try trimming non-essential categories.`);
+            }
+          } else if (monthlyIncome > 0 && monthlyExpenses === 0) {
+            insights.push(`📈 Income of $${monthlyIncome.toFixed(2)} loaded! Excellent start—keep expenses budgeted to supercharge your savings.`);
+          } else if (monthlyIncome === 0 && monthlyExpenses > 0) {
+            insights.push(`💸 Recorded spending is $${monthlyExpenses.toFixed(2)} but no monthly paycheck/income is logged yet. Remember to track your salary!`);
+          }
+        }
+
+        // Budget constraints
+        if (totalBudgeted > 0) {
+          const progressPercent = Math.round((monthlyExpenses / totalBudgeted) * 100);
+          if (monthlyExpenses > totalBudgeted) {
+            insights.push(`🚨 Budget limit exceeded! You are overspent by $${(monthlyExpenses - totalBudgeted).toFixed(2)} across your limit caps.`);
+          } else if (monthlyExpenses > totalBudgeted * 0.8) {
+            insights.push(`⚠️ Caution: Monthly spending has consumed ${progressPercent}% of your total allocated category budgets.`);
+          } else if (monthlyExpenses > 0) {
+            insights.push(`🟢 Great work! Your spend is at a highly disciplined ${progressPercent}% of your active category limits.`);
+          }
+        }
+
+        // Safe to spend check
+        if (totalBalance > 0) {
+          if (safeToSpend > totalBalance * 0.5) {
+            insights.push(`💪 Safe to Spend is highly liquid! Your future bills and budgets are fully covered.`);
+          } else if (safeToSpend < 0) {
+            insights.push(`⚠️ Liquidity caution: Safe to Spend is negative. High risk of overdrawing against upcoming bills.`);
+          }
+        }
+      }
+      
+      if (totalRecurring > 0) {
+        insights.push(`📅 Subscriptions and recurring bills total $${totalRecurring.toFixed(2)} monthly.`);
+      }
     }
 
     // 10. Map upcoming bills

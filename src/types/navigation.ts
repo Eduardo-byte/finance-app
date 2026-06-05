@@ -10,6 +10,7 @@ export type AppTabsParamList = {
   Transactions: undefined;
   Analytics: undefined;
   Settings: undefined;
+  AiChat: undefined;
 };
 
 export type RootStackParamList = {
