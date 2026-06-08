@@ -44,10 +44,12 @@ export const TransactionForm = ({ isVisible, onClose, onSuccess, initialData }: 
     const themeMutedText = colors.textSecondary;
 
     useEffect(() => {
-        fetchAccounts();
-        fetchCategories();
-        fetchNatures();
-    }, []);
+        if (isVisible) {
+            fetchAccounts();
+            fetchCategories();
+            fetchNatures();
+        }
+    }, [isVisible]);
 
     useEffect(() => {
         if (initialData) {
@@ -93,10 +95,20 @@ export const TransactionForm = ({ isVisible, onClose, onSuccess, initialData }: 
         if (error) {
             console.error('Error fetching natures:', error);
         } else if (data) {
-            setNatures(data);
-            if (!initialData && data.length > 0) {
-                const hasOneOff = data.some(n => n.name === 'one-off');
-                setNature(hasOneOff ? 'one-off' : data[0].name);
+            // De-duplicate natures by name (case-insensitive) to prevent partner seeded duplication
+            const uniqueNatures: any[] = [];
+            const seenNames = new Set();
+            for (const item of data) {
+                const normalized = item.name.trim().toLowerCase();
+                if (!seenNames.has(normalized)) {
+                    seenNames.add(normalized);
+                    uniqueNatures.push(item);
+                }
+            }
+            setNatures(uniqueNatures);
+            if (!initialData && uniqueNatures.length > 0) {
+                const hasOneOff = uniqueNatures.some(n => n.name === 'one-off');
+                setNature(hasOneOff ? 'one-off' : uniqueNatures[0].name);
             }
         }
     };

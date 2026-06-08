@@ -140,23 +140,53 @@ Rules:
 
     // 7. Execute Database Actions (if requested by Gemma)
     if (agentData.action) {
-      const { type, parameters } = agentData.action
+      const { type, parameters = {} } = agentData.action
 
       if (type === 'create_category') {
-        const { name, type: catType } = parameters
-        const { data: newCat, error: catError } = await supabase
-          .from('categories')
-          .insert({ name, type: catType, user_id: user.id })
-          .select()
-          .single()
+        const name = (parameters.name || parameters.category_name || parameters.categoryName || '').trim()
+        const catType = parameters.type || parameters.category_type || parameters.categoryType || 'expense'
 
-        if (catError) throw catError
-        actionExecutedResult = { type: 'create_category', data: newCat }
-        console.log(`AI Agent successfully created Category: ${name}`)
+        if (!name) {
+          throw new Error('Category name is missing from parameters')
+        }
+
+        // Check if category already exists for the user (case-insensitive) to prevent duplicates
+        const { data: existingCat, error: selectErr } = await supabase
+          .from('categories')
+          .select('*')
+          .eq('user_id', user.id)
+          .eq('type', catType)
+          .ilike('name', name)
+          .maybeSingle()
+
+        if (selectErr) throw selectErr
+
+        if (existingCat) {
+          actionExecutedResult = { type: 'create_category', data: existingCat }
+          console.log(`AI Agent matched existing Category "${name}" instead of duplicating`)
+        } else {
+          const { data: newCat, error: catError } = await supabase
+            .from('categories')
+            .insert({ name, type: catType, user_id: user.id })
+            .select()
+            .single()
+
+          if (catError) throw catError
+          actionExecutedResult = { type: 'create_category', data: newCat }
+          console.log(`AI Agent successfully created Category: ${name}`)
+        }
       } 
       
       else if (type === 'create_transaction') {
-        const { amount, type: txType, category_name, note, date } = parameters
+        const amountVal = parseFloat(parameters.amount || parameters.value || '0')
+        const txType = parameters.type || parameters.transaction_type || 'expense'
+        const category_name = (parameters.category_name || parameters.category || parameters.categoryName || '').trim()
+        const note = parameters.note || parameters.description || parameters.memo || category_name || 'Logged via AI Copilot'
+        const date = parameters.date || new Date().toISOString().split('T')[0]
+
+        if (isNaN(amountVal) || amountVal <= 0) {
+          throw new Error('Invalid transaction amount')
+        }
 
         // 1. Resolve Category ID
         let categoryId = null
@@ -165,16 +195,30 @@ Rules:
           if (matchedCat) {
             categoryId = matchedCat.id
           } else {
-            // Automatically create the category if it doesn't exist yet!
-            const { data: createdCat, error: createCatErr } = await supabase
+            // Automatically check case-insensitive presence or create the category
+            const { data: existingCat, error: checkErr } = await supabase
               .from('categories')
-              .insert({ name: category_name, type: txType, user_id: user.id })
-              .select()
-              .single()
+              .select('*')
+              .eq('user_id', user.id)
+              .eq('type', txType)
+              .ilike('name', category_name)
+              .maybeSingle()
 
-            if (createCatErr) throw createCatErr
-            categoryId = createdCat.id
-            console.log(`AI Agent auto-created missing Category: ${category_name}`)
+            if (checkErr) throw checkErr
+
+            if (existingCat) {
+              categoryId = existingCat.id
+            } else {
+              const { data: createdCat, error: createCatErr } = await supabase
+                .from('categories')
+                .insert({ name: category_name, type: txType, user_id: user.id })
+                .select()
+                .single()
+
+              if (createCatErr) throw createCatErr
+              categoryId = createdCat.id
+              console.log(`AI Agent auto-created missing Category: ${category_name}`)
+            }
           }
         }
 
@@ -193,17 +237,17 @@ Rules:
             user_id: user.id,
             account_id: accountId,
             category_id: categoryId,
-            amount: parseFloat(amount),
+            amount: amountVal,
             type: txType,
-            date: date || new Date().toISOString().split('T')[0],
-            note: note || category_name || 'Logged via AI Copilot'
+            date: date,
+            note: note
           })
           .select()
           .single()
 
         if (txError) throw txError
         actionExecutedResult = { type: 'create_transaction', data: newTx }
-        console.log(`AI Agent successfully logged Transaction: $${amount} - ${note}`)
+        console.log(`AI Agent successfully logged Transaction: $${amountVal} - ${note}`)
       }
     }
 

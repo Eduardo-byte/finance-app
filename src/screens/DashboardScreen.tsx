@@ -18,6 +18,8 @@ import { AmountText } from '../components/ui/AmountText';
 import { ListRow } from '../components/ui/ListRow';
 import { StatCard } from '../components/ui/StatCard';
 import { EmptyState } from '../components/ui/EmptyState';
+import { AppAiChatModal } from '../components/ui/AppAiChatModal';
+import { AiHeaderButton } from '../components/ui/AiHeaderButton';
 
 interface DashboardData {
     totalBalance: number;
@@ -34,6 +36,8 @@ export const DashboardScreen = ({ navigation }: { navigation: any }) => {
     const { colors, spacing, radius, isDarkMode } = useAppTheme();
     const [data, setData] = useState<DashboardData | null>(null);
     const [refreshing, setRefreshing] = useState(false);
+    const [selectedInsight, setSelectedInsight] = useState<string | null>(null);
+    const [isChatVisible, setIsChatVisible] = useState(false);
 
     const user = useAuthStore((state) => state.user);
     const signOut = useAuthStore((state) => state.signOut);
@@ -135,6 +139,7 @@ export const DashboardScreen = ({ navigation }: { navigation: any }) => {
                     </AppText>
                 </View>
                 <View style={styles.headerActions}>
+                    <AiHeaderButton />
                     <AppIconButton
                         icon={isDarkMode ? <Sun color={colors.primary} size={20} /> : <Moon color={colors.primary} size={20} />}
                         onPress={globalToggleTheme}
@@ -259,14 +264,16 @@ export const DashboardScreen = ({ navigation }: { navigation: any }) => {
                             </AppText>
                         </View>
                         {data.insights.slice(0, 3).map((insight, idx) => (
-                            <AppCard key={idx} variant="muted" style={styles.insightCard}>
-                                <View style={styles.insightRow}>
-                                    <Sparkles size={16} color={colors.accent} style={{ marginRight: spacing.sm }} />
-                                    <AppText variant="body" weight="medium" style={{ flex: 1, lineHeight: 20 }}>
-                                        {insight}
-                                    </AppText>
-                                </View>
-                            </AppCard>
+                            <TouchableOpacity key={idx} activeOpacity={0.8} onPress={() => { setSelectedInsight(insight); setIsChatVisible(true); }}>
+                                <AppCard variant="muted" style={styles.insightCard}>
+                                    <View style={styles.insightRow}>
+                                        <Sparkles size={16} color={colors.accent} style={{ marginRight: spacing.sm }} />
+                                        <AppText variant="body" weight="medium" style={{ flex: 1, lineHeight: 20 }}>
+                                            {insight}
+                                        </AppText>
+                                    </View>
+                                </AppCard>
+                            </TouchableOpacity>
                         ))}
                     </View>
                 )}
@@ -313,6 +320,12 @@ export const DashboardScreen = ({ navigation }: { navigation: any }) => {
                     )}
                 </View>
             </View>
+
+            <AppAiChatModal
+                visible={isChatVisible}
+                onClose={() => { setIsChatVisible(false); setSelectedInsight(null); }}
+                initialPrompt={selectedInsight || undefined}
+            />
         </AppScreen>
     );
 };

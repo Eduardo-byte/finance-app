@@ -24,6 +24,18 @@
     "plugins": [
       "expo-secure-store",
       "@react-native-community/datetimepicker"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "42e5fada-b5f5-4192-aae3-fe760a0f336e"
+      }
+    },
+    "owner": "edbrito",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/42e5fada-b5f5-4192-aae3-fe760a0f336e"
+    }
   }
 }

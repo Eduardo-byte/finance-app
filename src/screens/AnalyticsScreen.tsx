@@ -16,6 +16,8 @@ import { AppProgressBar } from '../components/ui/AppProgressBar';
 import { AmountText } from '../components/ui/AmountText';
 import { StatCard } from '../components/ui/StatCard';
 import { EmptyState } from '../components/ui/EmptyState';
+import { PageAiInsight } from '../components/ui/PageAiInsight';
+import { AiHeaderButton } from '../components/ui/AiHeaderButton';
 
 export const AnalyticsScreen = () => {
     const { colors, spacing, radius } = useAppTheme();
@@ -86,31 +88,36 @@ export const AnalyticsScreen = () => {
 
     return (
         <AppScreen withSafeArea={true} scrollable={true} onRefresh={fetchAnalytics} refreshing={isLoading}>
-            {/* Elegant Header with Month Picker */}
-            <View style={[styles.header, { padding: spacing.md }]}>
-                <View>
+            {/* Elegant Header Row */}
+            <View style={[styles.headerRowContainer, { padding: spacing.md }]}>
+                <View style={{ flex: 1, alignItems: 'center', paddingLeft: 38 }}>
                     <AppText variant="screenTitle" weight="bold">
-                        Analytics
+                        Analytics Cockpit 📈
                     </AppText>
-                    <AppText variant="caption" color="textSecondary" style={{ marginTop: 2 }}>
+                    <AppText variant="caption" color="textSecondary" style={{ marginTop: 2, textAlign: 'center' }}>
                         Visualizing cash flow behaviors & distributions.
                     </AppText>
                 </View>
-
-                <View style={[styles.monthSelector, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                    <TouchableOpacity onPress={() => changeMonth(-1)} style={styles.chevron}>
-                        <ChevronLeft size={18} color={colors.textPrimary} />
-                    </TouchableOpacity>
-                    <AppText variant="caption" weight="bold">
-                        {monthYear}
-                    </AppText>
-                    <TouchableOpacity onPress={() => changeMonth(1)} style={styles.chevron}>
-                        <ChevronRight size={18} color={colors.textPrimary} />
-                    </TouchableOpacity>
-                </View>
+                <AiHeaderButton />
             </View>
 
-            <View style={{ paddingHorizontal: spacing.md, paddingBottom: 60 }}>
+            {/* Symmetrical Centered Month Picker Row */}
+            <View style={[styles.monthSelectorRow, { backgroundColor: colors.surface, borderColor: colors.border, paddingVertical: spacing.sm, marginHorizontal: spacing.md, borderRadius: radius.md, marginBottom: spacing.sm }]}>
+                <TouchableOpacity onPress={() => changeMonth(-1)} style={styles.chevronButton}>
+                    <ChevronLeft size={22} color={colors.textPrimary} />
+                </TouchableOpacity>
+                <AppText variant="cardTitle" weight="bold" style={styles.monthText}>
+                    {monthYear}
+                </AppText>
+                <TouchableOpacity onPress={() => changeMonth(1)} style={styles.chevronButton}>
+                    <ChevronRight size={22} color={colors.textPrimary} />
+                </TouchableOpacity>
+            </View>
+
+            <View style={{ paddingHorizontal: spacing.md, paddingBottom: 100 }}>
+                {/* AI Page Insight Card */}
+                <PageAiInsight type="analytics" />
+
                 {/* Stats Summary cards */}
                 <View style={[styles.statsGrid, { marginBottom: spacing.md }]}>
                     <StatCard label="Total Income" value={totalIncome} type="income" />
@@ -170,11 +177,12 @@ export const AnalyticsScreen = () => {
                                 <PieChart
                                     data={activePieData}
                                     donut
-                                    radius={90}
-                                    innerRadius={50}
+                                    radius={100}
+                                    innerRadius={60}
                                     innerCircleColor={colors.surface}
                                     showText={false}
                                     focusOnPress
+                                    animationDuration={850}
                                 />
                                 <View style={styles.chartCenterText}>
                                     <AppText variant="label" weight="bold" color="textSecondary" align="center">
@@ -184,23 +192,31 @@ export const AnalyticsScreen = () => {
                                 </View>
                             </View>
 
-                            {/* Polished Legends aligned beautifully */}
-                            <View style={[styles.legendList, { marginTop: spacing.md }]}>
+                            {/* Interactive progress-bar legend list */}
+                            <View style={[styles.legendList, { marginTop: spacing.lg }]}>
                                 {activeRawData.map((item: any, index: number) => {
                                     const percent = totalExpense > 0 ? (item.value / totalExpense) * 100 : 0;
                                     return (
                                         <View key={index} style={[styles.legendRow, { borderBottomColor: colors.border }]}>
-                                            <View style={styles.legendLeft}>
-                                                <View style={[styles.legendDot, { backgroundColor: item.color }]} />
-                                                <AppText variant="caption" weight="medium" style={{ marginLeft: spacing.sm }}>
-                                                    {item.name}
-                                                </AppText>
-                                            </View>
-                                            <View style={styles.legendRight}>
-                                                <AmountText value={item.value} showSign={false} variant="caption" weight="bold" />
-                                                <AppText variant="label" color="textSecondary" style={{ marginLeft: spacing.xs }}>
-                                                    ({percent.toFixed(1)}%)
-                                                </AppText>
+                                            <View style={{ flex: 1 }}>
+                                                <View style={styles.legendTopRow}>
+                                                    <View style={styles.legendLeft}>
+                                                        <View style={[styles.legendDot, { backgroundColor: item.color }]} />
+                                                        <AppText variant="caption" weight="semibold" style={{ marginLeft: spacing.sm }}>
+                                                            {item.name}
+                                                        </AppText>
+                                                    </View>
+                                                    <View style={styles.legendRight}>
+                                                        <AmountText value={item.value} showSign={false} variant="caption" weight="bold" />
+                                                        <AppText variant="label" color="textSecondary" style={{ marginLeft: spacing.xs }}>
+                                                            ({percent.toFixed(1)}%)
+                                                        </AppText>
+                                                    </View>
+                                                </View>
+                                                {/* Micro progress line representing spending intensity */}
+                                                <View style={[styles.microProgressBar, { backgroundColor: colors.border + '20', borderRadius: radius.full }]}>
+                                                    <View style={{ width: `${percent}%`, height: 6, backgroundColor: item.color, borderRadius: radius.full }} />
+                                                </View>
                                             </View>
                                         </View>
                                     );
@@ -226,10 +242,42 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         alignItems: 'center',
     },
+    headerRowContainer: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        marginBottom: 5,
+    },
     header: {
+        flexDirection: 'column',
+        justifyContent: 'center',
+        alignItems: 'center',
+        marginBottom: 10,
+    },
+    monthSelectorRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        borderWidth: 1,
+    },
+    chevronButton: {
+        paddingHorizontal: 12,
+        paddingVertical: 8,
+    },
+    monthText: {
+        fontSize: 15,
+    },
+    legendTopRow: {
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
+        marginBottom: 4,
+    },
+    microProgressBar: {
+        height: 6,
+        width: '100%',
+        overflow: 'hidden',
+        marginTop: 4,
     },
     monthSelector: {
         flexDirection: 'row',
