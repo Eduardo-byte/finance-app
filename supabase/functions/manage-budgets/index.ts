@@ -36,6 +36,36 @@ serve(async (req) => {
       return new Response(JSON.stringify(data), { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 201 })
     }
 
+    if (method === 'PUT') {
+      const body = await req.json()
+      const { id: budgetId, amount } = body
+      if (!budgetId) throw new Error('Budget ID is required')
+      const { data, error } = await supabase
+        .from('budgets')
+        .update({ amount })
+        .eq('id', budgetId)
+        .eq('user_id', user.id)
+        .select()
+        .single()
+      if (error) throw error
+      return new Response(JSON.stringify(data), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    }
+
+    if (method === 'DELETE') {
+      const body = await req.json()
+      const { id: budgetId } = body
+      if (!budgetId) throw new Error('Budget ID is required')
+      const { data, error } = await supabase
+        .from('budgets')
+        .delete()
+        .eq('id', budgetId)
+        .eq('user_id', user.id)
+        .select()
+
+      if (error) throw error
+      return new Response(JSON.stringify({ success: true, deleted: data }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    }
+
     return new Response('Method not allowed', { status: 405 })
   } catch (error) {
     return new Response(JSON.stringify({ error: error instanceof Error ? error.message : 'Unknown error' }), {

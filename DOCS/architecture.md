@@ -185,8 +185,10 @@ All custom business logic, aggregations, and secured workflows are implemented u
 
 1. **`dashboard-stats`**
    * **Purpose**: Aggregates dashboard summaries (Net worth, monthly income, monthly expenses, and recent transaction streams). Computes `safeToSpend`, `budgetHealth` score, lists of `upcomingBills`, and generates dynamic, smart, human-readable insights based on active transactions.
-   * **Upgraded Smart Insights Engine**: Implements fully personalized, cold-start and empty-state awareness. When accounts are empty or transactions are lacking, instead of displaying lazy placeholder "Doing good" metrics, it serves actionable, premium guides on linking partners, setting category limits, and calculating real-time savings rates and wallet liquidity metrics.
-2. **`get-analytics`**
+   * **Upgraded Smart Insights Engine**: Implements fully personalized, cold-start and empty-state awareness. Now integrates Google's **Gemma 3 1B** model locally to generate page-specific insights for Accounts, Budgets, Transactions, and Analytics!
+2. **`ai-chat`**
+   * **Purpose**: Coordinates the conversational AI Copilot. It loads the authenticated user's accounts, categories, and recent transactions, prompt-engineers Google's local **Gemma 3 1B** model via Ollama, and automatically executes secure database actions (like adding categories and logging expenses) on behalf of the user.
+3. **`get-analytics`**
    * **Purpose**: Fetches monthly transactional spending. It returns two aggregated spending lists: `byCategory` and `byNature` (spending aggregated by expense natures), color-coded and sorted in descending order of expenditure. Colors are dynamically selected from a non-blue palette matching your premium branding.
 3. **`manage-accounts`**
    * **Purpose**: Standardizes account creation and retrieval across owned and accepted shared accounts.
@@ -226,6 +228,9 @@ The mobile application is structured around a central Tab Navigator (`AppNavigat
 
 6. **Login & Signup Screens (`LoginScreen.tsx` / `SignupScreen.tsx`)**:
    - Form wizards for authentication with integrated safe area padding and dark-mode toggles.
+
+7. **AI Chat Cockpit (`AiChatScreen.tsx`)**:
+   - A dedicated tab showing a premium conversational thread where users can query accounts and instruct the local Gemma 3 model to perform database insertions (like categories and transactions) with real-time inline receipt cards.
 
 ---
 

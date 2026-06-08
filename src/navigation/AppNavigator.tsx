@@ -19,6 +19,7 @@ export const AppNavigator = () => {
     return (
         <Tab.Navigator
             screenOptions={{
+                tabBarHideOnKeyboard: true,
                 tabBarActiveTintColor: colors.primary,
                 tabBarInactiveTintColor: colors.textSecondary,
                 tabBarStyle: {

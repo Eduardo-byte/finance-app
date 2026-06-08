@@ -93,6 +93,14 @@ serve(async (req) => {
     const insights: string[] = [];
     const accountsCount = accounts?.length || 0;
 
+    // Define standard rule-based insights for fallback and initialization
+    const pageInsights: Record<string, string> = {
+      accounts: "🏦 Maintain custom savings pots and link accounts securely to track net worth.",
+      budgets: "📊 Set targeted category caps to avoid overspending and enforce monthly savings.",
+      transactions: "🔍 Monitor recent logs and transaction notes to track splitted balances.",
+      analytics: "📈 Double-chart spending splits Category and Nature values dynamically."
+    };
+
     let aiInsightsGenerated = false;
 
     if (accountsCount > 0) {
@@ -110,22 +118,28 @@ serve(async (req) => {
           `- Bill: $${r.amount} (${r.frequency}), Next due: ${r.next_run_date || 'N/A'}`
         ).join('\n') || 'No recurring bills';
 
-        const systemPrompt = `You are a premium, friendly personal finance coach. Analyze the user's financial dashboard data and generate exactly 3 bullet points of smart, actionable financial advice and observations.
+        const systemPrompt = `You are a Senior Portfolio Wealth Strategist and Premium Finance Expert. Analyze the user's real-time financial stats with high mathematical rigor and generate expert-grade, personalized advice.
 Return your response STRICTLY as a JSON object with this exact structure:
 {
   "insights": [
-    "Insight 1 (concise, starting with an emoji)",
-    "Insight 2 (concise, starting with an emoji)",
-    "Insight 3 (concise, starting with an emoji)"
-  ]
+    "Insight 1 (dashboard: expert wealth advice, starting with an emoji, 1 sentence max)",
+    "Insight 2 (dashboard: budget efficiency evaluation, starting with an emoji, 1 sentence max)",
+    "Insight 3 (dashboard: cashflow liquidity optimization, starting with an emoji, 1 sentence max)"
+  ],
+  "pageInsights": {
+    "accounts": "A mathematically rigorous wealth-coaching insight starting with an emoji analyzing savings pot targets, liquidity distributions, or net worth composition based on their accounts.",
+    "budgets": "An analytical budget critique starting with an emoji mapping category caps, overspending warnings, or budget health efficiency scores, giving concrete recommendations on what to trim.",
+    "transactions": "A speed-of-spend / transaction behavior analysis starting with an emoji, highlighting cash leakage, note reviews, or transaction frequency insights.",
+    "analytics": "A high-end trend analysis starting with an emoji evaluating their spending distributions by Category and Nature of Expense, pointing out where cash flows are highly concentrated."
+  }
 }
 
 Rules:
-1. Each insight must start with an appropriate emoji.
-2. Insights must be extremely short and direct (1-2 sentences maximum per insight).
-3. Strictly write in English and use "$" for currency.
-4. Give specific advice based on the numbers provided (e.g. if safe to spend is negative/low, warn them; if savings rate is high, congratulate them).
-5. Do not include any JSON format explanation or markdown code blocks in your main text. Return ONLY the valid JSON object.
+1. Every single insight must start with a highly contextual emoji.
+2. Every insight must contain actual financial intelligence: cite concrete numbers (balances, specific transaction notes, budget scores, etc.) when relevant, rather than generic tips.
+3. Keep each response blazingly short, sophisticated, and direct (exactly 1 sentence maximum per key).
+4. Strictly write in English and use "$" for currency.
+5. Do not include any markdown format blocks, backticks, or JSON commentary. Return ONLY the valid raw JSON.
 `;
 
         const userPrompt = `
@@ -168,14 +182,19 @@ ${formattedBills}
           if (rawResponseText) {
             console.log("Raw Ollama response received:", rawResponseText);
             const aiData = JSON.parse(rawResponseText);
-            if (aiData && Array.isArray(aiData.insights) && aiData.insights.length > 0) {
+            
+            if (aiData && aiData.insights && Array.isArray(aiData.insights) && aiData.insights.length > 0) {
               insights.push(...aiData.insights.slice(0, 3));
+              
+              if (aiData.pageInsights) {
+                if (aiData.pageInsights.accounts) pageInsights.accounts = aiData.pageInsights.accounts;
+                if (aiData.pageInsights.budgets) pageInsights.budgets = aiData.pageInsights.budgets;
+                if (aiData.pageInsights.transactions) pageInsights.transactions = aiData.pageInsights.transactions;
+                if (aiData.pageInsights.analytics) pageInsights.analytics = aiData.pageInsights.analytics;
+              }
+              
               aiInsightsGenerated = true;
-              console.log("Successfully generated local AI insights!");
-            } else if (Array.isArray(aiData) && aiData.length > 0) {
-              insights.push(...aiData.slice(0, 3));
-              aiInsightsGenerated = true;
-              console.log("Successfully generated local AI insights (array format)!");
+              console.log("Successfully generated local AI dashboard and page-specific insights!");
             }
           }
         } else {
@@ -258,6 +277,7 @@ ${formattedBills}
         safeToSpend,
         budgetHealth,
         insights,
+        pageInsights,
         upcomingBills,
       }),
       {

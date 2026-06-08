@@ -19,6 +19,8 @@ import { AmountText } from '../components/ui/AmountText';
 import { EmptyState } from '../components/ui/EmptyState';
 import { ListRow } from '../components/ui/ListRow';
 import { Input } from '../components/ui/Input';
+import { PageAiInsight } from '../components/ui/PageAiInsight';
+import { AiHeaderButton } from '../components/ui/AiHeaderButton';
 
 export const TogetherScreen = () => {
     const { colors, spacing, radius } = useAppTheme();
@@ -470,26 +472,32 @@ export const TogetherScreen = () => {
 
     return (
         <AppScreen scrollable={true} refreshing={refreshing} onRefresh={onRefresh} withSafeArea={true}>
-            {/* Screen Title Header */}
-            <View style={[styles.header, { padding: spacing.md }]}>
-                <View style={styles.titleRow}>
+            {/* Screen Title Header Row */}
+            <View style={[styles.headerRow, { padding: spacing.md }]}>
+                <View style={{ flex: 1 }}>
+                    <View style={styles.titleRow}>
+                        {partnerEmail ? (
+                            <Heart color={colors.danger} fill={colors.danger} size={24} style={{ marginRight: spacing.sm }} />
+                        ) : (
+                            <Wallet color={colors.primary} size={24} style={{ marginRight: spacing.sm }} />
+                        )}
+                        <AppText variant="screenTitle" weight="bold">
+                            {partnerEmail ? 'Together Cockpit' : 'Accounts Cockpit'}
+                        </AppText>
+                    </View>
                     {partnerEmail ? (
-                        <Heart color={colors.danger} fill={colors.danger} size={24} style={{ marginRight: spacing.sm }} />
+                        <AppBadge label={`Linked with: ${partnerEmail}`} variant="success" style={{ marginTop: spacing.xs }} />
                     ) : (
-                        <Wallet color={colors.primary} size={24} style={{ marginRight: spacing.sm }} />
+                        <AppBadge label="Individual Mode" variant="warning" style={{ marginTop: spacing.xs }} />
                     )}
-                    <AppText variant="screenTitle" weight="bold">
-                        {partnerEmail ? 'Together Cockpit' : 'Accounts Cockpit'}
-                    </AppText>
                 </View>
-                {partnerEmail ? (
-                    <AppBadge label={`Linked with: ${partnerEmail}`} variant="success" style={{ marginTop: spacing.xs }} />
-                ) : (
-                    <AppBadge label="Individual Mode" variant="warning" style={{ marginTop: spacing.xs }} />
-                )}
+                <AiHeaderButton />
             </View>
 
             <View style={{ paddingHorizontal: spacing.md, paddingBottom: 100 }}>
+                {/* AI Page Insight Card */}
+                <PageAiInsight type="accounts" />
+
                 {/* Premium Link Partner CTA banner card when single */}
                 {!partnerEmail && !sentPendingShare && (
                     <AppCard variant="elevated" style={[styles.ctaBanner, { borderColor: colors.primary, borderWidth: 1 }]}>
@@ -949,6 +957,12 @@ export const TogetherScreen = () => {
 };
 
 const styles = StyleSheet.create({
+    headerRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        marginBottom: 5,
+    },
     header: {
         marginBottom: 10,
     },

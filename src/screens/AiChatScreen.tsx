@@ -8,14 +8,14 @@ import {
     Platform,
     TouchableOpacity,
     ActivityIndicator,
-    Alert
+    Alert,
+    SafeAreaView
 } from 'react-native';
 import { Send, Trash2, Sparkles, Bot, User, ArrowLeftRight, FolderPlus } from 'lucide-react-native';
 import { useAppTheme } from '../theme';
 import { callEdgeFunction } from '../services/api';
 
 // UI Components
-import { AppScreen } from '../components/ui/AppScreen';
 import { AppCard } from '../components/ui/AppCard';
 import { AppText } from '../components/ui/AppText';
 import { AppBadge } from '../components/ui/AppBadge';
@@ -247,9 +247,9 @@ export const AiChatScreen = () => {
     };
 
     return (
-        <AppScreen withSafeArea={true} containerStyle={[styles.container, { backgroundColor: colors.background }]}>
+        <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
             {/* Custom Screen Header */}
-            <View style={[styles.header, { borderBottomColor: colors.border, padding: spacing.md }]}>
+            <View style={[styles.header, { borderBottomColor: colors.border, padding: spacing.md, backgroundColor: colors.surface }]}>
                 <View style={styles.headerTitleRow}>
                     <Sparkles size={20} color={colors.primary} style={{ marginRight: spacing.sm }} />
                     <View>
@@ -268,8 +268,8 @@ export const AiChatScreen = () => {
 
             <KeyboardAvoidingView
                 style={{ flex: 1 }}
-                behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-                keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
+                behavior={Platform.OS === 'ios' ? 'padding' : 'padding'}
+                keyboardVerticalOffset={Platform.OS === 'ios' ? 110 : 110}
             >
                 {/* Message List */}
                 <FlatList
@@ -279,6 +279,7 @@ export const AiChatScreen = () => {
                     keyExtractor={item => item.id}
                     contentContainerStyle={[styles.chatList, { padding: spacing.md }]}
                     showsVerticalScrollIndicator={false}
+                    keyboardShouldPersistTaps="handled"
                     ListFooterComponent={
                         isLoading ? (
                             <View style={styles.loadingContainer}>
@@ -302,8 +303,10 @@ export const AiChatScreen = () => {
                             backgroundColor: colors.background,
                             borderColor: colors.border,
                             color: colors.textPrimary,
-                            borderRadius: radius.md,
+                            borderRadius: radius.lg,
                             paddingHorizontal: spacing.md,
+                            paddingTop: spacing.sm,
+                            paddingBottom: spacing.sm,
                         }]}
                         multiline={true}
                         maxLength={500}
@@ -313,14 +316,15 @@ export const AiChatScreen = () => {
                         disabled={!inputText.trim() || isLoading}
                         style={[styles.sendBtn, {
                             backgroundColor: (inputText.trim() && !isLoading) ? colors.primary : colors.border,
-                            borderRadius: radius.full
+                            borderRadius: radius.full,
+                            marginBottom: spacing.xs, // Push button slightly off the bottom margin
                         }]}
                     >
                         <Send size={18} color={colors.background} />
                     </TouchableOpacity>
                 </View>
             </KeyboardAvoidingView>
-        </AppScreen>
+        </SafeAreaView>
     );
 };
 
@@ -400,18 +404,20 @@ const styles = StyleSheet.create({
     },
     inputDock: {
         flexDirection: 'row',
-        alignItems: 'center',
+        alignItems: 'flex-end', // Align send button to bottom right corner
         borderTopWidth: 1,
+        paddingBottom: Platform.OS === 'ios' ? 16 : 12, // Match modal's exact proven padding rules
     },
     input: {
         flex: 1,
-        height: 44,
+        minHeight: 50,
+        maxHeight: 120, // Grows dynamically up to 120px
         borderWidth: 1,
-        fontSize: 14,
+        fontSize: 15,
     },
     sendBtn: {
-        width: 44,
-        height: 44,
+        width: 48,
+        height: 48,
         marginLeft: 10,
         alignItems: 'center',
         justifyContent: 'center',

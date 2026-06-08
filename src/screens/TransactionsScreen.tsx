@@ -15,6 +15,8 @@ import { AppBadge } from '../components/ui/AppBadge';
 import { AmountText } from '../components/ui/AmountText';
 import { ListRow } from '../components/ui/ListRow';
 import { EmptyState } from '../components/ui/EmptyState';
+import { PageAiInsight } from '../components/ui/PageAiInsight';
+import { AiHeaderButton } from '../components/ui/AiHeaderButton';
 
 export const TransactionsScreen = () => {
     const { colors, spacing, radius } = useAppTheme();
@@ -141,16 +143,19 @@ export const TransactionsScreen = () => {
     return (
         <AppScreen withSafeArea={true} scrollable={false}>
             {/* Month Picker Row */}
-            <View style={[styles.monthSelector, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
-                <TouchableOpacity onPress={handlePrevMonth} style={styles.chevron}>
-                    <ChevronLeft color={colors.textPrimary} size={22} />
-                </TouchableOpacity>
-                <AppText variant="cardTitle" weight="bold">
-                    {selectedDate.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
-                </AppText>
-                <TouchableOpacity onPress={handleNextMonth} style={styles.chevron}>
-                    <ChevronRight color={colors.textPrimary} size={22} />
-                </TouchableOpacity>
+            <View style={[styles.monthSelector, { backgroundColor: colors.surface, borderBottomColor: colors.border, paddingRight: spacing.md }]}>
+                <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'center', alignItems: 'center' }}>
+                    <TouchableOpacity onPress={handlePrevMonth} style={styles.chevron}>
+                        <ChevronLeft color={colors.textPrimary} size={22} />
+                    </TouchableOpacity>
+                    <AppText variant="cardTitle" weight="bold" style={{ marginHorizontal: spacing.md }}>
+                        {selectedDate.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
+                    </AppText>
+                    <TouchableOpacity onPress={handleNextMonth} style={styles.chevron}>
+                        <ChevronRight color={colors.textPrimary} size={22} />
+                    </TouchableOpacity>
+                </View>
+                <AiHeaderButton />
             </View>
 
             {/* Quick summary stats */}
@@ -223,8 +228,10 @@ export const TransactionsScreen = () => {
             <ScrollView
                 style={styles.flex}
                 refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
-                contentContainerStyle={{ paddingBottom: 100 }}
+                contentContainerStyle={{ paddingBottom: 100, paddingHorizontal: spacing.md }}
             >
+                <PageAiInsight type="transactions" />
+
                 {groupedTransactions.length > 0 ? (
                     groupedTransactions.map((group) => (
                         <View key={group.date} style={styles.groupContainer}>

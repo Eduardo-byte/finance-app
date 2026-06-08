@@ -1,7 +1,7 @@
 import React, { useState, useCallback } from 'react';
 import { View, StyleSheet, FlatList, TouchableOpacity, Modal, ActivityIndicator, Alert } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { Plus, Flame, CheckCircle, AlertTriangle, TrendingUp, Sparkles, PlusCircle } from 'lucide-react-native';
+import { Plus, Flame, CheckCircle, AlertTriangle, TrendingUp, Sparkles, PlusCircle, Trash2, Edit2 } from 'lucide-react-native';
 import { supabase } from '../services/supabase';
 import { callEdgeFunction } from '../services/api';
 import { useAppTheme } from '../theme';
@@ -14,6 +14,8 @@ import { AppBadge } from '../components/ui/AppBadge';
 import { AmountText } from '../components/ui/AmountText';
 import { EmptyState } from '../components/ui/EmptyState';
 import { Input } from '../components/ui/Input';
+import { PageAiInsight } from '../components/ui/PageAiInsight';
+import { AiHeaderButton } from '../components/ui/AiHeaderButton';
 
 interface Budget {
     id: string;
@@ -33,6 +35,7 @@ export const BudgetsScreen = () => {
     const [transactions, setTransactions] = useState<any[]>([]);
     const [categories, setCategories] = useState<any[]>([]);
     const [isCreateModalVisible, setIsCreateModalVisible] = useState(false);
+    const [editingBudget, setEditingBudget] = useState<Budget | null>(null);
 
     // Modal Form States
     const [selectedCategory, setSelectedCategory] = useState('');
@@ -119,7 +122,56 @@ export const BudgetsScreen = () => {
         }
     };
 
-    const handleCreateBudget = async () => {
+    const handleOpenEditModal = (budget: Budget) => {
+        setEditingBudget(budget);
+        setSelectedCategory(budget.category_id);
+        setBudgetAmount(budget.amount.toString());
+        setIsCreateModalVisible(true);
+    };
+
+    const handleOpenCreateModal = () => {
+        setEditingBudget(null);
+        setSelectedCategory('');
+        setBudgetAmount('');
+        setIsCreateModalVisible(true);
+    };
+
+    const handleDeleteBudget = async () => {
+        if (!editingBudget) return;
+
+        Alert.alert(
+            'Delete Budget Limit',
+            `Are you sure you want to delete the budget limit for "${editingBudget.categories?.name || 'this category'}"?`,
+            [
+                { text: 'Cancel', style: 'cancel' },
+                {
+                    text: 'Delete',
+                    style: 'destructive',
+                    onPress: async () => {
+                        setIsSaving(true);
+                        try {
+                            await callEdgeFunction('manage-budgets', 'DELETE', {
+                                id: editingBudget.id,
+                            });
+                            Alert.alert('Deleted', 'Budget limit removed successfully.');
+                            setIsCreateModalVisible(false);
+                            setBudgetAmount('');
+                            setSelectedCategory('');
+                            setEditingBudget(null);
+                            loadData();
+                        } catch (error: any) {
+                            console.error('Error deleting budget:', error);
+                            Alert.alert('Error', error.message || 'Failed to delete budget.');
+                        } finally {
+                            setIsSaving(false);
+                        }
+                    },
+                },
+            ]
+        );
+    };
+
+    const handleSaveBudget = async () => {
         if (!selectedCategory) {
             Alert.alert('Selection Required', 'Please select a category.');
             return;
@@ -132,20 +184,29 @@ export const BudgetsScreen = () => {
 
         setIsSaving(true);
         try {
-            await callEdgeFunction('manage-budgets', 'POST', {
-                category_id: selectedCategory,
-                amount: parsedAmount,
-                month: currentMonth,
-                year: currentYear,
-            });
-            Alert.alert('Success', 'Budget set successfully!');
+            if (editingBudget) {
+                await callEdgeFunction('manage-budgets', 'PUT', {
+                    id: editingBudget.id,
+                    amount: parsedAmount,
+                });
+                Alert.alert('Success', 'Budget updated successfully!');
+            } else {
+                await callEdgeFunction('manage-budgets', 'POST', {
+                    category_id: selectedCategory,
+                    amount: parsedAmount,
+                    month: currentMonth,
+                    year: currentYear,
+                });
+                Alert.alert('Success', 'Budget set successfully!');
+            }
             setIsCreateModalVisible(false);
             setBudgetAmount('');
             setSelectedCategory('');
+            setEditingBudget(null);
             loadData();
         } catch (error: any) {
-            console.error('Error creating budget:', error);
-            Alert.alert('Error', error.message || 'Failed to create budget.');
+            console.error('Error saving budget:', error);
+            Alert.alert('Error', error.message || 'Failed to save budget.');
         } finally {
             setIsSaving(false);
         }
@@ -187,59 +248,61 @@ export const BudgetsScreen = () => {
         }
 
         return (
-            <AppCard variant="elevated" accentBorder={badgeVariant} style={styles.card}>
-                <View style={styles.cardHeader}>
-                    <View style={styles.titleWithIcon}>
-                        <AppText variant="cardTitle" weight="bold">
-                            {item.categories?.name || 'Category'}
-                        </AppText>
+            <TouchableOpacity onPress={() => handleOpenEditModal(item)} activeOpacity={0.85}>
+                <AppCard variant="elevated" accentBorder={badgeVariant} style={styles.card}>
+                    <View style={styles.cardHeader}>
+                        <View style={styles.titleWithIcon}>
+                            <AppText variant="cardTitle" weight="bold">
+                                {item.categories?.name || 'Category'}
+                            </AppText>
+                        </View>
+                        <View style={styles.badgeContainer}>
+                            {statusIcon}
+                            <AppText variant="caption" weight="semibold" color={badgeVariant} style={{ marginLeft: 4 }}>
+                                {statusLabel}
+                            </AppText>
+                        </View>
                     </View>
-                    <View style={styles.badgeContainer}>
-                        {statusIcon}
-                        <AppText variant="caption" weight="semibold" color={badgeVariant} style={{ marginLeft: 4 }}>
-                            {statusLabel}
-                        </AppText>
-                    </View>
-                </View>
 
-                <View style={styles.pricingRow}>
-                    <View>
+                    <View style={styles.pricingRow}>
+                        <View>
+                            <AppText variant="caption" color="textSecondary">
+                                Spent / Limit
+                            </AppText>
+                            <View style={styles.amounts}>
+                                <AmountText value={spent} showSign={false} weight="bold" />
+                                <AppText variant="body" color="textSecondary">
+                                    {' '}of{' '}
+                                </AppText>
+                                <AmountText value={item.amount} showSign={false} style={{ color: colors.textSecondary }} weight="medium" />
+                            </View>
+                        </View>
+
+                        <View style={styles.remainingAmount}>
+                            <AppText variant="caption" color="textSecondary" align="right">
+                                Remaining
+                            </AppText>
+                            <AmountText value={remaining} showSign={remaining < 0} type={remaining >= 0 ? 'positive' : 'negative'} weight="bold" />
+                        </View>
+                    </View>
+
+                    <AppProgressBar progress={progress} autoColor style={styles.progress} />
+
+                    <View style={styles.footerRow}>
                         <AppText variant="caption" color="textSecondary">
-                            Spent / Limit
+                            {categoryTransactions.length} transaction{categoryTransactions.length === 1 ? '' : 's'}
                         </AppText>
-                        <View style={styles.amounts}>
-                            <AmountText value={spent} showSign={false} weight="bold" />
-                            <AppText variant="body" color="textSecondary">
-                                {' '}of{' '}
-                            </AppText>
-                            <AmountText value={item.amount} showSign={false} style={{ color: colors.textSecondary }} weight="medium" />
-                        </View>
+                        {remaining > 0 && (
+                            <View style={styles.allowanceContainer}>
+                                <Sparkles size={12} color={colors.accent} />
+                                <AppText variant="caption" weight="medium" color="accent" style={{ marginLeft: 4 }}>
+                                    ${dailyLeft.toFixed(2)}/day left
+                                </AppText>
+                            </View>
+                        )}
                     </View>
-
-                    <View style={styles.remainingAmount}>
-                        <AppText variant="caption" color="textSecondary" align="right">
-                            Remaining
-                        </AppText>
-                        <AmountText value={remaining} showSign={remaining < 0} type={remaining >= 0 ? 'positive' : 'negative'} weight="bold" />
-                    </View>
-                </View>
-
-                <AppProgressBar progress={progress} autoColor style={styles.progress} />
-
-                <View style={styles.footerRow}>
-                    <AppText variant="caption" color="textSecondary">
-                        {categoryTransactions.length} transaction{categoryTransactions.length === 1 ? '' : 's'}
-                    </AppText>
-                    {remaining > 0 && (
-                        <View style={styles.allowanceContainer}>
-                            <Sparkles size={12} color={colors.accent} />
-                            <AppText variant="caption" weight="medium" color="accent" style={{ marginLeft: 4 }}>
-                                ${dailyLeft.toFixed(2)}/day left
-                            </AppText>
-                        </View>
-                    )}
-                </View>
-            </AppCard>
+                </AppCard>
+            </TouchableOpacity>
         );
     };
 
@@ -267,12 +330,18 @@ export const BudgetsScreen = () => {
                         showsVerticalScrollIndicator={false}
                         ListHeaderComponent={
                             <View style={styles.header}>
-                                <AppText variant="screenTitle" weight="bold">
-                                    Budgets
-                                </AppText>
-                                <AppText variant="caption" color="textSecondary" style={{ marginTop: spacing.xs }}>
-                                    Control your expenditures category by category.
-                                </AppText>
+                                <View style={styles.headerRow}>
+                                    <View style={{ flex: 1 }}>
+                                        <AppText variant="screenTitle" weight="bold">
+                                            Budgets
+                                        </AppText>
+                                        <AppText variant="caption" color="textSecondary" style={{ marginTop: spacing.xs, marginBottom: spacing.sm }}>
+                                            Control your expenditures category by category.
+                                        </AppText>
+                                    </View>
+                                    <AiHeaderButton />
+                                </View>
+                                <PageAiInsight type="budgets" />
                             </View>
                         }
                         ListFooterComponent={
@@ -291,6 +360,8 @@ export const BudgetsScreen = () => {
                                                 style={[styles.unbudgetedChip, { borderColor: colors.border }]}
                                                 onPress={() => {
                                                     setSelectedCategory(cat.id);
+                                                    setEditingBudget(null);
+                                                    setBudgetAmount('');
                                                     setIsCreateModalVisible(true);
                                                 }}
                                             >
@@ -307,91 +378,127 @@ export const BudgetsScreen = () => {
                     />
                     <TouchableOpacity
                         style={[styles.fab, { backgroundColor: colors.primary }]}
-                        onPress={() => setIsCreateModalVisible(true)}
+                        onPress={handleOpenCreateModal}
                     >
                         <Plus color="#FFFFFF" size={24} />
                     </TouchableOpacity>
                 </View>
             ) : (
-                <EmptyState
-                    title="No active budgets set"
-                    description="Reduces financial anxiety and lets you save more. Create your first category limit today."
-                    icon={<TrendingUp size={48} color={colors.primary} />}
-                    buttonTitle="Set Monthly Budget"
-                    onButtonPress={() => setIsCreateModalVisible(true)}
-                />
+                <View style={{ flex: 1, padding: spacing.md }}>
+                    <View style={styles.headerRow}>
+                        <View style={{ flex: 1 }}>
+                            <AppText variant="screenTitle" weight="bold">
+                                Budgets
+                            </AppText>
+                            <AppText variant="caption" color="textSecondary" style={{ marginTop: spacing.xs, marginBottom: spacing.sm }}>
+                                Control your expenditures category by category.
+                            </AppText>
+                        </View>
+                        <AiHeaderButton />
+                    </View>
+                    <PageAiInsight type="budgets" />
+                    <EmptyState
+                        title="No active budgets set"
+                        description="Reduces financial anxiety and lets you save more. Create your first category limit today."
+                        icon={<TrendingUp size={48} color={colors.primary} />}
+                        buttonTitle="Set Monthly Budget"
+                        onButtonPress={handleOpenCreateModal}
+                    />
+                </View>
             )}
 
             {/* Budget Creator Modal */}
             <Modal visible={isCreateModalVisible} animationType="slide" transparent={true}>
                 <View style={styles.modalOverlay}>
                     <View style={[styles.modalContent, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                        <AppText variant="sectionTitle" weight="bold" style={{ marginBottom: spacing.xs }}>
-                            Set Category Budget
-                        </AppText>
+                        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.xs }}>
+                            <AppText variant="sectionTitle" weight="bold">
+                                {editingBudget ? 'Edit Category Budget' : 'Set Category Budget'}
+                            </AppText>
+                            {editingBudget && (
+                                <TouchableOpacity onPress={handleDeleteBudget} style={{ padding: 4 }}>
+                                    <Trash2 color={colors.danger} size={20} />
+                                </TouchableOpacity>
+                            )}
+                        </View>
                         <AppText variant="caption" color="textSecondary" style={{ marginBottom: spacing.md }}>
                             Set your limit cap for {currentDate.toLocaleString(undefined, { month: 'long' })} {currentYear}.
                         </AppText>
 
-                        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.xs }}>
-                            <AppText variant="caption" weight="bold" color="textSecondary">
-                                Category
-                            </AppText>
-                            <TouchableOpacity onPress={() => setIsAddingCategory(!isAddingCategory)}>
-                                <AppText variant="caption" weight="bold" color="primary">
-                                    {isAddingCategory ? 'Select Existing' : '+ Add New Category'}
-                                </AppText>
-                            </TouchableOpacity>
-                        </View>
-
-                        {isAddingCategory ? (
+                        {editingBudget ? (
                             <View style={{ marginBottom: spacing.md }}>
-                                <Input
-                                    placeholder="e.g. Dining Out"
-                                    value={newCategoryName}
-                                    onChangeText={setNewCategoryName}
-                                />
-                                <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs }}>
-                                    <AppButton
-                                        title="Cancel"
-                                        variant="outline"
-                                        onPress={() => {
-                                            setIsAddingCategory(false);
-                                            setNewCategoryName('');
-                                        }}
-                                        style={{ flex: 1 }}
-                                    />
-                                    <AppButton
-                                        title="Save"
-                                        onPress={handleCreateCategory}
-                                        isLoading={isCreatingCategory}
-                                        style={{ flex: 1 }}
-                                    />
+                                <AppText variant="caption" weight="bold" color="textSecondary" style={{ marginBottom: spacing.xs }}>
+                                    Category
+                                </AppText>
+                                <View style={[styles.catOption, { borderColor: colors.border, backgroundColor: colors.surfaceMuted, alignSelf: 'flex-start' }]}>
+                                    <AppText variant="caption" weight="bold" color="primary">
+                                        {editingBudget.categories?.name}
+                                    </AppText>
                                 </View>
                             </View>
                         ) : (
-                            <View style={styles.categorySelectRow}>
-                                {categories.map((cat) => {
-                                    const isSelected = selectedCategory === cat.id;
-                                    return (
-                                        <TouchableOpacity
-                                            key={cat.id}
-                                            style={[
-                                                styles.catOption,
-                                                {
-                                                    borderColor: isSelected ? colors.primary : colors.border,
-                                                    backgroundColor: isSelected ? colors.surfaceMuted : colors.surface,
-                                                },
-                                            ]}
-                                            onPress={() => setSelectedCategory(cat.id)}
-                                        >
-                                            <AppText variant="caption" weight={isSelected ? 'bold' : 'regular'} color={isSelected ? 'primary' : 'textPrimary'}>
-                                                {cat.name}
-                                            </AppText>
-                                        </TouchableOpacity>
-                                    );
-                                })}
-                            </View>
+                            <>
+                                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.xs }}>
+                                    <AppText variant="caption" weight="bold" color="textSecondary">
+                                        Category
+                                    </AppText>
+                                    <TouchableOpacity onPress={() => setIsAddingCategory(!isAddingCategory)}>
+                                        <AppText variant="caption" weight="bold" color="primary">
+                                            {isAddingCategory ? 'Select Existing' : '+ Add New Category'}
+                                        </AppText>
+                                    </TouchableOpacity>
+                                </View>
+
+                                {isAddingCategory ? (
+                                    <View style={{ marginBottom: spacing.md }}>
+                                        <Input
+                                            placeholder="e.g. Dining Out"
+                                            value={newCategoryName}
+                                            onChangeText={setNewCategoryName}
+                                        />
+                                        <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs }}>
+                                            <AppButton
+                                                title="Cancel"
+                                                variant="outline"
+                                                onPress={() => {
+                                                    setIsAddingCategory(false);
+                                                    setNewCategoryName('');
+                                                }}
+                                                style={{ flex: 1 }}
+                                            />
+                                            <AppButton
+                                                title="Save"
+                                                onPress={handleCreateCategory}
+                                                isLoading={isCreatingCategory}
+                                                style={{ flex: 1 }}
+                                            />
+                                        </View>
+                                    </View>
+                                ) : (
+                                    <View style={styles.categorySelectRow}>
+                                        {categories.map((cat) => {
+                                            const isSelected = selectedCategory === cat.id;
+                                            return (
+                                                <TouchableOpacity
+                                                    key={cat.id}
+                                                    style={[
+                                                        styles.catOption,
+                                                        {
+                                                            borderColor: isSelected ? colors.primary : colors.border,
+                                                            backgroundColor: isSelected ? colors.surfaceMuted : colors.surface,
+                                                        },
+                                                    ]}
+                                                    onPress={() => setSelectedCategory(cat.id)}
+                                                >
+                                                    <AppText variant="caption" weight={isSelected ? 'bold' : 'regular'} color={isSelected ? 'primary' : 'textPrimary'}>
+                                                        {cat.name}
+                                                    </AppText>
+                                                </TouchableOpacity>
+                                            );
+                                        })}
+                                    </View>
+                                )}
+                            </>
                         )}
 
                         <Input
@@ -412,12 +519,13 @@ export const BudgetsScreen = () => {
                                     setSelectedCategory('');
                                     setIsAddingCategory(false);
                                     setNewCategoryName('');
+                                    setEditingBudget(null);
                                 }}
                                 style={{ flex: 1, marginRight: spacing.sm }}
                             />
                             <AppButton
-                                title="Set Budget"
-                                onPress={handleCreateBudget}
+                                title={editingBudget ? 'Update Budget' : 'Set Budget'}
+                                onPress={handleSaveBudget}
                                 isLoading={isSaving}
                                 style={{ flex: 1 }}
                             />
@@ -441,6 +549,12 @@ const styles = StyleSheet.create({
     },
     list: {
         paddingBottom: 100,
+    },
+    headerRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        width: '100%',
     },
     header: {
         marginBottom: 20,
