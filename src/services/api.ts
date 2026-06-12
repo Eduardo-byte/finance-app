@@ -11,9 +11,23 @@ export const callEdgeFunction = async (functionName: string, method: string = 'P
         queryString = `?id=${body.id}`;
     }
 
-    const url = `${process.env.EXPO_PUBLIC_SUPABASE_URL}/functions/v1/${functionName}${queryString}`;
+    // Map legacy Supabase functionName to clean NestJS REST endpoints
+    let apiPath = functionName;
+    if (process.env.EXPO_PUBLIC_BACKEND_URL) {
+        if (functionName === 'manage-accounts') apiPath = 'accounts';
+        else if (functionName === 'manage-transactions') apiPath = 'transactions';
+        else if (functionName === 'manage-categories') apiPath = 'categories';
+        else if (functionName === 'manage-budgets') apiPath = 'budgets';
+        else if (functionName === 'get-analytics') apiPath = 'analytics';
+        else if (functionName === 'dashboard-stats') apiPath = 'dashboard/stats';
+        else if (functionName === 'ai-chat') apiPath = 'ai/chat';
+        else if (functionName === 'db-query') apiPath = 'db/query';
+    }
 
-    AppLogger.network(`Calling Edge Function: ${functionName}`, { method, url, body, queryParams });
+    const baseUrl = process.env.EXPO_PUBLIC_BACKEND_URL || `${process.env.EXPO_PUBLIC_SUPABASE_URL}/functions/v1`;
+    const url = `${baseUrl}/${apiPath}${queryString}`;
+
+    AppLogger.network(`Calling Backend API: ${apiPath}`, { method, url, body, queryParams });
 
     try {
         const response = await fetch(url, {

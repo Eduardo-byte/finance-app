@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, KeyboardAvoidingView, Platform, Alert, TouchableOpacity, ScrollView } from 'react-native';
-import { supabase } from '../services/supabase';
+import { View, StyleSheet, Alert } from 'react-native';
+import { useAuthStore } from '../store/useAuthStore';
 import { Input } from '../components/ui/Input';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AuthStackParamList } from '../types/navigation';
@@ -23,6 +23,7 @@ export const LoginScreen = ({ navigation }: Props) => {
 
     const { colors, spacing, isDarkMode } = useAppTheme();
     const { toggleTheme: globalToggleTheme } = require('../store/useThemeStore').useThemeStore();
+    const setSession = useAuthStore((state) => state.setSession);
 
     const handleLogin = async () => {
         if (!email || !password) {
@@ -32,18 +33,31 @@ export const LoginScreen = ({ navigation }: Props) => {
 
         setIsLoading(true);
         AppLogger.auth(`Attempting login for: ${email}`);
-        const { error } = await supabase.auth.signInWithPassword({
-            email,
-            password,
-        });
 
-        if (error) {
+        try {
+            const response = await fetch(`${process.env.EXPO_PUBLIC_BACKEND_URL}/auth/login`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ email, password }),
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.message || 'Login failed');
+            }
+
+            AppLogger.auth('Login successful');
+            // Save the session data in our secure Zustand store
+            await setSession(result.session);
+        } catch (error: any) {
             AppLogger.error(`Login failed: ${error.message}`);
             Alert.alert('Error', error.message);
-        } else {
-            AppLogger.auth('Login successful');
+        } finally {
+            setIsLoading(false);
         }
-        setIsLoading(false);
     };
 
     return (
@@ -107,12 +121,12 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
     },
     inner: {
-        flex: 1,
-        justifyContent: 'center',
+        width: '100%',
+        maxWidth: 400,
+        alignSelf: 'center',
     },
     headerRow: {
         flexDirection: 'row',
-        justifyContent: 'space-between',
         alignItems: 'center',
     },
 });

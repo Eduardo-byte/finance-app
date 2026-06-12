@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, StyleSheet, Alert } from 'react-native';
-import { supabase } from '../services/supabase';
+import { useAuthStore } from '../store/useAuthStore';
 import { Input } from '../components/ui/Input';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AuthStackParamList } from '../types/navigation';
@@ -23,6 +23,7 @@ export const SignupScreen = ({ navigation }: Props) => {
 
     const { colors, spacing, isDarkMode } = useAppTheme();
     const { toggleTheme: globalToggleTheme } = require('../store/useThemeStore').useThemeStore();
+    const setSession = useAuthStore((state) => state.setSession);
 
     const handleSignup = async () => {
         if (!email || !password) {
@@ -32,19 +33,38 @@ export const SignupScreen = ({ navigation }: Props) => {
 
         setIsLoading(true);
         AppLogger.auth(`Attempting signup for: ${email}`);
-        const { error } = await supabase.auth.signUp({
-            email,
-            password,
-        });
 
-        if (error) {
+        try {
+            const response = await fetch(`${process.env.EXPO_PUBLIC_BACKEND_URL}/auth/signup`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ email, password }),
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.message || 'Signup failed');
+            }
+
+            AppLogger.auth('Signup success (session auto-assigned)');
+
+            // If email confirmation is disabled (standard locally), we get a session back immediately!
+            if (result.session) {
+                await setSession(result.session);
+                Alert.alert('Success', 'Account created successfully!');
+            } else {
+                Alert.alert('Success', 'Account created successfully! Check your email to confirm.');
+                navigation.navigate('Login');
+            }
+        } catch (error: any) {
             AppLogger.error(`Signup failed: ${error.message}`);
             Alert.alert('Error', error.message);
-        } else {
-            AppLogger.auth('Signup initiated successfully');
-            Alert.alert('Success', 'Check your email for confirmation');
+        } finally {
+            setIsLoading(false);
         }
-        setIsLoading(false);
     };
 
     return (
@@ -108,12 +128,12 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
     },
     inner: {
-        flex: 1,
-        justifyContent: 'center',
+        width: '100%',
+        maxWidth: 400,
+        alignSelf: 'center',
     },
     headerRow: {
         flexDirection: 'row',
-        justifyContent: 'space-between',
         alignItems: 'center',
     },
 });
