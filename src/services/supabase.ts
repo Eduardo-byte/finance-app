@@ -57,6 +57,16 @@ class SupabaseQueryBuilder {
     return this;
   }
 
+  or(filtersStr: string) {
+    this.filters['_or'] = filtersStr;
+    return this;
+  }
+
+  in(column: string, values: any[]) {
+    this.filters[column + '_in'] = values;
+    return this;
+  }
+
   order(column: string, { ascending = true } = {}) {
     this.orderField = column;
     this.orderAsc = ascending;

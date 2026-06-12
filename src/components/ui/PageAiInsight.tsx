@@ -6,6 +6,7 @@ import { AppText } from './AppText';
 import { AppCard } from './AppCard';
 import { callEdgeFunction } from '../../services/api';
 import { AppAiChatModal } from './AppAiChatModal';
+import { useSettingsStore } from '../../store/useSettingsStore';
 
 interface PageAiInsightProps {
     type: 'accounts' | 'budgets' | 'transactions' | 'analytics';
@@ -19,11 +20,22 @@ const CACHE_TTL = 3 * 60 * 1000; // 3 minutes
 
 export const PageAiInsight = ({ type }: PageAiInsightProps) => {
     const { colors, spacing, radius } = useAppTheme();
+    const showAiInsights = useSettingsStore((state) => state.showAiInsights);
     const [insight, setInsight] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(false);
     const [isChatVisible, setIsChatVisible] = useState(false);
 
     useEffect(() => {
+        if (!showAiInsights) {
+            const fallbacks: Record<string, string> = {
+                accounts: "🏦 Maintain custom savings pots and link accounts securely to track net worth.",
+                budgets: "📊 Set targeted category caps to avoid overspending and enforce monthly savings.",
+                transactions: "🔍 Monitor recent logs and transaction notes to track splitted balances.",
+                analytics: "📈 Double-chart spending splits Category and Nature values dynamically."
+            };
+            setInsight(fallbacks[type]);
+            return;
+        }
         let isMounted = true;
 
         const loadInsight = async () => {
@@ -78,7 +90,7 @@ export const PageAiInsight = ({ type }: PageAiInsightProps) => {
         return () => {
             isMounted = false;
         };
-    }, [type]);
+    }, [type, showAiInsights]);
 
     if (isLoading) {
         return (

@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, Alert, ScrollView } from 'react-native';
+import { View, StyleSheet, Alert, ScrollView, Switch } from 'react-native';
 import { supabase } from '../services/supabase';
 import { useAuthStore } from '../store/useAuthStore';
 import { useAppTheme } from '../theme';
 import AppLogger from '../utils/logger';
+import { useSettingsStore } from '../store/useSettingsStore';
 
 // UI Components
 import { AppScreen } from '../components/ui/AppScreen';
@@ -16,6 +17,7 @@ import { Input } from '../components/ui/Input';
 export const SettingsScreen = () => {
     const { user, signOut } = useAuthStore();
     const { colors, spacing, radius, isDarkMode } = useAppTheme();
+    const { showAiInsights, setAiInsights } = useSettingsStore();
 
     const [newPassword, setNewPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
@@ -268,6 +270,26 @@ export const SettingsScreen = () => {
                     </AppText>
                 </AppCard>
 
+                {/* AI Preferences */}
+                <AppCard variant="default" style={styles.card}>
+                    <View style={styles.settingRow}>
+                        <View style={{ flex: 1, paddingRight: spacing.md }}>
+                            <AppText variant="cardTitle" weight="bold">
+                                Smart AI Insights ✨
+                            </AppText>
+                            <AppText variant="caption" color="textSecondary" style={{ marginTop: 4, lineHeight: 16 }}>
+                                Show analytical wealth-coaching insights and limit caps on each cockpit screen.
+                            </AppText>
+                        </View>
+                        <Switch
+                            value={showAiInsights}
+                            onValueChange={setAiInsights}
+                            trackColor={{ false: colors.border, true: colors.primary }}
+                            thumbColor="#ffffff"
+                        />
+                    </View>
+                </AppCard>
+
                 {/* Partner Workspace Share */}
                 <AppCard variant="elevated" style={styles.card}>
                     <AppText variant="cardTitle" weight="bold" style={{ marginBottom: spacing.sm }}>
@@ -407,6 +429,11 @@ export const SettingsScreen = () => {
 const styles = StyleSheet.create({
     card: {
         marginBottom: 16,
+    },
+    settingRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
     },
     partnerContainer: {
         padding: 16,

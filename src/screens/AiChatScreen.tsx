@@ -9,9 +9,21 @@ import {
     TouchableOpacity,
     ActivityIndicator,
     Alert,
-    SafeAreaView
+    SafeAreaView,
+    ScrollView
 } from 'react-native';
 import { Send, Trash2, Sparkles, Bot, User, ArrowLeftRight, FolderPlus } from 'lucide-react-native';
+
+const MODELS = [
+    { id: 'default', name: 'Auto-Fallback', icon: '✨', provider: 'local', model: 'default' },
+    { id: 'ollama', name: 'Local Ollama', icon: '🦙', provider: 'ollama', model: 'gemma3:1b' },
+    { id: 'gemini-flash', name: 'Gemini Flash', icon: '♊', provider: 'gemini', model: 'gemini-flash-latest' },
+    { id: 'gemini-1.5', name: 'Gemini 1.5', icon: '♊', provider: 'gemini', model: 'gemini-1.5-flash' },
+    { id: 'gemini-2.5', name: 'Gemini 2.5', icon: '♊', provider: 'gemini', model: 'gemini-2.5-flash' },
+    { id: 'gpt-4o-mini', name: 'GPT-4o Mini', icon: '💬', provider: 'openai', model: 'gpt-4o-mini' },
+    { id: 'gpt-4o', name: 'GPT-4o', icon: '💬', provider: 'openai', model: 'gpt-4o' },
+    { id: 'o1-mini', name: 'o1-Mini', icon: '💬', provider: 'openai', model: 'o1-mini' },
+];
 import { useAppTheme } from '../theme';
 import { callEdgeFunction } from '../services/api';
 
@@ -31,6 +43,7 @@ interface Message {
 
 export const AiChatScreen = () => {
     const { colors, spacing, radius } = useAppTheme();
+    const [selectedModel, setSelectedModel] = useState(MODELS[0]);
     const [messages, setMessages] = useState<Message[]>([
         {
             id: 'welcome',
@@ -78,7 +91,9 @@ export const AiChatScreen = () => {
 
             const result = await callEdgeFunction('ai-chat', 'POST', {
                 message: text,
-                history
+                history,
+                provider: selectedModel.provider,
+                model: selectedModel.model
             });
 
             const assistantMsg: Message = {
@@ -257,13 +272,49 @@ export const AiChatScreen = () => {
                             AI Copilot Cockpit
                         </AppText>
                         <AppText variant="caption" color="textSecondary">
-                            Powered by local Gemma 3
+                            Active Model: {selectedModel.name}
                         </AppText>
                     </View>
                 </View>
                 <TouchableOpacity onPress={handleClearChat} style={styles.clearBtn}>
                     <Trash2 size={18} color={colors.danger} />
                 </TouchableOpacity>
+            </View>
+
+            {/* Model Selector Bar */}
+            <View style={[styles.modelSelectorContainer, { borderBottomColor: colors.border, backgroundColor: colors.surface }]}>
+                <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={styles.modelSelectorScroll}
+                >
+                    {MODELS.map((item) => {
+                        const isSelected = selectedModel.id === item.id;
+                        return (
+                            <TouchableOpacity
+                                key={item.id}
+                                style={[
+                                    styles.modelChip,
+                                    {
+                                        backgroundColor: isSelected ? colors.primary : colors.surfaceMuted,
+                                        borderColor: isSelected ? colors.primary : colors.border,
+                                    }
+                                ]}
+                                onPress={() => setSelectedModel(item)}
+                                activeOpacity={0.8}
+                            >
+                                <AppText style={{ marginRight: 4 }}>{item.icon}</AppText>
+                                <AppText
+                                    variant="caption"
+                                    weight={isSelected ? 'bold' : 'medium'}
+                                    style={{ color: isSelected ? '#ffffff' : colors.textSecondary }}
+                                >
+                                    {item.name}
+                                </AppText>
+                            </TouchableOpacity>
+                        );
+                    })}
+                </ScrollView>
             </View>
 
             <KeyboardAvoidingView
@@ -285,7 +336,7 @@ export const AiChatScreen = () => {
                             <View style={styles.loadingContainer}>
                                 <ActivityIndicator size="small" color={colors.primary} />
                                 <AppText variant="caption" color="textSecondary" style={{ marginLeft: spacing.xs }}>
-                                    Gemma is analyzing and executing...
+                                    {selectedModel.name} is analyzing and executing...
                                 </AppText>
                             </View>
                         ) : null
@@ -421,6 +472,24 @@ const styles = StyleSheet.create({
         marginLeft: 10,
         alignItems: 'center',
         justifyContent: 'center',
+    },
+    modelSelectorContainer: {
+        borderBottomWidth: 1,
+        paddingVertical: 8,
+    },
+    modelSelectorScroll: {
+        paddingHorizontal: 12,
+        alignItems: 'center',
+        flexDirection: 'row',
+    },
+    modelChip: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingHorizontal: 12,
+        paddingVertical: 6,
+        borderRadius: 16,
+        borderWidth: 1,
+        marginRight: 8,
     },
     receiptCard: {
         borderLeftWidth: 4,
