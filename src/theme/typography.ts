@@ -1,5 +1,3 @@
-import { TextStyle } from 'react-native';
-
 export const typography = {
     sizes: {
         display: 36,

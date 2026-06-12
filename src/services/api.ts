@@ -50,7 +50,7 @@ export const callEdgeFunction = async (
         let result;
         try {
             result = JSON.parse(text);
-        } catch (e) {
+        } catch {
             AppLogger.error(`Failed to parse JSON response from ${functionName}`, { text });
             throw new Error(`Invalid JSON response: ${text.substring(0, 100)}`);
         }

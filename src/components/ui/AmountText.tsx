@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, StyleSheet, TextStyle } from 'react-native';
+import { TextStyle } from 'react-native';
 import { AppText } from './AppText';
 
 interface AmountTextProps {

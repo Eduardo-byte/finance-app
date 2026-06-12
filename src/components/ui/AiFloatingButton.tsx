@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import { StyleSheet, TouchableOpacity, View, Platform } from 'react-native';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Sparkles } from 'lucide-react-native';
 import { useAppTheme } from '../../theme';
 import { AppAiChatModal } from './AppAiChatModal';
 
 export const AiFloatingButton = () => {
-    const { colors, spacing, radius, shadows } = useAppTheme();
+    const { colors, radius, shadows } = useAppTheme();
     const [isChatVisible, setIsChatVisible] = useState(false);
 
     return (

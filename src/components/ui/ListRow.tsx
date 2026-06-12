@@ -20,7 +20,7 @@ export const ListRow = ({
     onPress,
     style,
 }: ListRowProps) => {
-    const { colors, spacing, radius } = useAppTheme();
+    const { colors, spacing } = useAppTheme();
 
     const Content = () => (
         <View style={styles.row}>

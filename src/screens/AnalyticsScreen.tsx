@@ -1,8 +1,8 @@
 import React, { useState, useCallback } from 'react';
-import { View, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { PieChart } from 'react-native-gifted-charts';
-import { ChevronLeft, ChevronRight, PieChart as PieIcon, BarChart3, TrendingUp, Sparkles, FolderOpen, Heart } from 'lucide-react-native';
+import { ChevronLeft, ChevronRight, PieChart as PieIcon, TrendingUp, FolderOpen } from 'lucide-react-native';
 import { callEdgeFunction } from '../services/api';
 import { useAppTheme } from '../theme';
 
@@ -10,9 +10,6 @@ import { useAppTheme } from '../theme';
 import { AppScreen } from '../components/ui/AppScreen';
 import { AppCard } from '../components/ui/AppCard';
 import { AppText } from '../components/ui/AppText';
-import { AppButton } from '../components/ui/AppButton';
-import { AppSectionHeader } from '../components/ui/AppSectionHeader';
-import { AppProgressBar } from '../components/ui/AppProgressBar';
 import { AmountText } from '../components/ui/AmountText';
 import { StatCard } from '../components/ui/StatCard';
 import { EmptyState } from '../components/ui/EmptyState';
@@ -28,7 +25,7 @@ export const AnalyticsScreen = () => {
     // Segment State
     const [activeTab, setActiveTab] = useState<'category' | 'nature'>('category');
 
-    const fetchAnalytics = async () => {
+    const fetchAnalytics = useCallback(async () => {
         setIsLoading(true);
         try {
             const month = (currentDate.getMonth() + 1).toString();
@@ -40,12 +37,12 @@ export const AnalyticsScreen = () => {
         } finally {
             setIsLoading(false);
         }
-    };
+    }, [currentDate]);
 
     useFocusEffect(
         useCallback(() => {
             fetchAnalytics();
-        }, [currentDate])
+        }, [fetchAnalytics])
     );
 
     const changeMonth = (offset: number) => {

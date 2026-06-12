@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, Alert, ScrollView, Switch } from 'react-native';
+import { View, StyleSheet, Alert, Switch } from 'react-native';
 import { supabase } from '../services/supabase';
 import { useAuthStore } from '../store/useAuthStore';
 import { useAppTheme } from '../theme';
@@ -11,12 +11,11 @@ import { AppScreen } from '../components/ui/AppScreen';
 import { AppCard } from '../components/ui/AppCard';
 import { AppText } from '../components/ui/AppText';
 import { AppButton } from '../components/ui/AppButton';
-import { AppBadge } from '../components/ui/AppBadge';
 import { Input } from '../components/ui/Input';
 
 export const SettingsScreen = () => {
     const { user, signOut } = useAuthStore();
-    const { colors, spacing, radius, isDarkMode } = useAppTheme();
+    const { colors, spacing, isDarkMode } = useAppTheme();
     const { showAiInsights, setAiInsights } = useSettingsStore();
 
     const [newPassword, setNewPassword] = useState('');
@@ -318,7 +317,7 @@ export const SettingsScreen = () => {
                     ) : (
                         <View>
                             <AppText variant="caption" color="textSecondary" style={{ lineHeight: 18, marginBottom: spacing.md }}>
-                                Link your entire app workspace (accounts, transactions, categories, expense natures, and analytics) with your partner's email address.
+                                Link your entire app workspace (accounts, transactions, categories, expense natures, and analytics) with your {"partner's"} email address.
                             </AppText>
                             <Input
                                 placeholder="partner@example.com"

@@ -1,5 +1,5 @@
 import React from 'react';
-import { TouchableOpacity, ActivityIndicator, StyleSheet, ViewStyle, TextStyle } from 'react-native';
+import { TouchableOpacity, ActivityIndicator, ViewStyle } from 'react-native';
 import { useAppTheme } from '../../theme';
 import { AppText } from './AppText';
 
