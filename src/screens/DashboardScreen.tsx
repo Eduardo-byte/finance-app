@@ -5,6 +5,7 @@ import { Sun, Moon, LogOut, ArrowRight, Shield, Award, Calendar, ChevronRight, T
 import { useAuthStore } from '../store/useAuthStore';
 import { useAppTheme } from '../theme';
 import { callEdgeFunction } from '../services/api';
+import { useSettingsStore } from '../store/useSettingsStore';
 
 // UI Components
 import { AppScreen } from '../components/ui/AppScreen';
@@ -45,7 +46,10 @@ export const DashboardScreen = ({ navigation }: { navigation: any }) => {
 
     const fetchDashboardData = useCallback(async () => {
         try {
-            const result = await callEdgeFunction('dashboard-stats', 'GET');
+            const showAiInsights = useSettingsStore.getState().showAiInsights;
+            const result = await callEdgeFunction('dashboard-stats', 'GET', undefined, {
+                showAiInsights: showAiInsights ? 'true' : 'false'
+            });
             setData(result);
         } catch (error) {
             console.error('Error fetching dashboard data:', error);
