@@ -10,8 +10,6 @@ import { useAppTheme } from '../theme';
 import { AppScreen } from '../components/ui/AppScreen';
 import { AppCard } from '../components/ui/AppCard';
 import { AppText } from '../components/ui/AppText';
-import { AppButton } from '../components/ui/AppButton';
-import { AppBadge } from '../components/ui/AppBadge';
 import { AmountText } from '../components/ui/AmountText';
 import { ListRow } from '../components/ui/ListRow';
 import { EmptyState } from '../components/ui/EmptyState';

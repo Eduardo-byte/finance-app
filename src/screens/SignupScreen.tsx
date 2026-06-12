@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, StyleSheet, Alert } from 'react-native';
 import { useAuthStore } from '../store/useAuthStore';
+import { useThemeStore } from '../store/useThemeStore';
 import { Input } from '../components/ui/Input';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AuthStackParamList } from '../types/navigation';
@@ -22,7 +23,7 @@ export const SignupScreen = ({ navigation }: Props) => {
     const [isLoading, setIsLoading] = useState(false);
 
     const { colors, spacing, isDarkMode } = useAppTheme();
-    const { toggleTheme: globalToggleTheme } = require('../store/useThemeStore').useThemeStore();
+    const { toggleTheme: globalToggleTheme } = useThemeStore();
     const setSession = useAuthStore((state) => state.setSession);
 
     const handleSignup = async () => {

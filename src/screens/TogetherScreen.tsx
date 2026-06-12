@@ -1,8 +1,8 @@
 import React, { useState, useCallback } from 'react';
-import { View, StyleSheet, ScrollView, RefreshControl, TouchableOpacity, Alert, Modal } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Alert, Modal } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { supabase } from '../services/supabase';
-import { Heart, Wallet, ShieldCheck, Award, Plus, Share2, Trash2, PlusCircle, Coins, Shield, Users, Edit2 } from 'lucide-react-native';
+import { Heart, Wallet, ShieldCheck, Share2, Trash2, Edit2 } from 'lucide-react-native';
 import { useAppTheme } from '../theme';
 import { callEdgeFunction } from '../services/api';
 
@@ -11,13 +11,11 @@ import { AppScreen } from '../components/ui/AppScreen';
 import { AppCard } from '../components/ui/AppCard';
 import { AppText } from '../components/ui/AppText';
 import { AppButton } from '../components/ui/AppButton';
-import { AppIconButton } from '../components/ui/AppIconButton';
 import { AppBadge } from '../components/ui/AppBadge';
 import { AppProgressBar } from '../components/ui/AppProgressBar';
 import { AppSectionHeader } from '../components/ui/AppSectionHeader';
 import { AmountText } from '../components/ui/AmountText';
 import { EmptyState } from '../components/ui/EmptyState';
-import { ListRow } from '../components/ui/ListRow';
 import { Input } from '../components/ui/Input';
 import { PageAiInsight } from '../components/ui/PageAiInsight';
 import { AiHeaderButton } from '../components/ui/AiHeaderButton';
@@ -44,7 +42,6 @@ export const TogetherScreen = () => {
 
     // Sharing (Workspace Link) State
     const [isShareModalVisible, setIsShareModalVisible] = useState(false);
-    const [selectedAccountForShare, setSelectedAccountForShare] = useState<any>(null);
     const [shareEmail, setShareEmail] = useState('');
     const [isSharing, setIsSharing] = useState(false);
 
@@ -129,7 +126,7 @@ export const TogetherScreen = () => {
                 .order('created_at', { ascending: false });
             if (accs) {
                 setAccounts(accs);
-                const sum = accs.reduce((acc, curr) => acc + (curr.balance || 0), 0);
+                const sum = accs.reduce((acc: number, curr: any) => acc + (curr.balance || 0), 0);
                 setSharedBalance(sum);
             }
 
@@ -137,19 +134,19 @@ export const TogetherScreen = () => {
             const { data: transactions } = await supabase.from('transactions').select('*');
             if (transactions) {
                 // Private/hidden count
-                const hidden = transactions.filter(t => t.user_id === user.id && t.is_hidden).length;
+                const hidden = transactions.filter((t: any) => t.user_id === user.id && t.is_hidden).length;
                 setHiddenCount(hidden);
 
                 // Filter shared transactions (visible to both and type is expense)
-                const jointExpenses = transactions.filter(t => t.type === 'expense' && !t.is_hidden);
+                const jointExpenses = transactions.filter((t: any) => t.type === 'expense' && !t.is_hidden);
 
                 const mine = jointExpenses
-                    .filter(t => t.user_id === user.id)
-                    .reduce((acc, curr) => acc + (curr.amount || 0), 0);
+                    .filter((t: any) => t.user_id === user.id)
+                    .reduce((acc: number, curr: any) => acc + (curr.amount || 0), 0);
 
                 const partners = jointExpenses
-                    .filter(t => t.user_id === activePartnerId)
-                    .reduce((acc, curr) => acc + (curr.amount || 0), 0);
+                    .filter((t: any) => t.user_id === activePartnerId)
+                    .reduce((acc: number, curr: any) => acc + (curr.amount || 0), 0);
 
                 setMyPaid(mine);
                 setPartnerPaid(partners);
@@ -248,8 +245,7 @@ export const TogetherScreen = () => {
         );
     };
 
-    const handleSharePress = (account: any) => {
-        setSelectedAccountForShare(account);
+    const handleSharePress = () => {
         setShareEmail('');
         setIsShareModalVisible(true);
     };
@@ -527,7 +523,7 @@ export const TogetherScreen = () => {
                             </AppText>
                         </View>
                         <AppText variant="caption" color="textSecondary" style={{ marginTop: spacing.xs, marginBottom: spacing.md, lineHeight: 18 }}>
-                            You've invited <AppText weight="bold">{sentPendingShare.shared_with_email}</AppText> to link workspaces. We are waiting for them to accept it under their own Settings screen!
+                            {"You've invited "}<AppText weight="bold">{sentPendingShare.shared_with_email}</AppText> to link workspaces. We are waiting for them to accept it under their own Settings screen!
                         </AppText>
                         <AppButton
                             title="Cancel Link Invitation"
@@ -577,7 +573,7 @@ export const TogetherScreen = () => {
                                     {partnerEmail && (
                                         <TouchableOpacity
                                             style={[styles.shareBtn, { backgroundColor: colors.primary }]}
-                                            onPress={() => handleSharePress(item)}
+                                            onPress={handleSharePress}
                                             activeOpacity={0.7}
                                         >
                                             <Share2 size={12} color="#FFFFFF" style={{ marginRight: 4 }} />
@@ -920,7 +916,7 @@ export const TogetherScreen = () => {
                             Contribute to Pot 💰
                         </AppText>
                         <AppText variant="caption" color="textSecondary" style={{ marginBottom: spacing.md }}>
-                            Add funds to "{selectedGoalForContribute?.name}"
+                            {"Add funds to \""}{selectedGoalForContribute?.name}{"\""}
                         </AppText>
 
                         <Input

@@ -1,17 +1,17 @@
 import React, { useState, useCallback } from 'react';
-import { View, StyleSheet, ScrollView, RefreshControl, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, ScrollView, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { Sun, Moon, LogOut, ArrowRight, Shield, Award, Calendar, ChevronRight, TrendingUp, Sparkles } from 'lucide-react-native';
+import { Sun, Moon, LogOut, Award, ChevronRight, TrendingUp, Sparkles } from 'lucide-react-native';
 import { useAuthStore } from '../store/useAuthStore';
 import { useAppTheme } from '../theme';
 import { callEdgeFunction } from '../services/api';
 import { useSettingsStore } from '../store/useSettingsStore';
+import { useThemeStore } from '../store/useThemeStore';
 
 // UI Components
 import { AppScreen } from '../components/ui/AppScreen';
 import { AppCard } from '../components/ui/AppCard';
 import { AppText } from '../components/ui/AppText';
-import { AppButton } from '../components/ui/AppButton';
 import { AppIconButton } from '../components/ui/AppIconButton';
 import { AppBadge } from '../components/ui/AppBadge';
 import { AppProgressBar } from '../components/ui/AppProgressBar';
@@ -34,7 +34,7 @@ interface DashboardData {
 }
 
 export const DashboardScreen = ({ navigation }: { navigation: any }) => {
-    const { colors, spacing, radius, isDarkMode } = useAppTheme();
+    const { colors, spacing, isDarkMode } = useAppTheme();
     const [data, setData] = useState<DashboardData | null>(null);
     const [refreshing, setRefreshing] = useState(false);
     const [selectedInsight, setSelectedInsight] = useState<string | null>(null);
@@ -42,7 +42,7 @@ export const DashboardScreen = ({ navigation }: { navigation: any }) => {
 
     const user = useAuthStore((state) => state.user);
     const signOut = useAuthStore((state) => state.signOut);
-    const { toggleTheme: globalToggleTheme } = require('../store/useThemeStore').useThemeStore();
+    const { toggleTheme: globalToggleTheme } = useThemeStore();
 
     const fetchDashboardData = useCallback(async () => {
         try {

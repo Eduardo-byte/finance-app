@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, StyleSheet, ViewStyle } from 'react-native';
+import { View, ViewStyle } from 'react-native';
 import { useAppTheme } from '../../theme';
 import { AppText } from './AppText';
 
@@ -10,7 +10,7 @@ interface AppBadgeProps {
 }
 
 export const AppBadge = ({ label, variant = 'neutral', style }: AppBadgeProps) => {
-    const { colors, spacing, radius, isDarkMode } = useAppTheme();
+    const { spacing, radius, isDarkMode } = useAppTheme();
 
     const getBadgeStyle = (): ViewStyle => {
         let baseStyle: ViewStyle = {

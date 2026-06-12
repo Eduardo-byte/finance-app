@@ -1,5 +1,5 @@
 import React from 'react';
-import { Text, TextStyle, StyleSheet } from 'react-native';
+import { Text, TextStyle } from 'react-native';
 import { useAppTheme } from '../../theme';
 
 interface AppTextProps {

@@ -1,7 +1,7 @@
 import React, { useState, useCallback } from 'react';
 import { View, StyleSheet, FlatList, TouchableOpacity, Modal, ActivityIndicator, Alert } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { Plus, Flame, CheckCircle, AlertTriangle, TrendingUp, Sparkles, PlusCircle, Trash2, Edit2 } from 'lucide-react-native';
+import { Plus, Flame, CheckCircle, AlertTriangle, TrendingUp, Sparkles, PlusCircle, Trash2 } from 'lucide-react-native';
 import { supabase } from '../services/supabase';
 import { callEdgeFunction } from '../services/api';
 import { useAppTheme } from '../theme';
@@ -10,7 +10,6 @@ import { AppCard } from '../components/ui/AppCard';
 import { AppText } from '../components/ui/AppText';
 import { AppButton } from '../components/ui/AppButton';
 import { AppProgressBar } from '../components/ui/AppProgressBar';
-import { AppBadge } from '../components/ui/AppBadge';
 import { AmountText } from '../components/ui/AmountText';
 import { EmptyState } from '../components/ui/EmptyState';
 import { Input } from '../components/ui/Input';
@@ -29,7 +28,7 @@ interface Budget {
 }
 
 export const BudgetsScreen = () => {
-    const { colors, spacing, radius } = useAppTheme();
+    const { colors, spacing } = useAppTheme();
     const [isLoading, setIsLoading] = useState(true);
     const [budgets, setBudgets] = useState<Budget[]>([]);
     const [transactions, setTransactions] = useState<any[]>([]);
@@ -230,18 +229,15 @@ export const BudgetsScreen = () => {
         const dailyLeft = remaining > 0 ? remaining / daysRemaining : 0;
 
         // Status Determination
-        let status: 'good' | 'warning' | 'danger' = 'good';
         let statusLabel = 'On Track';
         let badgeVariant: 'success' | 'warning' | 'danger' = 'success';
         let statusIcon = <CheckCircle size={16} color={colors.success} />;
 
         if (progress > 1.0) {
-            status = 'danger';
             statusLabel = 'Over Budget';
             badgeVariant = 'danger';
             statusIcon = <Flame size={16} color={colors.danger} />;
         } else if (progress > 0.8) {
-            status = 'warning';
             statusLabel = 'Near Limit';
             badgeVariant = 'warning';
             statusIcon = <AlertTriangle size={16} color={colors.warning} />;

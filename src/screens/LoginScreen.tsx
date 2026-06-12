@@ -7,6 +7,7 @@ import { AuthStackParamList } from '../types/navigation';
 import AppLogger from '../utils/logger';
 import { useAppTheme } from '../theme';
 import { Sun, Moon } from 'lucide-react-native';
+import { useThemeStore } from '../store/useThemeStore';
 
 // UI Components
 import { AppScreen } from '../components/ui/AppScreen';
@@ -22,7 +23,7 @@ export const LoginScreen = ({ navigation }: Props) => {
     const [isLoading, setIsLoading] = useState(false);
 
     const { colors, spacing, isDarkMode } = useAppTheme();
-    const { toggleTheme: globalToggleTheme } = require('../store/useThemeStore').useThemeStore();
+    const { toggleTheme: globalToggleTheme } = useThemeStore();
     const setSession = useAuthStore((state) => state.setSession);
 
     const handleLogin = async () => {

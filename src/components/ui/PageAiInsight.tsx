@@ -19,7 +19,7 @@ let lastFetchTime = 0;
 const CACHE_TTL = 3 * 60 * 1000; // 3 minutes
 
 export const PageAiInsight = ({ type }: PageAiInsightProps) => {
-    const { colors, spacing, radius } = useAppTheme();
+    const { colors, spacing } = useAppTheme();
     const showAiInsights = useSettingsStore((state) => state.showAiInsights);
     const [insight, setInsight] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(false);

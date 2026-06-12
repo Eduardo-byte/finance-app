@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
     View,
     StyleSheet,
@@ -13,6 +13,15 @@ import {
     ScrollView
 } from 'react-native';
 import { Send, X, Bot, User, ArrowLeftRight, FolderPlus, Sparkles } from 'lucide-react-native';
+
+import { useAppTheme } from '../../theme';
+import { callEdgeFunction } from '../../services/api';
+
+// UI Components
+import { AppCard } from './AppCard';
+import { AppText } from './AppText';
+import { AppBadge } from './AppBadge';
+import { AmountText } from './AmountText';
 
 const MODELS = [
     // ⚙️ Core / Local defaults
@@ -36,15 +45,6 @@ const MODELS = [
     { id: 'o1', name: 'o1', icon: '🧠', provider: 'openai', model: 'o1' },
 ];
 
-import { useAppTheme } from '../../theme';
-import { callEdgeFunction } from '../../services/api';
-
-// UI Components
-import { AppCard } from './AppCard';
-import { AppText } from './AppText';
-import { AppBadge } from './AppBadge';
-import { AmountText } from './AmountText';
-
 interface Message {
     id: string;
     role: 'user' | 'assistant' | 'system';
@@ -60,7 +60,7 @@ interface AppAiChatModalProps {
 }
 
 export const AppAiChatModal = ({ visible, onClose, initialPrompt }: AppAiChatModalProps) => {
-    const { colors, spacing, radius, isDarkMode } = useAppTheme();
+    const { colors, spacing, radius } = useAppTheme();
     const [selectedModel, setSelectedModel] = useState(MODELS[0]);
     const [messages, setMessages] = useState<Message[]>([]);
     const [inputText, setInputText] = useState('');
@@ -68,47 +68,8 @@ export const AppAiChatModal = ({ visible, onClose, initialPrompt }: AppAiChatMod
     const flatListRef = useRef<FlatList>(null);
     const hasTriggeredInitial = useRef(false);
 
-    // Initialize/Reset chat list when modal opens
-    useEffect(() => {
-        if (visible) {
-            hasTriggeredInitial.current = false;
-            const defaultWelcome = {
-                id: 'welcome',
-                role: 'assistant' as const,
-                content: '👋 Hello! I am your Gemma AI Financial Copilot.\n\nAsk me anything about your balance, or tell me to add categories or transactions locally on-device!',
-                timestamp: new Date()
-            };
-
-            if (initialPrompt) {
-                // If there is an initial prompt, construct it and trigger auto-send!
-                const userPromptMsg: Message = {
-                    id: 'init-user',
-                    role: 'user' as const,
-                    content: `Can you analyze and give me expert advice on this insight: "${initialPrompt}"?`,
-                    timestamp: new Date()
-                };
-                setMessages([defaultWelcome, userPromptMsg]);
-                autoTriggerPrompt(initialPrompt, defaultWelcome);
-            } else {
-                setMessages([defaultWelcome]);
-            }
-        } else {
-            setMessages([]);
-            setIsLoading(false);
-        }
-    }, [visible, initialPrompt]);
-
-    // Auto-scroll to end when messages change
-    useEffect(() => {
-        if (messages.length > 0) {
-            setTimeout(() => {
-                flatListRef.current?.scrollToEnd({ animated: true });
-            }, 150);
-        }
-    }, [messages, isLoading]);
-
     // Auto-trigger Gemma for tapped insights
-    const autoTriggerPrompt = async (promptText: string, welcomeMsg: Message) => {
+    const autoTriggerPrompt = useCallback(async (promptText: string, welcomeMsg: Message) => {
         if (hasTriggeredInitial.current) return;
         hasTriggeredInitial.current = true;
         setIsLoading(true);
@@ -147,7 +108,46 @@ export const AppAiChatModal = ({ visible, onClose, initialPrompt }: AppAiChatMod
         } finally {
             setIsLoading(false);
         }
-    };
+    }, [selectedModel]);
+
+    // Initialize/Reset chat list when modal opens
+    useEffect(() => {
+        if (visible) {
+            hasTriggeredInitial.current = false;
+            const defaultWelcome = {
+                id: 'welcome',
+                role: 'assistant' as const,
+                content: '👋 Hello! I am your Gemma AI Financial Copilot.\n\nAsk me anything about your balance, or tell me to add categories or transactions locally on-device!',
+                timestamp: new Date()
+            };
+
+            if (initialPrompt) {
+                // If there is an initial prompt, construct it and trigger auto-send!
+                const userPromptMsg: Message = {
+                    id: 'init-user',
+                    role: 'user' as const,
+                    content: `Can you analyze and give me expert advice on this insight: "${initialPrompt}"?`,
+                    timestamp: new Date()
+                };
+                setMessages([defaultWelcome, userPromptMsg]);
+                autoTriggerPrompt(initialPrompt, defaultWelcome);
+            } else {
+                setMessages([defaultWelcome]);
+            }
+        } else {
+            setMessages([]);
+            setIsLoading(false);
+        }
+    }, [visible, initialPrompt, autoTriggerPrompt]);
+
+    // Auto-scroll to end when messages change
+    useEffect(() => {
+        if (messages.length > 0) {
+            setTimeout(() => {
+                flatListRef.current?.scrollToEnd({ animated: true });
+            }, 150);
+        }
+    }, [messages, isLoading]);
 
     const handleSend = async () => {
         const text = inputText.trim();

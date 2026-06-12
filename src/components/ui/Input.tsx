@@ -2,13 +2,13 @@ import React, { useState } from 'react';
 import { View, TextInput, Text, StyleSheet, TextInputProps, TouchableOpacity } from 'react-native';
 import { Eye, EyeOff } from 'lucide-react-native';
 
+import { useThemeStore } from '../../store/useThemeStore';
+
 interface InputProps extends TextInputProps {
     label?: string;
     error?: string;
     containerStyle?: any;
 }
-
-import { useThemeStore } from '../../store/useThemeStore';
 
 export const Input = ({ label, error, style, containerStyle, secureTextEntry, ...props }: InputProps) => {
     const [isPasswordVisible, setIsPasswordVisible] = useState(false);

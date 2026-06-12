@@ -10,7 +10,7 @@ interface AppIconButtonProps {
 }
 
 export const AppIconButton = ({ icon, onPress, style, disabled = false }: AppIconButtonProps) => {
-    const { colors, spacing, radius } = useAppTheme();
+    const { colors, radius } = useAppTheme();
 
     return (
         <TouchableOpacity

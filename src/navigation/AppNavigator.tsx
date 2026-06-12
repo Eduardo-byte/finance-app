@@ -8,13 +8,13 @@ import { TransactionsScreen } from '../screens/TransactionsScreen';
 import { AnalyticsScreen } from '../screens/AnalyticsScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { AiChatScreen } from '../screens/AiChatScreen';
-import { LayoutDashboard, ArrowLeftRight, Settings, PieChart, Heart, Flame, Wallet, Sparkles } from 'lucide-react-native';
+import { LayoutDashboard, ArrowLeftRight, Settings, PieChart, Flame, Wallet, Sparkles } from 'lucide-react-native';
 import { useAppTheme } from '../theme';
 
 const Tab = createBottomTabNavigator<AppTabsParamList>();
 
 export const AppNavigator = () => {
-    const { colors, radius } = useAppTheme();
+    const { colors } = useAppTheme();
 
     return (
         <Tab.Navigator

@@ -14,6 +14,15 @@ import {
 } from 'react-native';
 import { Send, Trash2, Sparkles, Bot, User, ArrowLeftRight, FolderPlus } from 'lucide-react-native';
 
+import { useAppTheme } from '../theme';
+import { callEdgeFunction } from '../services/api';
+
+// UI Components
+import { AppCard } from '../components/ui/AppCard';
+import { AppText } from '../components/ui/AppText';
+import { AppBadge } from '../components/ui/AppBadge';
+import { AmountText } from '../components/ui/AmountText';
+
 const MODELS = [
     // ⚙️ Core / Local defaults
     { id: 'default', name: 'Auto-Fallback', icon: '✨', provider: 'local', model: 'default' },
@@ -35,15 +44,6 @@ const MODELS = [
     { id: 'o1-mini', name: 'o1-Mini', icon: '🧠', provider: 'openai', model: 'o1-mini' },
     { id: 'o1', name: 'o1', icon: '🧠', provider: 'openai', model: 'o1' },
 ];
-
-import { useAppTheme } from '../theme';
-import { callEdgeFunction } from '../services/api';
-
-// UI Components
-import { AppCard } from '../components/ui/AppCard';
-import { AppText } from '../components/ui/AppText';
-import { AppBadge } from '../components/ui/AppBadge';
-import { AmountText } from '../components/ui/AmountText';
 
 interface Message {
     id: string;

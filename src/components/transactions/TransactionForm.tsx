@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { View, Text, StyleSheet, Modal, TouchableOpacity, ScrollView, Alert, Platform } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { Trash2, Calendar, Plus } from 'lucide-react-native';
@@ -15,8 +15,6 @@ interface TransactionFormProps {
     onSuccess: () => void;
     initialData?: any;
 }
-
-const FREQUENCY_OPTIONS = ['daily', 'weekly', 'monthly', 'yearly'];
 
 export const TransactionForm = ({ isVisible, onClose, onSuccess, initialData }: TransactionFormProps) => {
     const [amount, setAmount] = useState('');
@@ -43,13 +41,52 @@ export const TransactionForm = ({ isVisible, onClose, onSuccess, initialData }: 
     const themeTextColor = colors.textPrimary;
     const themeMutedText = colors.textSecondary;
 
+    const fetchAccounts = useCallback(async () => {
+        const { data } = await supabase.from('accounts').select('*');
+        if (data) {
+            setAccounts(data);
+            if (!initialData && data.length > 0) setSelectedAccount(data[0].id);
+        }
+    }, [initialData]);
+
+    const fetchCategories = useCallback(async () => {
+        const { data } = await supabase.from('categories').select('*').order('name');
+        if (data) {
+            setCategories(data);
+            if (!initialData && data.length > 0) setSelectedCategory(data[0].id);
+        }
+    }, [initialData]);
+
+    const fetchNatures = useCallback(async () => {
+        const { data, error } = await supabase.from('expense_natures').select('*').order('name');
+        if (error) {
+            console.error('Error fetching natures:', error);
+        } else if (data) {
+            // De-duplicate natures by name (case-insensitive) to prevent partner seeded duplication
+            const uniqueNatures: any[] = [];
+            const seenNames = new Set();
+            for (const item of data) {
+                const normalized = item.name.trim().toLowerCase();
+                if (!seenNames.has(normalized)) {
+                    seenNames.add(normalized);
+                    uniqueNatures.push(item);
+                }
+            }
+            setNatures(uniqueNatures);
+            if (!initialData && uniqueNatures.length > 0) {
+                const hasOneOff = uniqueNatures.some(n => n.name === 'one-off');
+                setNature(hasOneOff ? 'one-off' : uniqueNatures[0].name);
+            }
+        }
+    }, [initialData]);
+
     useEffect(() => {
         if (isVisible) {
             fetchAccounts();
             fetchCategories();
             fetchNatures();
         }
-    }, [isVisible]);
+    }, [isVisible, fetchAccounts, fetchCategories, fetchNatures]);
 
     useEffect(() => {
         if (initialData) {
@@ -73,45 +110,6 @@ export const TransactionForm = ({ isVisible, onClose, onSuccess, initialData }: 
             if (accounts.length > 0) setSelectedAccount(accounts[0].id);
         }
     }, [initialData, isVisible, accounts]);
-
-    const fetchAccounts = async () => {
-        const { data } = await supabase.from('accounts').select('*');
-        if (data) {
-            setAccounts(data);
-            if (!initialData && data.length > 0) setSelectedAccount(data[0].id);
-        }
-    };
-
-    const fetchCategories = async () => {
-        const { data } = await supabase.from('categories').select('*').order('name');
-        if (data) {
-            setCategories(data);
-            if (!initialData && data.length > 0) setSelectedCategory(data[0].id);
-        }
-    };
-
-    const fetchNatures = async () => {
-        const { data, error } = await supabase.from('expense_natures').select('*').order('name');
-        if (error) {
-            console.error('Error fetching natures:', error);
-        } else if (data) {
-            // De-duplicate natures by name (case-insensitive) to prevent partner seeded duplication
-            const uniqueNatures: any[] = [];
-            const seenNames = new Set();
-            for (const item of data) {
-                const normalized = item.name.trim().toLowerCase();
-                if (!seenNames.has(normalized)) {
-                    seenNames.add(normalized);
-                    uniqueNatures.push(item);
-                }
-            }
-            setNatures(uniqueNatures);
-            if (!initialData && uniqueNatures.length > 0) {
-                const hasOneOff = uniqueNatures.some(n => n.name === 'one-off');
-                setNature(hasOneOff ? 'one-off' : uniqueNatures[0].name);
-            }
-        }
-    };
 
     const handleAddNature = async () => {
         if (!newNatureName.trim()) return;
