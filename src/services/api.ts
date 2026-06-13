@@ -29,6 +29,7 @@ export const callEdgeFunction = async (
         else if (functionName === 'dashboard-stats') apiPath = 'dashboard/stats';
         else if (functionName === 'ai-chat') apiPath = 'ai/chat';
         else if (functionName === 'db-query') apiPath = 'db/query';
+        else if (functionName === 'manage-expense-natures') apiPath = 'expense-natures';
     }
 
     const baseUrl = process.env.EXPO_PUBLIC_BACKEND_URL;

@@ -117,7 +117,7 @@ export const AppAiChatModal = ({ visible, onClose, initialPrompt }: AppAiChatMod
             const defaultWelcome = {
                 id: 'welcome',
                 role: 'assistant' as const,
-                content: '👋 Hello! I am your Gemma AI Financial Copilot.\n\nAsk me anything about your balance, or tell me to add categories or transactions locally on-device!',
+                content: '👋 Hello! I am your AI Financial Copilot.\n\nAsk me anything about your balance, or tell me to add categories or transactions locally on-device!',
                 timestamp: new Date()
             };
 
