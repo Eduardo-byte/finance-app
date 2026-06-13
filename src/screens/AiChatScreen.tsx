@@ -60,7 +60,7 @@ export const AiChatScreen = () => {
         {
             id: 'welcome',
             role: 'assistant',
-            content: '👋 Hello! I am your Gemma AI Financial Copilot. I can help you monitor your finances, analyze your spending, and track items offline in real-time!\n\nTry asking me:\n• *"What is my balance?"*\n• *"Add an expense of $10 for a coffee today"* \n• *"Create an expense category named Gym"*',
+            content: '👋 Hello! I am your AI Financial Copilot. I can help you monitor your finances, analyze your spending, and track items offline in real-time!\n\nTry asking me:\n• *"What is my balance?"*\n• *"Add an expense of $10 for a coffee today"* \n• *"Create an expense category named Gym"*',
             timestamp: new Date()
         }
     ]);

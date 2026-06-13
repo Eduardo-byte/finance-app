@@ -66,6 +66,9 @@ const { data } = await supabase.from('transactions')
 #### Under the Hood:
 This custom query builder compiles all chain parameters (`table`, `method`, `filters`, `select`, `order`, `limit`) and encodes them as a JSON payload, POSTing them to the backend at `/db/query`. The backend parses this query, instantiates a request-scoped Supabase client with the user's active session token, executes the query, and returns the result. This keeps your database secure behind NestJS, while maintaining an elegant development API on React Native.
 
+#### 🚀 Pure REST Endpoints Refactoring (Option A)
+To achieve absolute separation of concerns, frontend screen components (such as `TransactionForm.tsx`) are progressively refactored to hit pure, dedicated REST endpoints (e.g. `accounts`, `categories`, and `expense-natures`) using the decoupled `callEdgeFunction()` client wrapper. This completely removes any direct query building (like `.from('accounts').select('*')`) from screen-level codes, keeping table structures and logical queries isolated in the NestJS backend controllers and services.
+
 ---
 
 ## ⚙️ NestJS Backend Services & Rest Controllers
@@ -89,6 +92,7 @@ finance-app-backend/
 *   `DashboardController` (`/dashboard/stats`): Aggregates user balances, computes active monthly expenses and income, and generates dynamic insights.
 *   `AiChatController` (`/ai/chat`): Accepts messages, conversations history, preferred models, and returns structured Copilot answers.
 *   `AuthController` (`/auth/login`, `/auth/signup`, `/auth/refresh`): Communicates with Supabase GoTrue authentication endpoints, logging users in and managing active session tokens.
+*   `ExpenseNaturesController` (`/expense-natures`): Exposes standard `GET` and `POST` REST routes to fetch and managedynamic expense natures.
 
 ---
 

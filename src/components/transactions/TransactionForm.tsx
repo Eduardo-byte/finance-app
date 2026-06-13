@@ -5,7 +5,6 @@ import { Trash2, Calendar, Plus } from 'lucide-react-native';
 import { Input } from '../ui/Input';
 import { Button } from '../ui/Button';
 import { callEdgeFunction } from '../../services/api';
-import { supabase } from '../../services/supabase';
 import AppLogger from '../../utils/logger';
 import { useAppTheme } from '../../theme';
 
@@ -42,41 +41,52 @@ export const TransactionForm = ({ isVisible, onClose, onSuccess, initialData }: 
     const themeMutedText = colors.textSecondary;
 
     const fetchAccounts = useCallback(async () => {
-        const { data } = await supabase.from('accounts').select('*');
-        if (data) {
-            setAccounts(data);
-            if (!initialData && data.length > 0) setSelectedAccount(data[0].id);
+        try {
+            const data = await callEdgeFunction('manage-accounts', 'GET');
+            if (data) {
+                setAccounts(data);
+                if (!initialData && data.length > 0) setSelectedAccount(data[0].id);
+            }
+        } catch (error) {
+            console.error('Error fetching accounts:', error);
         }
     }, [initialData]);
 
     const fetchCategories = useCallback(async () => {
-        const { data } = await supabase.from('categories').select('*').order('name');
-        if (data) {
-            setCategories(data);
-            if (!initialData && data.length > 0) setSelectedCategory(data[0].id);
+        try {
+            const data = await callEdgeFunction('manage-categories', 'GET');
+            if (data) {
+                const sortedCategories = [...data].sort((a, b) => a.name.localeCompare(b.name));
+                setCategories(sortedCategories);
+                if (!initialData && sortedCategories.length > 0) setSelectedCategory(sortedCategories[0].id);
+            }
+        } catch (error) {
+            console.error('Error fetching categories:', error);
         }
     }, [initialData]);
 
     const fetchNatures = useCallback(async () => {
-        const { data, error } = await supabase.from('expense_natures').select('*').order('name');
-        if (error) {
-            console.error('Error fetching natures:', error);
-        } else if (data) {
-            // De-duplicate natures by name (case-insensitive) to prevent partner seeded duplication
-            const uniqueNatures: any[] = [];
-            const seenNames = new Set();
-            for (const item of data) {
-                const normalized = item.name.trim().toLowerCase();
-                if (!seenNames.has(normalized)) {
-                    seenNames.add(normalized);
-                    uniqueNatures.push(item);
+        try {
+            const data = await callEdgeFunction('manage-expense-natures', 'GET');
+            if (data) {
+                // De-duplicate natures by name (case-insensitive) to prevent partner seeded duplication
+                const uniqueNatures: any[] = [];
+                const seenNames = new Set();
+                for (const item of data) {
+                    const normalized = item.name.trim().toLowerCase();
+                    if (!seenNames.has(normalized)) {
+                        seenNames.add(normalized);
+                        uniqueNatures.push(item);
+                    }
+                }
+                setNatures(uniqueNatures);
+                if (!initialData && uniqueNatures.length > 0) {
+                    const hasOneOff = uniqueNatures.some(n => n.name === 'one-off');
+                    setNature(hasOneOff ? 'one-off' : uniqueNatures[0].name);
                 }
             }
-            setNatures(uniqueNatures);
-            if (!initialData && uniqueNatures.length > 0) {
-                const hasOneOff = uniqueNatures.some(n => n.name === 'one-off');
-                setNature(hasOneOff ? 'one-off' : uniqueNatures[0].name);
-            }
+        } catch (error) {
+            console.error('Error fetching natures:', error);
         }
     }, [initialData]);
 
@@ -116,25 +126,14 @@ export const TransactionForm = ({ isVisible, onClose, onSuccess, initialData }: 
 
         setIsLoading(true);
         try {
-            const { data: { user } } = await supabase.auth.getUser();
-            if (user) {
-                const { data, error } = await supabase
-                    .from('expense_natures')
-                    .insert({
-                        name: newNatureName.trim().toLowerCase(),
-                        user_id: user.id,
-                    })
-                    .select()
-                    .single();
-
-                if (error) {
-                    Alert.alert('Error', error.message);
-                } else if (data) {
-                    setNatures(prev => [...prev, data].sort((a, b) => a.name.localeCompare(b.name)));
-                    setNature(data.name);
-                    setNewNatureName('');
-                    setIsAddingNature(false);
-                }
+            const data = await callEdgeFunction('manage-expense-natures', 'POST', {
+                name: newNatureName.trim().toLowerCase(),
+            });
+            if (data) {
+                setNatures(prev => [...prev, data].sort((a, b) => a.name.localeCompare(b.name)));
+                setNature(data.name);
+                setNewNatureName('');
+                setIsAddingNature(false);
             }
         } catch (err: any) {
             Alert.alert('Error', err.message);
@@ -147,28 +146,22 @@ export const TransactionForm = ({ isVisible, onClose, onSuccess, initialData }: 
         if (!newCategoryName.trim()) return;
 
         setIsLoading(true);
-        const { data: { user } } = await supabase.auth.getUser();
-        if (user) {
-            const { data, error } = await supabase
-                .from('categories')
-                .insert({
-                    name: newCategoryName.trim(),
-                    user_id: user.id,
-                    type
-                })
-                .select()
-                .single();
-
-            if (error) {
-                Alert.alert('Error', error.message);
-            } else if (data) {
+        try {
+            const data = await callEdgeFunction('manage-categories', 'POST', {
+                name: newCategoryName.trim(),
+                type
+            });
+            if (data) {
                 setCategories(prev => [...prev, data].sort((a, b) => a.name.localeCompare(b.name)));
                 setSelectedCategory(data.id);
                 setNewCategoryName('');
                 setIsAddingCategory(false);
             }
+        } catch (err: any) {
+            Alert.alert('Error', err.message);
+        } finally {
+            setIsLoading(false);
         }
-        setIsLoading(false);
     };
 
     const onDateChange = (event: any, selectedDate?: Date) => {
