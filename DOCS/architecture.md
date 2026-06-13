@@ -150,6 +150,9 @@ When User A inserts a record into `profile_shares` using User B's email, a datab
 #### C. Real-Time Balance Ledger Sync (`update_account_balance`)
 Account balances are never manually calculated on insertion. Instead, a database-level trigger listens for any mutation on `transactions` and performs real-time arithmetic on the associated `accounts` balance.
 
+#### D. Case-Insensitive Category Deduplication (`prevent_duplicate_category`)
+To prevent database bloating and duplicate categories, a database-level trigger intercepts insertions on the `categories` table and rejects duplicate category names case-insensitively for any given user (e.g. preventing "Rent" if "rent" already exists).
+
 ---
 
 ### Row-Level Security (RLS) Policy Design
@@ -177,23 +180,24 @@ These wrappers bypass RLS context inside their queries, fully breaking policy-ch
 
 ---
 
-## 4. Supabase Edge Functions (Backend API)
+## 4. NestJS Backend Microservice (REST Controllers & Services)
 
-All custom business logic, aggregations, and secured workflows are implemented using **Supabase Edge Functions** (Deno + TypeScript) in `supabase/functions/`.
+The backend is built following a modular, decoupled **NestJS** architecture, rather than Deno edge functions. It handles authentication, secure proxy query validations, statistical aggregations, and orchestrates the multi-tier AI model fallback hierarchy.
 
-### Active Edge Functions:
+### Core Controllers & Routers:
 
-1. **`dashboard-stats`**
-   * **Purpose**: Aggregates dashboard summaries (Net worth, monthly income, monthly expenses, and recent transaction streams). Computes `safeToSpend`, `budgetHealth` score, lists of `upcomingBills`, and generates dynamic, smart, human-readable insights based on active transactions.
-   * **Upgraded Smart Insights Engine**: Implements fully personalized, cold-start and empty-state awareness. Now integrates Google's **Gemma 3 1B** model locally to generate page-specific insights for Accounts, Budgets, Transactions, and Analytics!
-2. **`ai-chat`**
-   * **Purpose**: Coordinates the conversational AI Copilot. It loads the authenticated user's accounts, categories, and recent transactions, prompt-engineers Google's local **Gemma 3 1B** model via Ollama, and automatically executes secure database actions (like adding categories and logging expenses) on behalf of the user.
-3. **`get-analytics`**
-   * **Purpose**: Fetches monthly transactional spending. It returns two aggregated spending lists: `byCategory` and `byNature` (spending aggregated by expense natures), color-coded and sorted in descending order of expenditure. Colors are dynamically selected from a non-blue palette matching your premium branding.
-3. **`manage-accounts`**
-   * **Purpose**: Standardizes account creation and retrieval across owned and accepted shared accounts.
-4. **`manage-transactions`**
-   * **Purpose**: Handles advanced validation rules for posting ledger entries. Integrates sharing and privacy flags natively.
+1. **`DatabaseController` (`/db/query`)**
+   * **Purpose**: Secure client query proxy gateway. Receives chain query parameters from the React Native client's mock Supabase wrapper (`src/services/supabase.ts`), performs server-side schema verification, and executes the queries using a request-scoped Supabase client.
+2. **`DashboardController` (`/dashboard/stats`)**
+   * **Purpose**: Computes "Safe to Spend" disposable income and aggregates monthly income, monthly expenses, budget health scores, and upcoming bills.
+   * **Page-Specific AI Insights**: Prompts the AI (using a 1-sentence limit rule) to generate contextual coach warnings dynamically mapped to your frontend tabs (Accounts, Budgets, Transactions, and Analytics).
+3. **`AiChatController` (`/ai/chat`)**
+   * **Purpose**: Core conversational thread copilot. Features a **Local-to-Cloud fallback pipeline** (trying Local Ollama `gemma3:1b` for 5 seconds, falling back to Google Gemini `gemini-3.1-flash-lite`, and failing over to OpenAI `gpt-4o-mini`).
+   * **Autonomous CRUD Actions**: Converts user messages into actionable JSON payloads to execute CRUD actions on categories, budgets, and transactions directly on the database.
+4. **`AnalyticsController` (`/analytics`)**
+   * **Purpose**: Groups and color-codes spending by Category and Nature of Expense, outputting structured non-blue charting coordinates for the client's dual pie charts.
+5. **`AuthController` (`/auth/refresh`)**
+   * **Purpose**: Intercepts stale 401 client calls and executes silent session refreshes without logging out the active user session.
 
 ---
 
@@ -236,45 +240,49 @@ The mobile application is structured around a central Tab Navigator (`AppNavigat
 
 ## 6. Local Development Setup
 
-To run this project on your machine, you must run a local instance of the backend using Supabase Local Development.
+To run this project on your machine, you must launch three local instances: a local Supabase PostgreSQL container, the NestJS backend microservice, and the Metro Expo mobile bundler.
 
 ### Prerequisites
-* **Docker Desktop**: Must be installed and running.
-* **Node.js & npm**: For running the mobile expo application.
-* **Homebrew**: (Recommended on macOS).
+* **Docker Desktop**: Installed and running.
+* **Node.js (v18+) & npm** (v9+).
+* **Supabase CLI** (installed via Homebrew: `brew install supabase/tap/supabase` or npm).
 
 ---
 
-### Step-by-Step Backend Guide
+### Step-by-Step Environment Setup
 
-#### Step 1: Start Docker Desktop
-Ensure your local Docker Daemon is active.
+#### Step 1: Initialize the Supabase Local DB
+1. Open Docker Desktop.
+2. In the root of the frontend folder (`/Users/eduardobrito/Desktop/finance-app`), start the Supabase database instance:
+   ```bash
+   supabase start
+   ```
+   *Note: This spins up PostgreSQL on port 54321, applying all migration scripts automatically.*
 
-#### Step 2: Install the Supabase CLI
-Run the following brew command to set up the CLI globally on your Mac:
-```bash
-brew install supabase/tap/supabase
-```
+#### Step 2: Boot the NestJS Backend (`finance-app-backend`)
+1. Open a new terminal window and navigate to the backend service:
+   ```bash
+   cd /Users/eduardobrito/Desktop/finance-app-backend
+   ```
+2. Install npm modules and configure your `.env` file from `.env.example`.
+3. Start the NestJS hot-reload developer server:
+   ```bash
+   npm run start:dev
+   ```
+   *The console will print `Nest application successfully started` on `http://localhost:3000`.*
 
-#### Step 3: Initialize & Start the Environment
-In the root of the project (`/Users/eduardobrito/Desktop/finance-app`), run:
-```bash
-supabase start
-```
+#### Step 3: Configure the Mobile Client IP Environment (`.env`)
+1. Find your computer's local network Wi-Fi IPv4 address (e.g., `192.168.4.25`).
+2. Open `/Users/eduardobrito/Desktop/finance-app/.env` and configure `EXPO_PUBLIC_BACKEND_URL`:
+   ```env
+   # Set to your computer's local Wi-Fi IP address (do NOT use 127.0.0.1 or localhost)
+   EXPO_PUBLIC_BACKEND_URL=http://192.168.4.25:3000
+   ```
 
-#### Step 4: Configure the Local Environment IP
-Determine your computer's local Wi-Fi IPv4 address (e.g., `192.168.4.25`).
-Open `.env` in the root of the project and set the variables:
-```env
-#EXPO_PUBLIC_SUPABASE_URL=http://192.168.4.25:54321
-EXPO_PUBLIC_SUPABASE_URL=http://192.168.4.25:54321
-EXPO_PUBLIC_SUPABASE_ANON_KEY=your_local_anon_key_here
-```
-
-#### Step 5: Start the Mobile Client
-Install dependencies and launch Expo:
-```bash
-npm install
-npm run start
-```
-Scan the QR code with your Expo Go app (on iOS or Android) connected to the **same local Wi-Fi network**.
+#### Step 4: Start the Mobile Metro Bundler
+1. In the frontend folder (`/Users/eduardobrito/Desktop/finance-app`), boot up Expo:
+   ```bash
+   npm install
+   npm run start
+   ```
+2. Open **Expo Go** on your physical phone (connected to the **same Wi-Fi network** as your computer) and scan the QR code displayed in your terminal.
