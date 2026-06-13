@@ -119,7 +119,7 @@ This ecosystem relies heavily on database triggers, constraints, foreign keys, a
 ```
 
 ### 🗄️ SQL Tables and Constraints
-1.  `profiles`: Extends the basic auth table, containing basic parameters (`id`, `email`, `display_name`).
+1.  `profiles`: Extends the basic auth table, containing basic parameters (`id`, `email`, `first_name`, `last_name`).
 2.  `accounts`: Users can create checking, savings, card, or investment pots (`id`, `name`, `type`, `balance`, `user_id`).
 3.  `categories`: Highly dynamic categories (`id`, `name`, `type`, `user_id`). It prevents duplicate categories case-insensitively using triggers.
 4.  `transactions`: The core transactions ledger (`id`, `amount`, `type`, `note`, `date`, `category_id`, `account_id`, `user_id`, `is_hidden`).
@@ -130,7 +130,7 @@ This ecosystem relies heavily on database triggers, constraints, foreign keys, a
 
 ### ⚡ Database Automation Triggers (Supabase Migrations)
 The database has custom PostgreSQL triggers to automate math calculations and keep state unified:
-*   **Balance Sync Trigger (`update_account_balance_on_transaction`)**: Whenever a transaction is logged, updated, or deleted, a database trigger automatically recalculates the linked account balance based on the transaction value:
+*   **Balance Sync Trigger (`on_transaction_change`)**: Whenever a transaction is logged, updated, or deleted, a database trigger automatically recalculates the linked account balance based on the transaction value:
     $$\text{New Balance} = \text{Current Balance} \pm \text{Transaction Amount}$$
 *   **Category Deduplication Constraint**: Case-insensitive trigger ensures that if an AI tries to auto-create "Starbucks" when "starbucks" already exists, it matches the existing category instead of bloating the DB.
 
@@ -278,14 +278,17 @@ Ensure you have the following tools installed on your operating system:
     ```bash
     npm install
     ```
-3.  Configure your environment file. Duplicate `.env.example` (or create `.env`) and populate your API credentials:
+3.  Configure your environment file. Duplicate `.env.example` to create `.env` and populate your API credentials:
     ```env
     PORT=3000
+    FRONTEND_URL=http://localhost:5173
     SUPABASE_URL=http://127.0.0.1:54321
     SUPABASE_KEY=your_supabase_anon_or_service_key
+    MAGIC_LINK_REDIRECT_URL=http://localhost:5173/auth/callback
     GEMINI_API_KEY=your_google_ai_studio_api_key
     GEMINI_MODEL=gemini-3.1-flash-lite
     OPENAI_API_KEY=your_openai_api_key
+    OPENAI_MODEL=gpt-4o-mini
     OLLAMA_URL=http://localhost:11434/api/generate
     OLLAMA_MODEL=gemma3:1b
     ```
@@ -306,11 +309,12 @@ Ensure you have the following tools installed on your operating system:
     ```bash
     npm install
     ```
-3.  Configure your environment. Copy `.env.example` (or create `.env`):
+3.  Configure your environment. Copy `.env.example` to create `.env`:
     ```env
     # Set to your computer's local network IP address (do not use localhost or 127.0.0.1 for mobile devices)
     EXPO_PUBLIC_BACKEND_URL=http://192.168.x.xx:3000
     ```
+    *Note: Due to the mobile client's secure **Supabase Query Proxy Wrapper (`src/services/supabase.ts`)**, all queries are proxied via NestJS. Therefore, your mobile device does NOT need to communicate with or configure `EXPO_PUBLIC_SUPABASE_URL` (port 54321). It only needs access to your NestJS server on `EXPO_PUBLIC_BACKEND_URL` (port 3000).*
 4.  Launch the Metro bundler:
     ```bash
     npm run start
