@@ -1,58 +1,86 @@
-# Finance App: Architecture & Developer Onboarding Guide
+# Finance App: Full Workspace Architecture & Onboarding Guide
 
-Welcome to the **Finance App** development repository! This guide provides a comprehensive breakdown of the application architecture, technology stack, database schemas, Row-Level Security (RLS) rules, backend triggers, edge functions, and local development workflow. It is designed to get you onboarded and coding as quickly and safely as possible.
+Welcome to the **Finance App** workspace! This document serves as the absolute master onboarding blueprint and architectural catalog. It provides a production-grade breakdown of the entire dual-repository ecosystem (`finance-app-backend` and `finance-app` frontend), details database schemas and RLS bypass patterns, maps NestJS microservices and routes, details the local-first AI copilot logic with cloud fallback hierarchies, and defines the local development workflow.
+
+---
+
+## 🧭 Quick Navigator (Table of Contents)
+*   **[1. System Overview & Key Features](#1-system-overview--key-features)**
+    *   [1.1 Core App Features](#11-core-app-features)
+*   **[2. Technology Stack & Design System](#2-technology-stack--design-system)**
+    *   [2.1 Dynamic Dual-Theme System](#21-dynamic-dual-theme-system)
+    *   [2.2 Fluid Mobile Layout Safety](#22-fluid-mobile-layout-safety)
+*   **[3. Database Schema & SQL Logic](#3-database-schema--sql-logic)**
+    *   [3.1 Entity-Relationship Diagram (Mental Model)](#31-entity-relationship-diagram-mental-model)
+    *   [3.2 Database Table Catalog](#32-database-table-catalog)
+    *   [3.3 Database Triggers & Automations](#33-database-triggers--automations)
+    *   [3.4 Row-Level Security (RLS) Policy Design & Recursion Bypasses](#34-row-level-security-rls-policy-design--recursion-bypasses)
+*   **[4. NestJS Backend Microservice Architecture](#4-nestjs-backend-microservice-architecture)**
+    *   [4.1 Token Forwarding & Request-Scoped Client Lifecycle](#41-token-forwarding--request-scoped-client-lifecycle)
+    *   [4.2 REST Controllers Catalog](#42-rest-controllers-catalog)
+*   **[5. AI Copilot & Fallback Orchestration](#5-ai-copilot--fallback-orchestration)**
+    *   [5.1 Local-to-Cloud Fallback Chain & Pricing Matrix](#51-local-to-cloud-fallback-chain--pricing-matrix)
+    *   [5.2 Structured Prompt Construction](#52-structured-prompt-construction)
+    *   [5.3 Autonomous AI CRUD Actions (Function Calling)](#53-autonomous-ai-crud-actions-function-calling)
+*   **[6. React Native Mobile App Architecture](#6-react-native-mobile-app-architecture)**
+    *   [6.1 Screen Directory (src/screens/)](#61-screen-directory-srcscreens)
+    *   [6.2 Zustand Global State Stores (src/store/)](#62-zustand-global-state-stores-srcstore)
+*   **[7. Frontend Services & API Configurations](#7-frontend-services--api-configurations)**
+    *   [7.1 Unified HTTP Network Client (src/services/api.ts)](#71-unified-http-network-client-srcservicesapits)
+    *   [7.2 Active Model Selector Matrix (14 Selectors)](#72-active-model-selector-matrix-14-selectors)
+*   **[8. Local Development Setup](#8-local-development-setup)**
+    *   [8.1 Prerequisites](#81-prerequisites)
+    *   [8.2 Step-by-Step Environment Setup](#82-step-by-step-environment-setup)
 
 ---
 
 ## 1. System Overview & Key Features
 
-This application is a collaborative, automated, and insightful personal finance command center designed to act as a unified portal for personal + couple finance. It is private where needed, collaborative where useful, and smart enough to show exactly what's coming next.
+This application is an automated, collaborative, and insightful personal + couple finance cockpit. It bridges the gap between private individual budgeting and bidirectionally linked couple ledgers.
 
-### Key Features
-1. **Date Selection**: Fully custom transaction date selection using a native date picker.
-2. **"Safe to Spend" Command Center**: Calculates and displays your actual disposable cash flow after factoring in upcoming monthly bills, active category budgets, and savings goals.
-3. **Budget Health Score**: Generates a dynamic health signal (out of 100) indicating how consistently you are sticking to your monthly category budgets.
-4. **Interactive "Accounts & Together" Finance Cockpit**: Standardizes asset tracking across both solo and collaborative contexts. When single, lists personal Connected Bank Accounts and Savings Pots (rebranded as the "Accounts Cockpit"). Once bidirectionally linked via Settings or directly from the screen's CTA sharing action, couples share a unified couple-handshake workspace (the "Together Cockpit"):
-   - **Combined Shared Balance**: Sums all shared account balances automatically.
-   - **Connected Bank Accounts Management**: Inline management of cash, credit, and bank accounts (Add, Edit, Delete, Share) directly from the cockpit. Sharing an account initiates full-workspace profile linking.
-   - **Savings Pots Creator (CRUD)**: A unified modal allowing users to create, fully edit (targets, theme colors, current balance values), and delete savings goals/pots with confirmation safety alerts.
-   - **"Who Paid What" split ledger**: A comparison progress bar showing the proportion of shared expenses paid by each partner (with no debt-scoring or owes text).
-   - **Privacy Shield**: Full assurance that any transaction toggled as "Hide from partner" stays 100% invisible to the partner.
-5. **Dynamic Categories & Inline Creation**: Users can fetch categories dynamically from the database and create custom categories on the fly. On the **Budgets** tab, they can also trigger inline category creation directly inside the Set Budget form, dynamically inserting and pre-selecting new categories without leaving their current workflow. These custom categories are automatically shared with active partners.
-6. **Dynamic Expense Natures**: Users can fetch expense natures dynamically from the database and create custom natures on the fly (e.g. `subscription`, `direct-debit`, `dynamic`). Natures are pre-populated with defaults upon registration and automatically shared with active partners.
-7. **Double-Graph Spending Analytics**: Dynamic insights mapping monthly expenditures by both **Category** and **Nature of Expense** onto visual pie charts alongside key metrics (Net Balance, Total Income, Total Expense).
+### 1.1 Core App Features
+1. **Adaptive Date Selection**: Integrates custom date selection widgets wrapping a native date picker (`@react-native-community/datetimepicker`) with automated timezone synchronization.
+2. **"Safe to Spend" Command Center**: Dynamically calculates and displays disposable cash flow on the dashboard. The calculation is computed on the server side:
+   $$\text{Safe to Spend} = \text{Combined Balances} - \text{Active Category Budgets} - \text{Savings Goals Targets} - \text{Upcoming Monthly Bills}$$
+3. **Budget Health Score**: Computes a dynamic rating (0–100) on the backend indicating the user's spending pacing compared to active category budget thresholds.
+4. **"Accounts & Together" Finance Cockpit**: Standardizes asset tracking across both solo and collaborative contexts. The tab adjusts dynamically based on your connection state:
+   - **Accounts Cockpit (Solo)**: Displays personal connected bank accounts, credit cards, cash wallets, and custom-styled savings pots. Includes a call-to-action (CTA) card to invite or link a partner.
+   - **Together Cockpit (Linked)**: Triggered once a bidirectional profile share is accepted. It displays a combined shared balance, inline bank account management, joint savings pots, and a "Who Paid What" split ledger (comparing expense contributions proportionally without debt-scoring or owes text).
+5. **Privacy Shield**: Enforces 100% data isolation for any transaction toggled as "Hide from partner" (`is_hidden = true`), ensuring it remains completely invisible to the partner even when viewing joint accounts.
+6. **Dynamic Category Inline Creation**: Users can fetch categories from the database and create them on the fly. On the **Budgets** tab, categories can be created inline directly within the "Set Budget" form, automatically syncing and pre-selecting without breaking the user's focus.
+7. **Dynamic Expense Natures**: Allows creation and classification of transactions by natures (e.g., `one-off`, `essential`, `extra`, `subscription`, `direct-debit`). Default natures are auto-seeded on signup and are automatically shared between partners.
+8. **Double-Graph Spending Analytics**: The analytics view displays dual pie charts showing expenditures grouped by **Category** and **Nature of Expense** utilizing custom-themed colors with **strictly no blue** colors.
 
 ---
 
-## 2. Technology Stack & Visual Design
+## 2. Technology Stack & Design System
 
-### Dynamic Dual-Theme System (Light Mode & Dark Mode)
-The application incorporates a sleek, premium, high-contrast visual design that adapts dynamically to either **Light Mode (Default)** or **Dark Mode** on the fly via a global toggle:
-* **The "Onyx, Mint & Coral" Light Theme**:
-  * Soft Light Slate Grey backgrounds (`#f8fafc`) and crisp Pure White cards (`#ffffff`) for outstanding depth.
-  * Deep Slate Black (`#0f172a`) text and brand-green accents (`#10b981`).
-* **The "Carbon & Neon" Dark Theme**:
-  * Rich Obsidian Midnight Black backgrounds (`#090d16`) with Charcoal-Black card cells (`#111827`) and thin Slate Dark (`#1e293b`) borders.
-  * Primary text in crisp white (`#ffffff`) and secondary text in muted silver (`#94a3b8`).
-* **Adaptive Navigation**: Devices-aware layout (no hardcoded height overrides) preventing soft-key buttons or home indicator overlaps on both iOS and Android layouts.
-* **Analytics Graphs**: Fully custom-tailored category colors (from Mint Green, Slate Dark, Orange, Red, Gold, Teal, and Purple) featuring **strictly no blue** and a dynamically themed center hole.
+The app utilizes a premium, high-contrast, modern visual palette configured to run fluidly on both iOS and Android.
 
-### Technology Stack
-* **Framework**: React Native / Expo (v55.x)
-* **Language**: TypeScript
-* **State Management**: [Zustand](https://github.com/pmndrs/zustand) (managing sessions via `useAuthStore.ts` and themes via `useThemeStore.ts`).
-* **Icons**: `lucide-react-native`
-* **Charting**: `react-native-gifted-charts` for dashboard and analytics views.
-* **Date Picker**: `@react-native-community/datetimepicker`
-* **Network / API Clients**: Axios & Supabase JS client (`@supabase/supabase-js`).
+### 2.1 Dynamic Dual-Theme System
+* **Light Theme ("Onyx, Mint & Coral")**:
+  * **Backgrounds**: Soft Light Slate Grey (`#f8fafc`) and crisp Pure White cards (`#ffffff`) to create an elegant sense of depth.
+  * **Accents**: Deep Slate Black (`#0f172a`) text, Mint Green (`#10b981`) brand-green buttons, and Coral Coral (`#ef4444`) warnings.
+* **Dark Theme ("Carbon & Neon")**:
+  * **Backgrounds**: Rich Obsidian Midnight Black (`#090d16`) with Charcoal-Black card cells (`#111827`) and thin Slate Dark (`#1e293b`) borders.
+  * **Accents**: Primary text in crisp white (`#ffffff`), and secondary text in muted silver (`#94a3b8`).
+
+### 2.2 Fluid Mobile Layout Safety
+* **Notch & Device Safety**: Governed globally by `AppScreen.tsx`. It uses `useSafeAreaInsets` from `react-native-safe-area-context` to safely handle physical notches and home indicator offsets dynamically on various screen shapes.
+* **Double Padding Prevention**: To avoid double status bar margins, `AppScreen.tsx` switches containers dynamically. If a screen layout requires custom list offsets, safe area padding is handled manually via `paddingTop: insets.top` rather than stacking multiple nested safety wrappers.
+* **Keyboard Adjustments**: Wraps interactive forms in `KeyboardAvoidingView` using platform-specific offsets:
+  ```typescript
+  behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+  ```
+* **Custom Charting**: Implements `react-native-gifted-charts` for dashboard and analytics. Standardized colors avoid blue to enforce a distinct neon-mint-coral branding look.
 
 ---
 
 ## 3. Database Schema & SQL Logic
 
-All tables exist under the `public` schema in PostgreSQL. Version control is maintained through migrations located in `supabase/migrations/`.
+All data tables are housed under the PostgreSQL `public` schema in Supabase. Migration scripts manage the schema in sequential, transactional batches under `supabase/migrations/`.
 
-### Entity-Relationship Diagram (Mental Model)
+### 3.1 Entity-Relationship Diagram (Mental Model)
 ```
   [profiles] <── (1:N) ──> [accounts] <── (1:N) ──> [transactions]
       │                        
@@ -64,225 +92,430 @@ All tables exist under the `public` schema in PostgreSQL. Version control is mai
       └─ (1:N) ─> [expense_natures] <─ (Shared via active share partnership)
 ```
 
----
+### 3.2 Database Table Catalog
 
-### Database Tables
+#### 3.2.1 `profiles`
+Stores metadata linked to Supabase Auth.
+* `id` (`uuid`, Primary Key): References `auth.users(id) ON DELETE CASCADE`.
+* `email` (`text`, unique)
+* `first_name` (`text`, nullable)
+* `last_name` (`text`, nullable)
+* `created_at` (`timestamp with time zone`): Default `timezone('utc'::text, now())`.
 
-#### 1. `profiles`
-Stores metadata for authenticated users. Synced automatically with Supabase Auth users.
-* `id` (uuid, Primary Key): References `auth.users(id)`.
-* `email` (text)
-* `first_name` (text, nullable)
-* `last_name` (text, nullable)
-* `created_at` (timestamptz)
+#### 3.2.2 `accounts`
+Stores individual and shared asset balances.
+* `id` (`uuid`, Primary Key): Default `gen_random_uuid()`.
+* `user_id` (`uuid`, Foreign Key): References `profiles(id) ON DELETE CASCADE`.
+* `name` (`text`): e.g., "Checking Account", "Cash Wallet", "Savings Pot".
+* `type` (`text`): Allowed values: `'cash'`, `'bank'`, `'credit'`.
+* `balance` (`numeric`): Default `0.00`. Auto-calculated via transaction triggers.
+* `created_at` (`timestamp with time zone`): Default `now()`.
 
-#### 2. `accounts`
-Stores individual or collaborative financial balances.
-* `id` (uuid, Primary Key)
-* `user_id` (uuid, Foreign Key): References `profiles(id)`.
-* `name` (text): e.g., "Main Checking", "Cash Wallet", "Savings".
-* `type` (text): 'cash', 'bank', 'credit'.
-* `balance` (numeric, default 0): Dynamically updated by triggers.
-* `created_at` (timestamptz)
+#### 3.2.3 `categories`
+Categories used for grouping income and expenses.
+* `id` (`uuid`, Primary Key): Default `gen_random_uuid()`.
+* `user_id` (`uuid`, Foreign Key): References `profiles(id) ON DELETE CASCADE`.
+* `name` (`text`): e.g., "Groceries", "Rent", "Salary".
+* `type` (`text`): Allowed values: `'income'`, `'expense'`.
+* `icon` (`text`, nullable)
+* `created_at` (`timestamp with time zone`): Default `now()`.
+* *Constraints*: Unique case-insensitive category names per user.
 
-#### 3. `categories`
-Categorizes transactions (scoped per user or shared with partners).
-* `id` (uuid, Primary Key)
-* `user_id` (uuid, Foreign Key): References `profiles(id)`.
-* `name` (text): e.g., "Groceries", "Rent", "Salary".
-* `type` (text): 'income' or 'expense'.
-* `icon` (text, nullable)
-* `created_at` (timestamptz)
+#### 3.2.4 `expense_natures`
+Custom dynamic categorization of transaction structures.
+* `id` (`uuid`, Primary Key): Default `gen_random_uuid()`.
+* `user_id` (`uuid`, Foreign Key): References `profiles(id) ON DELETE CASCADE`.
+* `name` (`text`): e.g., "one-off", "essential", "extra", "subscription", "direct-debit".
+* `created_at` (`timestamp with time zone`): Default `now()`.
 
-#### 4. `expense_natures`
-Stores custom dynamic expense natures (scoped per user or shared with partners).
-* `id` (uuid, Primary Key)
-* `user_id` (uuid, Foreign Key): References `profiles(id)`.
-* `name` (text): e.g., "one-off", "essential", "extra", "subscription", "direct-debit".
-* `created_at` (timestamptz)
+#### 3.2.5 `budgets`
+Category-specific limits for designated months.
+* `id` (`uuid`, Primary Key): Default `gen_random_uuid()`.
+* `user_id` (`uuid`, Foreign Key): References `profiles(id) ON DELETE CASCADE`.
+* `category_id` (`uuid`, Foreign Key): References `categories(id) ON DELETE CASCADE`.
+* `amount` (`numeric`): Budget ceiling.
+* `month` (`text`): Formatted as `'YYYY-MM'` (e.g., `'2026-06'`).
+* `created_at` (`timestamp with time zone`): Default `now()`.
 
-#### 5. `saving_goals`
-Manages joint and individual savings goals/pots.
-* `id` (uuid, Primary Key)
-* `user_id` (uuid, Foreign Key): References `profiles(id)`.
-* `name` (text): e.g., "Emergency Fund", "Holiday Portugal".
-* `target_amount` (numeric)
-* `current_amount` (numeric, default 0)
-* `target_date` (date, nullable)
-* `icon` (text, nullable)
-* `color` (text, nullable)
-* `is_shared` (boolean, default false)
-* `created_at` (timestamptz)
+#### 3.2.6 `saving_goals` (Savings Pots)
+Individual or joint savings goals.
+* `id` (`uuid`, Primary Key): Default `gen_random_uuid()`.
+* `user_id` (`uuid`, Foreign Key): References `profiles(id) ON DELETE CASCADE`.
+* `name` (`text`): e.g., "Emergency Fund", "New Car".
+* `target_amount` (`numeric`): Total goal target.
+* `current_amount` (`numeric`): Saved balance, defaults to `0.00`.
+* `target_date` (`date`, nullable)
+* `icon` (`text`, nullable)
+* `color` (`text`, nullable)
+* `is_shared` (`boolean`): Default `false`. If `true`, visible to linked partners.
+* `created_at` (`timestamp with time zone`): Default `now()`.
 
-#### 6. `transactions`
-The ledger containing all financial records.
-* `id` (uuid, Primary Key)
-* `user_id` (uuid, Foreign Key): References `profiles(id)`.
-* `account_id` (uuid, Foreign Key): References `accounts(id)`.
-* `category_id` (uuid, Foreign Key, nullable): References `categories(id)`.
-* `amount` (numeric): Positive absolute value.
-* `type` (text): 'income' or 'expense'.
-* `expense_nature` (text, nullable): References any dynamic nature string.
-* `is_hidden` (boolean, default false): Controls joint-account visibility.
-* `date` (date)
-* `note` (text, nullable)
-* `created_at` (timestamptz)
+#### 3.2.7 `transactions`
+The transaction ledger containing all financial activities.
+* `id` (`uuid`, Primary Key): Default `gen_random_uuid()`.
+* `user_id` (`uuid`, Foreign Key): References `profiles(id) ON DELETE CASCADE`.
+* `account_id` (`uuid`, Foreign Key): References `accounts(id) ON DELETE CASCADE`.
+* `category_id` (`uuid`, Foreign Key, nullable): References `categories(id) ON DELETE SET NULL`.
+* `amount` (`numeric`): Positive absolute transactional value.
+* `type` (`text`): Allowed values: `'income'`, `'expense'`.
+* `expense_nature` (`text`, nullable): Standard or custom nature string.
+* `is_hidden` (`boolean`): Default `false`. Hides transaction from partner.
+* `date` (`date`): Transaction execution date.
+* `note` (`text`, nullable)
+* `created_at` (`timestamp with time zone`): Default `now()`.
 
-#### 7. `profile_shares`
-Manages joint App-level collaboration and linking of profiles.
-* `id` (uuid, Primary Key)
-* `sharer_id` (uuid, Foreign Key): References `profiles(id)`.
-* `shared_with_email` (text)
-* `shared_with_user_id` (uuid, Foreign Key, nullable): References `profiles(id)`.
-* `status` (text): 'pending' or 'accepted'.
-* `created_at` (timestamptz)
-
----
-
-### Database Automations (Triggers & Functions)
-
-#### A. Automatic Profile Provisioning & Nature Seeding (`handle_new_user` & `seed_default_natures`)
-When a user signs up via Supabase Auth, a profile entry is created in `profiles` and a set of default expense natures (`one-off`, `essential`, `extra`, `recurring`, `direct-debit`, `subscription`) are automatically seeded in `expense_natures`.
-
-#### B. Dynamic Share ID Population (`auto_populate_shared_user_id`)
-When User A inserts a record into `profile_shares` using User B's email, a database trigger automatically queries `profiles` and populates `shared_with_user_id` with User B's unique ID. This bridges existing accounts instantly.
-
-#### C. Real-Time Balance Ledger Sync (`update_account_balance`)
-Account balances are never manually calculated on insertion. Instead, a database-level trigger listens for any mutation on `transactions` and performs real-time arithmetic on the associated `accounts` balance.
-
-#### D. Case-Insensitive Category Deduplication (`prevent_duplicate_category`)
-To prevent database bloating and duplicate categories, a database-level trigger intercepts insertions on the `categories` table and rejects duplicate category names case-insensitively for any given user (e.g. preventing "Rent" if "rent" already exists).
+#### 3.2.8 `profile_shares`
+Stores couple-linking connections and statuses.
+* `id` (`uuid`, Primary Key): Default `gen_random_uuid()`.
+* `sharer_id` (`uuid`, Foreign Key): References `profiles(id) ON DELETE CASCADE`.
+* `shared_with_email` (`text`): Case-insensitive.
+* `shared_with_user_id` (`uuid`, Foreign Key, nullable): References `profiles(id) ON DELETE CASCADE`.
+* `status` (`text`): Allowed values: `'pending'`, `'accepted'`.
+* `created_at` (`timestamp with time zone`): Default `now()`.
 
 ---
 
-### Row-Level Security (RLS) Policy Design
+### 3.3 Database Triggers & Automations
 
-To prevent infinite loops and recursive executions during policy checks (e.g. querying `accounts` checking `profile_shares` which queries `accounts` again), we implement PostgreSQL `security definer` wrapper functions:
-1. `public.is_profile_shared_with_user(sharer_id uuid, viewer_id uuid)`: returns boolean.
-2. `public.are_users_partners(user_id_1 uuid, user_id_2 uuid)`: returns boolean.
-3. `public.can_user_access_account(account_id uuid, user_id uuid)`: returns boolean.
-
-These wrappers bypass RLS context inside their queries, fully breaking policy-checking recursion loops.
-
-#### Accounts Permissions
-* **Owner Access**: Complete CRUD access if `accounts.user_id = auth.uid()`.
-* **Collaborator Access**: Select/View access permitted if `public.is_profile_shared_with_user(user_id, auth.uid())` is `true`.
-
-#### Transactions Permissions (Fully Collaborative Workspace)
-* **Select/View**: Users can view transactions if they have access to the associated account and the transaction is not hidden.
-* **Collaborative Write/Insert**: Users can insert transactions into any account they have access to.
-* **Collaborative Edit/Update**: Users can edit and update categories, notes, and amounts on any transactions belonging to accounts they have access to.
-* **Collaborative Delete**: Users can delete transactions belonging to accounts they have access to.
-
-#### Saving Goals Permissions
-* **Owner Access**: Complete CRUD access.
-* **Partner Access**: Select/View access permitted if `is_shared = true` AND `public.are_users_partners(user_id, auth.uid())` is `true`.
+1. **Automatic Profile Seeding Triggers**:
+   - **Functions**: `public.handle_new_user()` and `public.seed_default_natures()`.
+   - **Mechanism**: Triggered on `insert` on the `auth.users` system table. Automatically populates the `public.profiles` table with user credentials, and triggers the dynamic insertion of default expense natures (`one-off`, `essential`, `extra`, `recurring`, `direct-debit`, `subscription`) inside `expense_natures` mapped to the new user.
+2. **Dynamic Share Bridge Trigger**:
+   - **Function**: `public.auto_populate_shared_user_id()`.
+   - **Mechanism**: Triggered `before insert or update` on `profile_shares`. If `shared_with_user_id` is null, it performs a case-insensitive query on `profiles.email` using `shared_with_email` to instantly link the users' IDs.
+3. **Real-Time Ledger Balance Sync Trigger**:
+   - **Function**: `public.update_account_balance()`.
+   - **Mechanism**: Triggered `after insert or update or delete` on `transactions`. Aggregates income (+) and expenses (-) belonging to the associated `account_id` and writes the calculated sum back to `accounts.balance` automatically.
+4. **Case-Insensitive Category Deduplication Trigger**:
+   - **Function**: `public.prevent_duplicate_category()`.
+   - **Mechanism**: Triggered `before insert or update` on `categories`. Triggers an exception if the user tries to insert a category name that matches an existing category case-insensitively (e.g., rejecting "groceries" if "Groceries" is present).
 
 ---
 
-## 4. NestJS Backend Microservice (REST Controllers & Services)
+### 3.4 Row-Level Security (RLS) Policy Design & Recursion Bypasses
 
-The backend is built following a modular, decoupled **NestJS** architecture, rather than Deno edge functions. It handles authentication, secure proxy query validations, statistical aggregations, and orchestrates the multi-tier AI model fallback hierarchy.
+To check cross-profile partner status within an RLS policy, querying `profile_shares` directly can trigger infinite recursion loops (e.g., `accounts` policy queries `profile_shares`, which triggers check on `profiles`, which triggers checking `accounts` again). 
 
-### Core Controllers & Routers:
+We solve this by defining PostgreSQL **`security definer`** wrapper functions. These functions execute with administrative privileges (`SECURITY DEFINER`) and bypass the current session's RLS policies to evaluate permission logic:
 
-1. **`DatabaseController` (`/db/query`)**
-   * **Purpose**: Secure client query proxy gateway. Receives chain query parameters from the React Native client's mock Supabase wrapper (`src/services/supabase.ts`), performs server-side schema verification, and executes the queries using a request-scoped Supabase client.
-2. **`DashboardController` (`/dashboard/stats`)**
-   * **Purpose**: Computes "Safe to Spend" disposable income and aggregates monthly income, monthly expenses, budget health scores, and upcoming bills.
-   * **Page-Specific AI Insights**: Prompts the AI (using a 1-sentence limit rule) to generate contextual coach warnings dynamically mapped to your frontend tabs (Accounts, Budgets, Transactions, and Analytics).
-3. **`AiChatController` (`/ai/chat`)**
-   * **Purpose**: Core conversational thread copilot. Features a **Local-to-Cloud fallback pipeline** (trying Local Ollama `gemma3:1b` for 5 seconds, falling back to Google Gemini `gemini-3.1-flash-lite`, and failing over to OpenAI `gpt-4o-mini`).
-   * **Autonomous CRUD Actions**: Converts user messages into actionable JSON payloads to execute CRUD actions on categories, budgets, and transactions directly on the database.
-4. **`AnalyticsController` (`/analytics`)**
-   * **Purpose**: Groups and color-codes spending by Category and Nature of Expense, outputting structured non-blue charting coordinates for the client's dual pie charts.
-5. **`AuthController` (`/auth/refresh`)**
-   * **Purpose**: Intercepts stale 401 client calls and executes silent session refreshes without logging out the active user session.
+```sql
+-- 1. Evaluates if user A has a share with user B
+CREATE OR REPLACE FUNCTION public.is_profile_shared_with_user(sharer_id uuid, viewer_id uuid)
+RETURNS boolean AS $$
+BEGIN
+    RETURN EXISTS (
+        SELECT 1 FROM public.profile_shares
+        WHERE (sharer_id = $1 AND shared_with_user_id = $2 AND status = 'accepted')
+           OR (sharer_id = $2 AND shared_with_user_id = $1 AND status = 'accepted')
+    );
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
 
----
+-- 2. Checks if two users are confirmed partners
+CREATE OR REPLACE FUNCTION public.are_users_partners(user_id_1 uuid, user_id_2 uuid)
+RETURNS boolean AS $$
+BEGIN
+    RETURN public.is_profile_shared_with_user($1, $2);
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
 
-## 5. React Native Screen Structure & Navigation
+-- 3. Verifies if a user has access to a specific account
+CREATE OR REPLACE FUNCTION public.can_user_access_account(account_id uuid, user_id uuid)
+RETURNS boolean AS $$
+DECLARE
+    owner_id uuid;
+BEGIN
+    SELECT user_id INTO owner_id FROM public.accounts WHERE id = $1;
+    IF owner_id = $2 THEN
+        RETURN true;
+    END IF;
+    RETURN public.is_profile_shared_with_user(owner_id, $2);
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+```
 
-The mobile application is structured around a central Tab Navigator (`AppNavigator.tsx`) wrapping 5 premium dashboard screens, and an authentication stack (`AuthNavigator.tsx`) for Login and Sign Up.
-
-### Screen Directory (`src/screens/`)
-
-1. **DashboardScreen (`DashboardScreen.tsx`)**:
-   - The primary command center containing the "Safe to Spend" hero panel, "Budget Health" score bar, a carousel of upcoming bills, smart insights list, and recent transactions.
-
-2. **Accounts & TogetherScreen (`TogetherScreen.tsx`)**:
-   - Rebranded as the **"Accounts"** tab with a high-end **`Wallet`** icon.
-   - The title dynamically adapts to the link state: **"Accounts Cockpit"** for solo users or **"Together Cockpit"** for linked couples.
-   - Includes:
-     - Combined joint account balance tracker (visible to couples).
-     - Connected Bank Accounts inline management (CRUD).
-     - Pots / Savings Goals dynamic unified Create/Edit/Delete CRUD modals, allowing modifications to pot names, target amounts, current saved balances, theme colors, and couple-sharing switches.
-     - Joint ledger spending comparative split progress bar (without Splitwise owes-debt messaging, visible to couples).
-     - Beautiful "Link Partner Workspace" CTA card displayed to unlinked users with single-tap invitation triggers.
-     - Profile sharing triggers for full bidirectional workspace linking.
-
-3. **TransactionsScreen (`TransactionsScreen.tsx`)**:
-   - The main historical ledger showing category-specific transactions with inline editing via `TransactionForm.tsx` and custom month selectors.
-
-4. **AnalyticsScreen (`AnalyticsScreen.tsx`)**:
-   - Dual pie charts tracking monthly spending breakdowns by both Category and Nature of Expense, utilizing custom brand colors with zero blue elements.
-
-5. **SettingsScreen (`SettingsScreen.tsx`)**:
-   - System controls for changing passwords, unlinking workspaces, viewing pending profile share invites, and logging out.
-
-6. **Login & Signup Screens (`LoginScreen.tsx` / `SignupScreen.tsx`)**:
-   - Form wizards for authentication with integrated safe area padding and dark-mode toggles.
-
-7. **AI Chat Cockpit (`AiChatScreen.tsx`)**:
-   - A dedicated tab showing a premium conversational thread where users can query accounts and instruct the local Gemma 3 model to perform database insertions (like categories and transactions) with real-time inline receipt cards.
+#### Row-Level Security (RLS) Rules:
+* **`profiles`**: Owner read/write.
+* **`accounts`**:
+  * Owner has full CRUD if `accounts.user_id = auth.uid()`.
+  * Partners have read access via `public.is_profile_shared_with_user(user_id, auth.uid())`.
+* **`transactions`**:
+  * Insert: Allowed if `public.can_user_access_account(account_id, auth.uid())` is true.
+  * Select/Update/Delete: Allowed if `public.can_user_access_account(account_id, auth.uid())` is true and `is_hidden = false` (or `transactions.user_id = auth.uid()` to view hidden files).
+* **`saving_goals`**:
+  * Owner has full CRUD.
+  * Partners can view shared pots if `is_shared = true` AND `public.are_users_partners(user_id, auth.uid())` is true.
 
 ---
 
-## 6. Local Development Setup
+## 4. NestJS Backend Microservice Architecture
 
-To run this project on your machine, you must launch three local instances: a local Supabase PostgreSQL container, the NestJS backend microservice, and the Metro Expo mobile bundler.
+The backend is built as a modular **NestJS** microservice. Rather than using standard edge functions, it consolidates database proxies, statistics calculations, and AI model fallbacks into structured, typed REST endpoints.
 
-### Prerequisites
+```
+Incoming Request (Bearer JWT)
+       │
+  [AuthGuard] (Extracts & verifies token with Supabase Auth)
+       │
+  [SupabaseService] (Instantiates Request-Scoped Supabase Client with User JWT)
+       │
+       ├─> DatabaseController (`/db/query`) ───> Executes client queries natively with RLS
+       ├─> DashboardController (`/dashboard`) ─> Compiles stats & invokes AI insights
+       └─> AiChatController (`/ai`) ───────────> Executes 3-tier fallback LLM agent
+```
+
+### 4.1 Token Forwarding & Request-Scoped Client Lifecycle
+To maintain zero-trust security on server-side requests:
+1. **The AuthGuard (`src/auth/auth.guard.ts`)**: Extracts the `Bearer` token from the HTTP `Authorization` header, validates it using Supabase, and attaches the `user` and `token` object directly to the NestJS `Request` context.
+2. **Request-Scoped Supabase Client (`src/db/supabase.service.ts`)**:
+   - Registered with `@Injectable({ scope: Scope.REQUEST })`.
+   - Injects the active `Request` object and extracts `request.token`.
+   - Instantiates a fresh `SupabaseClient` with the user's active JWT:
+     ```typescript
+     createClient(supabaseUrl, supabaseKey, {
+       global: { headers: { Authorization: `Bearer ${token}` } }
+     })
+     ```
+   - This ensures all operations executed by the backend are tracked in PostgreSQL under the authenticated user's session, respecting RLS.
+
+---
+
+### 4.2 REST Controllers Catalog
+
+| Controller Prefix | Route Path | HTTP Method | Guard | Request Body / Query Params | Purpose / Service Call |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **`/auth`** | `/auth/refresh` | `POST` | None | None | Silent JWT refresh on token expiration. |
+| **`/db`** | `/db/query` | `POST` | `Auth` | `query`, `table`, `method`, `args` | **Generic Query Proxy**: Executes queries using the user's request-scoped client. |
+| **`/dashboard`**| `/dashboard/stats` | `GET` | `Auth` | None | Compiles "Safe to Spend" metrics, budget health, upcoming bills, and page insights. |
+| **`/analytics`**| `/analytics` | `GET` | `Auth` | `month` | Groups and colors expenditures by Category and Nature of Expense. |
+| **`/ai`** | `/ai/chat` | `POST` | `Auth` | `message`, `modelId` (optional) | Core conversational thread copilot with tool execution capability. |
+| | `/ai/models` | `GET` | `Auth` | None | Lists available AI model configurations. |
+| **`/accounts`** | `/accounts` | `GET` | `Auth` | None | Fetches all accounts (owned + partner shared). |
+| | `/accounts` | `POST` | `Auth` | Account details payload | Creates a new financial account. |
+| | `/accounts` | `PUT` | `Auth` | Account payload, `?id=uuid` | Updates account details (name, type, balance). |
+| | `/accounts` | `DELETE`| `Auth` | `?id=uuid` | Deletes an account. |
+| **`/transactions`**| `/transactions` | `GET` | `Auth` | `?limit=50&month=YYYY-MM` | Fetches ledger transactions with hide-from-partner checks. |
+| | `/transactions` | `POST` | `Auth` | Transaction payload | Creates a ledger record and updates account balance. |
+| | `/transactions` | `PUT` | `Auth` | Transaction payload, `?id=uuid` | Updates a ledger record. |
+| | `/transactions` | `DELETE`| `Auth` | `?id=uuid` | Deletes a ledger record. |
+| **`/categories`**| `/categories` | `GET` | `Auth` | None | Fetches categories. |
+| | `/categories` | `POST` | `Auth` | Category payload | Creates a custom category. |
+| **`/expense-natures`**| `/expense-natures`| `GET` | `Auth` | None | Fetches default and custom expense natures. |
+| | `/expense-natures`| `POST` | `Auth` | Nature payload | Creates a custom expense nature. |
+| **`/budgets`** | `/budgets` | `GET` | `Auth` | `?month=YYYY-MM` | Fetches budget ceilings. |
+| | `/budgets` | `POST` | `Auth` | Budget payload | Creates a category budget ceiling. |
+| **`/user`** | `/user/profile` | `GET` | `Auth` | None | Fetches user profile metadata. |
+
+---
+
+## 5. AI Copilot & Fallback Orchestration
+
+The application features a modular, private-first AI copilot. All system prompts are decoupled from execution logic inside `src/services/ai/prompts.ts` to ensure clean, structured management.
+
+```
+         Conversational Request
+                   │
+         [Ollama Local Gemma 3] (11434 / Free)
+                   │  (If offline/unavailable)
+                   ▼
+         [Google Gemini Flash Lite] (Cheapest Cloud / $0.10 / 1M or Free Tier)
+                   │  (If rate-limit/API fail)
+                   ▼
+         [OpenAI GPT-5 Nano] (Cheapest Cloud Input / $0.05 / 1M)
+```
+
+### 5.1 Local-to-Cloud Fallback Chain & Pricing Matrix
+To control operating costs and maintain privacy, the backend uses a strict local-to-cloud fallback chain managed inside `AiService` (`src/services/ai.service.ts`):
+
+1. **Ollama (`gemma3:1b` / Free)**:
+   - **Cost**: $0.00 / free.
+   - **Host**: Runs locally on `http://localhost:11434`.
+   - **Action**: Handled as the primary agent. If the local container is online and responding, it processes the request.
+2. **Google Gemini (`gemini-2.5-flash-lite` / Cheap Fallback)**:
+   - **Cost**: $\$0.10$ per 1M input tokens, $\$0.40$ per 1M output tokens (also available via Google AI Studio's Free Tier / $0.00).
+   - **Action**: Secondary operational baseline. If Ollama fails, times out, or returns a 500/connection error, the client fails over silently.
+3. **OpenAI (`gpt-5-nano` / Secondary Failover)**:
+   - **Cost**: $\$0.05$ per 1M input tokens, $\$0.40$ per 1M output tokens.
+   - **Action**: Secondary failover gate. Triggered if both Ollama and Gemini APIs encounter downtime or rate-limits.
+
+---
+
+### 5.2 Structured Prompt Construction
+* **System Prompt Core (`buildSystemPrompt`)**: Combines the user's financial profile, partner connection state, list of accounts, recent spending metrics, and custom categories into a single context block.
+* **Dashboard Insights Prompt (`buildDashboardInsightsPrompt`)**: Focuses on generating 1-sentence warnings on financial tabs (Analytics, Budgets, Accounts, Ledger). It enforces a strict one-sentence limit rule so insights do not overwhelm mobile dashboards.
+
+---
+
+### 5.3 Autonomous AI CRUD Actions (Function Calling)
+The AI agent operates with functional capability. It converts user messages into JSON payloads to trigger transactional actions on categories, budgets, and transactions directly on the database (located inside `src/services/ai/actions.ts`):
+
+```typescript
+export interface AiActionPayload {
+  action: 'create_transaction' | 'create_category' | 'create_budget';
+  parameters: Record<string, any>;
+}
+```
+
+* **Interactive Receipt Render**: When the AI successfully creates a category or transaction, the client intercepts the execution payload inside `AiChatScreen.tsx` and renders a beautiful inline interactive confirmation card instead of a standard text box.
+
+---
+
+## 6. React Native Mobile App Architecture
+
+The Expo application (`/finance-app`) is structured around modular screens and persistent Zustand state stores.
+
+### 6.1 Screen Directory (`src/screens/`)
+
+1. **`DashboardScreen`**:
+   - Displays the "Safe to Spend" hero layout with dynamic balances.
+   - Includes the "Budget Health" circular indicator.
+   - Renders a horizontal carousel of upcoming monthly bills and dynamic AI-generated coach insights.
+2. **`TogetherScreen`**:
+   - Rebranded "Accounts" tab using a `Wallet` icon.
+   - Displays combined couple balance, list of connected banks, and savings pots.
+   - Features custom savings pots modal CRUD (creating, editing targets, current balances, and theme colors).
+   - Shows split progress ledger bars comparison.
+   - Incorporates a beautiful Settings-link layout card for unlinked users to share invitations.
+3. **`TransactionsScreen`**:
+   - Ledger log with custom month filters and category badges.
+   - Form controls to add/edit transactions with quick "Hide from partner" toggles.
+4. **`AnalyticsScreen`**:
+   - Dual pie charts tracking category spending and natures breakdown.
+   - Configured with the strict "no blue" color palette and themed center hole.
+5. **`AiChatScreen`**:
+   - Dialogue console supporting 14 active model selectors.
+   - Renders receipt cards for AI actions.
+6. **`SettingsScreen`**:
+   - Workspace unlinking, pending invitations checklist, security configurations, and dark mode toggles.
+7. **`LoginScreen` / `SignupScreen`**:
+   - Clean, safe-area padded registration form wizard.
+
+---
+
+### 6.2 Zustand Global State Stores (`src/store/`)
+
+State is managed via **Zustand** stores, leveraging persistent storage where appropriate.
+
+#### 6.2.1 `useAuthStore.ts` (Authentication & Session Persistence)
+Manages user credentials, access tokens, and session persistence using Expo's standard key-value storage.
+* **State Variables**:
+  * `user`: Profile metadata.
+  * `session`: Current authentication session.
+  * `token`: Active JWT access token.
+  * `partnerProfile`: Connected partner metadata.
+  * `isLinked`: Boolean indicating couple link state.
+* **Actions**:
+  * `signIn(email, password)`: Authenticates user, stores JWT.
+  * `signUp(email, password, metadata)`: Executes user registration.
+  * `signOut()`: Triggers clean-up and resets session storage.
+  * `fetchPartnerStatus()`: Syncs profile shares bidirectionally.
+
+#### 6.2.2 `useThemeStore.ts` (Adaptive Visual System)
+Tracks theme preferences and persists choices locally.
+* **State Variables**:
+  * `theme`: Current layout mode: `'light'` or `'dark'`.
+* **Actions**:
+  * `toggleTheme()`: Swaps between `'light'` and `'dark'` instantly.
+  * `setTheme(theme)`: Sets the current theme.
+
+---
+
+## 7. Frontend Services & API Configurations
+
+The frontend optimizes network communications using clean abstractions and comprehensive TypeScript typing.
+
+### 7.1 Unified HTTP Network Client (`src/services/api.ts`)
+Rather than depending on third-party HTTP clients, the app uses a native, high-performance client wrapper called `callEdgeFunction`. It performs legacy edge function URL mapping, processes error recovery, and handles automated session refreshing:
+
+* **Automated Silent JWT Refresh**:
+  If a network request returns a `401 Unauthorized` response:
+  1. The client intercepts the error.
+  2. Invokes `/auth/refresh` on the backend silently.
+  3. Updates the active JWT token inside `useAuthStore.ts`.
+  4. Retries the failed original request with the new access token.
+  5. If the refresh failover fails, it signs out the user safely.
+
+---
+
+### 7.2 Active Model Selector Matrix (14 Selectors)
+The `MODELS` constant inside `src/types/ai.ts` defines 14 model selectors available on the AI dialogue console, grouped by provider:
+
+1. **Auto-Fallback (`default`)**: Default option; routes request through the local-to-cloud pipeline.
+2. **Local Ollama (`gemma3:1b`)**: Runs locally for offline processing.
+3. **OpenAI Models**:
+   - `gpt-5-nano` (translation and text sorting)
+   - `gpt-4.1-nano` (budget-friendly large context classification)
+   - `gpt-4o-mini` (fast lightweight chat pipeline)
+   - `gpt-5.4-nano` (intent extraction router utility)
+   - `gpt-4.1-mini` (low-latency reasoning)
+4. **Google Gemini Models**:
+   - `gemini-2.5-flash-lite` (cheapest operational default)
+   - `gemini-3.1-flash-lite` (discounted compact processing)
+   - `gemini-2.5-flash` (fast multimodal processing)
+   - `gemini-3-flash-preview` (testing next-gen preview features)
+   - `gemini-3.5-flash` (advanced deep text formatting)
+
+---
+
+## 8. Local Development Setup
+
+Follow these steps to launch the entire development environment on your machine.
+
+### 8.1 Prerequisites
 * **Docker Desktop**: Installed and running.
-* **Node.js (v18+) & npm** (v9+).
-* **Supabase CLI** (installed via Homebrew: `brew install supabase/tap/supabase` or npm).
+* **Node.js (v18+) & npm (v9+)**.
+* **Supabase CLI**:
+  ```bash
+  brew install supabase/tap/supabase
+  ```
 
 ---
 
-### Step-by-Step Environment Setup
+### 8.2 Step-by-Step Environment Setup
 
-#### Step 1: Initialize the Supabase Local DB
+#### Step 1: Initialize the Local Supabase Database
 1. Open Docker Desktop.
-2. In the root of the frontend folder (`/Users/eduardobrito/Desktop/finance-app`), start the Supabase database instance:
+2. Navigate to the frontend directory (`/Users/eduardobrito/Desktop/finance-app`) and start Supabase:
    ```bash
    supabase start
    ```
-   *Note: This spins up PostgreSQL on port 54321, applying all migration scripts automatically.*
+   *Note: This starts PostgreSQL and Docker containers, and runs all migration scripts located under `supabase/migrations/` automatically.*
 
-#### Step 2: Boot the NestJS Backend (`finance-app-backend`)
-1. Open a new terminal window and navigate to the backend service:
+#### Step 2: Boot the NestJS Backend Microservice
+1. Open a new terminal and navigate to the backend service:
    ```bash
    cd /Users/eduardobrito/Desktop/finance-app-backend
    ```
-2. Install npm modules and configure your `.env` file from `.env.example`.
-3. Start the NestJS hot-reload developer server:
+2. Copy the example environment file and configure variables:
+   ```bash
+   cp .env.example .env
+   ```
+3. Install dependencies and start the backend in hot-reload mode:
+   ```bash
+   npm install
+   ```
    ```bash
    npm run start:dev
    ```
-   *The console will print `Nest application successfully started` on `http://localhost:3000`.*
+   *The console should output `Nest application successfully started` on `http://localhost:3000`.*
 
-#### Step 3: Configure the Mobile Client IP Environment (`.env`)
-1. Find your computer's local network Wi-Fi IPv4 address (e.g., `192.168.4.25`).
-2. Open `/Users/eduardobrito/Desktop/finance-app/.env` and configure `EXPO_PUBLIC_BACKEND_URL`:
+#### Step 3: Configure the Frontend IP Address
+1. Find your computer's local Wi-Fi IPv4 address (do **not** use `127.0.0.1` or `localhost`, as physical mobile devices or simulators will fail to reach it).
+2. Open `/Users/eduardobrito/Desktop/finance-app/.env` and update the backend URL:
    ```env
-   # Set to your computer's local Wi-Fi IP address (do NOT use 127.0.0.1 or localhost)
-   EXPO_PUBLIC_BACKEND_URL=http://192.168.4.25:3000
+   EXPO_PUBLIC_BACKEND_URL=http://192.168.1.100:3000
    ```
 
-#### Step 4: Start the Mobile Metro Bundler
-1. In the frontend folder (`/Users/eduardobrito/Desktop/finance-app`), boot up Expo:
+#### Step 4: Launch the Mobile App Metro Bundler
+1. Navigate to the frontend directory:
+   ```bash
+   cd /Users/eduardobrito/Desktop/finance-app
+   ```
+2. Install dependencies and boot the Metro server:
    ```bash
    npm install
+   ```
+   ```bash
    npm run start
    ```
-2. Open **Expo Go** on your physical phone (connected to the **same Wi-Fi network** as your computer) and scan the QR code displayed in your terminal.
+3. Open **Expo Go** on your physical iOS/Android phone (connected to the same Wi-Fi network) and scan the QR code printed in the terminal, or launch an emulator.
