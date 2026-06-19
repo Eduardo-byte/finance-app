@@ -4,6 +4,26 @@ This guide details the complete, step-by-step instructions to deploy the entire 
 
 ---
 
+## 🧭 Quick Navigator (Table of Contents)
+*   **[Live Production Architecture Blueprint](#live-production-architecture-blueprint)**
+    *   [Server-to-Server Trust Model](#server-to-server-trust-model)
+*   **[Section 1: Migrating Supabase to Cloud Production](#-section-1-migrating-supabase-to-cloud-production)**
+    *   [Option A: The Supabase CLI Pipeline (Highly Recommended)](#option-a-the-supabase-cli-pipeline-highly-recommended)
+    *   [Option B: The Supabase SQL Editor Pipeline (Fallback)](#option-b-the-supabase-sql-editor-pipeline-fallback)
+    *   [Step 5: Post-Database Deployment Actions](#step-5-post-database-deployment-actions)
+*   **[Section 2: Deploying NestJS Backend to Render](#️-section-2-deploying-nestjs-backend-to-render)**
+    *   [Step 1: Connect your Repository to Render](#step-1-connect-your-repository-to-render)
+    *   [Step 2: Configure Web Service Parameters](#step-2-configure-web-service-parameters)
+    *   [Step 3: Populate Production Environment Variables on Render](#step-3-populate-production-environment-variables-on-render)
+*   **[Section 3: Deploying Frontend Live on Expo / EAS](#-section-3-deploying-frontend-live-on-expo--eas)**
+    *   [Step 1: Log in and link EAS CLI](#step-1-log-in-and-link-eas-cli)
+    *   [Step 2: Injecting Environment Variables at Build-Time](#step-2-injecting-environment-variables-at-build-time)
+    *   [Step 3: Trigger the Native Standalone Android Compilation (EAS Build)](#step-3-trigger-the-native-standalone-android-compilation-eas-build)
+    *   [Step 4: Over-the-Air Live Releases (EAS Update)](#step-4-over-the-air-live-releases-eas-update)
+*   **[Section 4: Production Coordination Checklist](#-section-4-production-coordination-checklist)**
+
+---
+
 ## 🗺️ Live Production Architecture Blueprint
 
 In production, the architecture shifts from a single-machine local setup to a secure, decoupled cloud-hosted network:
@@ -133,9 +153,9 @@ Click the **Environment** tab on your Render Web Service dashboard and add the f
 | `SUPABASE_KEY` | `your_live_service_role_secret_key` | **CRITICAL:** Use your secure **`service_role` secret key** (found in Supabase API settings). This key bypasses RLS on the server so NestJS can compile complex math stats securely, while protecting individual accounts under backend JWT auth guards. |
 | `MAGIC_LINK_REDIRECT_URL` | `https://your-frontend-redirect` | Redirect callback URL for magic logins. |
 | `GEMINI_API_KEY` | `AI_STUDIO_KEY` | Your live Google AI Studio API key. |
-| `GEMINI_MODEL` | `gemini-3.1-flash-lite` | Recommended for blazingly fast response times in production. |
+| `GEMINI_MODEL` | `gemini-2.5-flash-lite` | Recommended fallback default model (gemini-2.5-flash-lite). |
 | `OPENAI_API_KEY` | `sk-proj-...` | Your live OpenAI API key (for secondary fallback). |
-| `OPENAI_MODEL` | `gpt-4o-mini` | Recommended OpenAI fallback model. |
+| `OPENAI_MODEL` | `gpt-5-nano` | Recommended secondary failover default model (gpt-5-nano). |
 | `OLLAMA_URL` | `http://your-ollama-host` | Keep unpopulated or set if you run a private, hosted GPU instance. |
 
 *Click **Save Changes** and Render will trigger its initial deployment build pipeline. Once compiled, you will receive a permanent live URL, such as:* `https://your-backend.onrender.com`
