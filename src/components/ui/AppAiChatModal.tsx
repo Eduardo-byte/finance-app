@@ -16,42 +16,13 @@ import { Send, X, Bot, User, ArrowLeftRight, FolderPlus, Sparkles } from 'lucide
 
 import { useAppTheme } from '../../theme';
 import { callEdgeFunction } from '../../services/api';
+import { MODELS, type Message } from '../../types/ai';
 
 // UI Components
 import { AppCard } from './AppCard';
 import { AppText } from './AppText';
 import { AppBadge } from './AppBadge';
 import { AmountText } from './AmountText';
-
-const MODELS = [
-    // ⚙️ Core / Local defaults
-    { id: 'default', name: 'Auto-Fallback', icon: '✨', provider: 'local', model: 'default' },
-    { id: 'ollama', name: 'Local Ollama', icon: '🦙', provider: 'ollama', model: 'gemma3:1b' },
-
-    // ♊ Google Gemini Models (Generations 1.5, 2.0, 2.5, 3.1 & 3.5)
-    { id: 'gemini-3.5-flash', name: 'Gemini 3.5 Flash', icon: '♊', provider: 'gemini', model: 'gemini-3.5-flash' },
-    { id: 'gemini-3.1-lite', name: 'Gemini 3.1 Lite', icon: '♊', provider: 'gemini', model: 'gemini-3.1-flash-lite' },
-    { id: 'gemini-2.5-pro', name: 'Gemini 2.5 Pro', icon: '♊', provider: 'gemini', model: 'gemini-2.5-pro' },
-    { id: 'gemini-2.5-flash', name: 'Gemini 2.5 Flash', icon: '♊', provider: 'gemini', model: 'gemini-2.5-flash' },
-    { id: 'gemini-2.0-flash', name: 'Gemini 2.0 Flash', icon: '♊', provider: 'gemini', model: 'gemini-2.0-flash' },
-    { id: 'gemini-2.0-lite', name: 'Gemini 2.0 Lite', icon: '♊', provider: 'gemini', model: 'gemini-2.0-flash-lite' },
-    { id: 'gemini-1.5-flash', name: 'Gemini 1.5 Flash', icon: '♊', provider: 'gemini', model: 'gemini-1.5-flash' },
-
-    // 💬 OpenAI Models (Flagships & Reasoning Models)
-    { id: 'gpt-4o-mini', name: 'GPT-4o Mini', icon: '💬', provider: 'openai', model: 'gpt-4o-mini' },
-    { id: 'gpt-4o', name: 'GPT-4o', icon: '💬', provider: 'openai', model: 'gpt-4o' },
-    { id: 'o3-mini', name: 'o3-Mini', icon: '🧠', provider: 'openai', model: 'o3-mini' },
-    { id: 'o1-mini', name: 'o1-Mini', icon: '🧠', provider: 'openai', model: 'o1-mini' },
-    { id: 'o1', name: 'o1', icon: '🧠', provider: 'openai', model: 'o1' },
-];
-
-interface Message {
-    id: string;
-    role: 'user' | 'assistant' | 'system';
-    content: string;
-    actionExecuted?: any;
-    timestamp: Date;
-}
 
 interface AppAiChatModalProps {
     visible: boolean;
@@ -68,6 +39,9 @@ export const AppAiChatModal = ({ visible, onClose, initialPrompt }: AppAiChatMod
     const flatListRef = useRef<FlatList>(null);
     const hasTriggeredInitial = useRef(false);
 
+    const selectedModelRef = useRef(selectedModel);
+    selectedModelRef.current = selectedModel;
+
     // Auto-trigger Gemma for tapped insights
     const autoTriggerPrompt = useCallback(async (promptText: string, welcomeMsg: Message) => {
         if (hasTriggeredInitial.current) return;
@@ -78,8 +52,8 @@ export const AppAiChatModal = ({ visible, onClose, initialPrompt }: AppAiChatMod
             const result = await callEdgeFunction('ai-chat', 'POST', {
                 message: `Analyze and give me expert advice on this insight: "${promptText}". Tell me concrete ways to improve this. Keep your reply mathematically detailed but extremely direct (max 3 sentences).`,
                 history: [],
-                provider: selectedModel.provider,
-                model: selectedModel.model
+                provider: selectedModelRef.current.provider,
+                model: selectedModelRef.current.model
             });
 
             const assistantMsg: Message = {
@@ -108,7 +82,7 @@ export const AppAiChatModal = ({ visible, onClose, initialPrompt }: AppAiChatMod
         } finally {
             setIsLoading(false);
         }
-    }, [selectedModel]);
+    }, []);
 
     // Initialize/Reset chat list when modal opens
     useEffect(() => {
