@@ -20,11 +20,21 @@ Here is the log of completed tasks for the premium Monthly Household Cashflow re
   4. Added a PostgreSQL update security policy on `public.profiles` allowing users to edit their `payday_day` and `minimum_safe_buffer` fields.
 - **Verification**: Verified SQL script syntax and trigger constraints; trigger handles bidirectional sync for compatibility seamlessly.
 
+### 3. Audited Existing Codebase & Created Rebuild Map (Milestone 1)
+- **File created**: `/Users/eduardobrito/Desktop/finance-app/DOCS/rebuild_map.md`
+- **What was done**:
+  1. Audited all React Native pages, styles, navigation configurations, and screens.
+  2. Audited NestJS backend microservices, controllers, services, database connection adapters, and AI prompt providers.
+  3. Classified every single component and service into a robust "Reuse, Refactor, Move, or Delete" matrix, protecting your working codebase from deletions.
+  4. Defined the exact strategy for the first safe task: Milestone 2 Navigation shell refactor.
+- **Verification**: Reviewed map properties; fully compliant with PRD and ChatGPT constraints.
+
 ---
 
 ## How to Test This in the Frontend
-*Since this is a database migration and schema setup milestone:*
+*Since this is a database migration and a structural codebase audit:*
 1. Boot up local Supabase database using `supabase start` or check direct table configurations in Supabase Studio.
 2. Confirm that the `scope` column exists on the `transactions` table with a default of `'shared'`.
-3. Try updating a transaction's `scope` to `'private'` and verify that its `is_hidden` column automatically flips to `true`.
-4. Try updating a transaction's `is_hidden` to `true` and verify that its `scope` automatically flips to `'private'`.
+3. Try updating a transaction's `scope` to `'private'` and verify that its `is_hidden` column automatically flips to `true` (and vice-versa).
+4. Review the newly produced `/Users/eduardobrito/Desktop/finance-app/DOCS/rebuild_map.md` to confirm the planned screen transitions are accurate and complete.
+
