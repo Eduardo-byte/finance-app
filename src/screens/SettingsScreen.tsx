@@ -84,15 +84,15 @@ export const SettingsScreen = () => {
                     .eq('status', 'pending');
 
                 if (receivedPending && receivedPending.length > 0) {
-                    const sharerIds = receivedPending.map(r => r.sharer_id);
+                    const sharerIds = receivedPending.map((r: any) => r.sharer_id);
                     const { data: profiles } = await supabase
                         .from('profiles')
                         .select('id, email')
                         .in('id', sharerIds);
 
-                    const mappedReceived = receivedPending.map(r => ({
+                    const mappedReceived = receivedPending.map((r: any) => ({
                         ...r,
-                        sharer_email: profiles?.find(p => p.id === r.sharer_id)?.email || 'Unknown'
+                        sharer_email: profiles?.find((p: any) => p.id === r.sharer_id)?.email || 'Unknown'
                     }));
                     setIncomingInvites(mappedReceived);
                 } else {

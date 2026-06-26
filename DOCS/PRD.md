@@ -17,6 +17,13 @@ AI should help us log transactions, create budgets, answer questions, and explai
 
 ---
 
+## ⚠️ CRITICAL LOGGING RULE (MUST ALWAYS FOLLOW)
+You **MUST ALWAYS** update the task log file `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md` immediately upon completing **any task or milestone**, detailing exactly what was done, files created/modified, how it was verified, and explicit testing instructions in the frontend. 
+
+**This logging must occur before requesting user confirmation or marking any milestone complete.**
+
+---
+
 ## 🛠️ The Strict Process (For every milestone)
 Any AI implementing these milestones must be **100% compliant** with the strict development and testing rules located at:
 👉 `/Users/eduardobrito/Desktop/finance-app-backend/DOCS/Rules.md`
@@ -82,16 +89,16 @@ interface TransactionDraft {
   - [x] 1.2 Inspect NestJS backend modules, controllers, services, and repositories.
   - [x] 1.3 Produce a clean Rebuild Map detailing what code can be reused, refactored, moved, or deleted.
 
-- [ ] **Milestone 2**: **Refactor Navigation Shell to exactly 5 Tabs**
-  - [ ] 2.1 Refactor navigation to show exactly: Dashboard, AI Assistant, Money Hub, Transactions, Analytics.
-  - [ ] 2.2 Remove Settings from bottom tab bar and push it elegantly behind a top-right Cog button on Dashboard/Money Hub headers.
-  - [ ] 2.3 Verify tab navigation and screen headers load correctly with the theme.
+- [x] **Milestone 2**: **Refactor Navigation Shell to exactly 5 Tabs**
+  - [x] 2.1 Refactor navigation to show exactly: Dashboard, AI Assistant, Money Hub, Transactions, Analytics.
+  - [x] 2.2 Remove Settings from bottom tab bar and push it elegantly behind a top-right Cog button on Dashboard/Money Hub headers.
+  - [x] 2.3 Verify tab navigation and screen headers load correctly with the theme.
 
-- [ ] **Milestone 3**: **Move Existing Accounts/Budgets/Categories into Money Hub**
-  - [ ] 3.1 Create unified `MoneyHubScreen.tsx` with 5 clear, modular sub-components: AccountsTab, BudgetsTab, BillsTab, SavingsTab, CategoriesTab.
-  - [ ] 3.2 Adapt and move the accounts logic and modals from `TogetherScreen` into AccountsTab.
-  - [ ] 3.3 Move budgets UI and creation logic from `BudgetsScreen` into BudgetsTab.
-  - [ ] 3.4 Ensure each component is clean and strictly under the 500-line layout constraints.
+- [x] **Milestone 3**: **Move Existing Accounts/Budgets/Categories into Money Hub**
+  - [x] 3.1 Create unified `MoneyHubScreen.tsx` with 5 clear, modular sub-components: AccountsTab, BudgetsTab, BillsTab, SavingsTab, CategoriesTab.
+  - [x] 3.2 Adapt and move the accounts logic and modals from `TogetherScreen` into AccountsTab.
+  - [x] 3.3 Move budgets UI and creation logic from `BudgetsScreen` into BudgetsTab.
+  - [x] 3.4 Ensure each component is clean and strictly under the 500-line layout constraints.
 
 - [ ] **Milestone 4**: **Rebuild AI Assistant Action Flow (Backend)**
   - [ ] 4.1 Implement backend `AiToolRegistry` and `AiActionRouter` allowing the LLM to request actions (max 3 loops).
