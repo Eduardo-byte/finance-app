@@ -77,10 +77,10 @@ interface TransactionDraft {
   - [x] 0.2 Implement a BEFORE INSERT/UPDATE PostgreSQL trigger to keep `is_hidden = true` and `scope = 'private'` fully in sync.
   - [x] 0.3 Add profile RLS policies allowing updates to `payday_day` and `minimum_safe_buffer`.
 
-- [ ] **Milestone 1**: **Audit Current App Structure & Produce Rebuild Map**
-  - [ ] 1.1 Inspect current React Native navigation & screens (Dashboard, Together, Budgets, AI Chat, Transactions, Analytics, Settings).
-  - [ ] 1.2 Inspect NestJS backend modules, controllers, services, and repositories.
-  - [ ] 1.3 Produce a clean Rebuild Map detailing what code can be reused, refactored, moved, or deleted.
+- [x] **Milestone 1**: **Audit Current App Structure & Produce Rebuild Map**
+  - [x] 1.1 Inspect current React Native navigation & screens (Dashboard, Together, Budgets, AI Chat, Transactions, Analytics, Settings).
+  - [x] 1.2 Inspect NestJS backend modules, controllers, services, and repositories.
+  - [x] 1.3 Produce a clean Rebuild Map detailing what code can be reused, refactored, moved, or deleted.
 
 - [ ] **Milestone 2**: **Refactor Navigation Shell to exactly 5 Tabs**
   - [ ] 2.1 Refactor navigation to show exactly: Dashboard, AI Assistant, Money Hub, Transactions, Analytics.
