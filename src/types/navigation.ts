@@ -5,12 +5,15 @@ export type AuthStackParamList = {
 
 export type AppTabsParamList = {
   Dashboard: undefined;
-  Together: undefined;
-  Budgets: undefined;
+  AiAssistant: undefined;
+  MoneyHub: undefined;
   Transactions: undefined;
   Analytics: undefined;
+};
+
+export type AppStackParamList = {
+  MainTabs: undefined;
   Settings: undefined;
-  AiChat: undefined;
 };
 
 export type RootStackParamList = {

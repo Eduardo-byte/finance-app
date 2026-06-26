@@ -1,19 +1,20 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { AppTabsParamList } from '../types/navigation';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { AppTabsParamList, AppStackParamList } from '../types/navigation';
 import { DashboardScreen } from '../screens/DashboardScreen';
-import { TogetherScreen } from '../screens/TogetherScreen';
-import { BudgetsScreen } from '../screens/BudgetsScreen';
+import { MoneyHubScreen } from '../screens/MoneyHubScreen';
 import { TransactionsScreen } from '../screens/TransactionsScreen';
 import { AnalyticsScreen } from '../screens/AnalyticsScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { AiChatScreen } from '../screens/AiChatScreen';
-import { LayoutDashboard, ArrowLeftRight, Settings, PieChart, Flame, Wallet, Sparkles } from 'lucide-react-native';
+import { LayoutDashboard, ArrowLeftRight, PieChart, Wallet, Sparkles } from 'lucide-react-native';
 import { useAppTheme } from '../theme';
 
 const Tab = createBottomTabNavigator<AppTabsParamList>();
+const Stack = createNativeStackNavigator<AppStackParamList>();
 
-export const AppNavigator = () => {
+const MainTabsNavigator = () => {
     const { colors } = useAppTheme();
 
     return (
@@ -51,18 +52,21 @@ export const AppNavigator = () => {
                 }}
             />
             <Tab.Screen
-                name="Together"
-                component={TogetherScreen}
+                name="AiAssistant"
+                component={AiChatScreen}
                 options={{
-                    title: 'Accounts',
-                    tabBarIcon: ({ color, size }) => <Wallet color={color} size={size} />,
+                    title: 'AI Assistant',
+                    headerTitle: 'AI Financial Assistant 🤖',
+                    tabBarIcon: ({ color, size }) => <Sparkles color={color} size={size} />,
                 }}
             />
             <Tab.Screen
-                name="Budgets"
-                component={BudgetsScreen}
+                name="MoneyHub"
+                component={MoneyHubScreen}
                 options={{
-                    tabBarIcon: ({ color, size }) => <Flame color={color} size={size} />,
+                    title: 'Money Hub',
+                    headerShown: false,
+                    tabBarIcon: ({ color, size }) => <Wallet color={color} size={size} />,
                 }}
             />
             <Tab.Screen
@@ -79,21 +83,34 @@ export const AppNavigator = () => {
                     tabBarIcon: ({ color, size }) => <PieChart color={color} size={size} />,
                 }}
             />
-            <Tab.Screen
-                name="AiChat"
-                component={AiChatScreen}
-                options={{
-                    title: 'AI Chat',
-                    tabBarIcon: ({ color, size }) => <Sparkles color={color} size={size} />,
-                }}
+        </Tab.Navigator>
+    );
+};
+
+export const AppNavigator = () => {
+    const { colors } = useAppTheme();
+
+    return (
+        <Stack.Navigator>
+            <Stack.Screen
+                name="MainTabs"
+                component={MainTabsNavigator}
+                options={{ headerShown: false }}
             />
-            <Tab.Screen
+            <Stack.Screen
                 name="Settings"
                 component={SettingsScreen}
                 options={{
-                    tabBarIcon: ({ color, size }) => <Settings color={color} size={size} />,
+                    title: 'Settings Cog ⚙️',
+                    headerStyle: {
+                        backgroundColor: colors.surface,
+                    },
+                    headerTintColor: colors.textPrimary,
+                    headerTitleStyle: {
+                        fontWeight: 'bold',
+                    },
                 }}
             />
-        </Tab.Navigator>
+        </Stack.Navigator>
     );
 };

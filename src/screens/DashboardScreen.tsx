@@ -1,7 +1,7 @@
 import React, { useState, useCallback } from 'react';
 import { View, StyleSheet, ScrollView, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { Sun, Moon, LogOut, Award, ChevronRight, TrendingUp, Sparkles } from 'lucide-react-native';
+import { Sun, Moon, Award, ChevronRight, TrendingUp, Sparkles, Settings } from 'lucide-react-native';
 import { useAuthStore } from '../store/useAuthStore';
 import { useAppTheme } from '../theme';
 import { callEdgeFunction } from '../services/api';
@@ -60,27 +60,6 @@ export const DashboardScreen = ({ navigation }: { navigation: any }) => {
         setRefreshing(true);
         await fetchDashboardData();
         setRefreshing(false);
-    };
-
-    const handleLogout = async () => {
-        Alert.alert(
-            'Logout',
-            'Are you sure you want to log out of your premium finance cockpit?',
-            [
-                { text: 'Cancel', style: 'cancel' },
-                {
-                    text: 'Logout',
-                    style: 'destructive',
-                    onPress: async () => {
-                        try {
-                            await signOut();
-                        } catch (error: any) {
-                            console.error('Logout failed:', error.message);
-                        }
-                    },
-                },
-            ]
-        );
     };
 
     useFocusEffect(
@@ -149,8 +128,8 @@ export const DashboardScreen = ({ navigation }: { navigation: any }) => {
                         onPress={globalToggleTheme}
                     />
                     <AppIconButton
-                        icon={<LogOut color={colors.danger} size={20} />}
-                        onPress={handleLogout}
+                        icon={<Settings color={colors.primary} size={20} />}
+                        onPress={() => navigation.navigate('Settings')}
                     />
                 </View>
             </View>
