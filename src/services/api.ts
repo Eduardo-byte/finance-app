@@ -30,6 +30,7 @@ export const callEdgeFunction = async (
         else if (functionName === 'ai-chat') apiPath = 'ai/chat';
         else if (functionName === 'db-query') apiPath = 'db/query';
         else if (functionName === 'manage-expense-natures') apiPath = 'expense-natures';
+        else if (functionName === 'manage-recurring') apiPath = 'transactions/recurring';
     }
 
     const baseUrl = process.env.EXPO_PUBLIC_BACKEND_URL;

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { View, StyleSheet, TouchableOpacity } from 'react-native';
 import { useAppTheme } from '../theme';
 import { Settings, Wallet, Flame, Calendar, Coins, Tags } from 'lucide-react-native';
 
@@ -21,27 +21,21 @@ export const MoneyHubScreen = ({ navigation }: { navigation: any }) => {
     const [activeTab, setActiveTab] = useState<HubTab>('accounts');
 
     const tabs = [
-        { id: 'accounts' as HubTab, label: 'Accounts', icon: <Wallet size={16} color={activeTab === 'accounts' ? colors.surface : colors.textSecondary} /> },
-        { id: 'budgets' as HubTab, label: 'Budgets', icon: <Flame size={16} color={activeTab === 'budgets' ? colors.surface : colors.textSecondary} /> },
-        { id: 'bills' as HubTab, label: 'Bills', icon: <Calendar size={16} color={activeTab === 'bills' ? colors.surface : colors.textSecondary} /> },
-        { id: 'savings' as HubTab, label: 'Savings', icon: <Coins size={16} color={activeTab === 'savings' ? colors.surface : colors.textSecondary} /> },
-        { id: 'categories' as HubTab, label: 'Categories', icon: <Tags size={16} color={activeTab === 'categories' ? colors.surface : colors.textSecondary} /> },
+        { id: 'accounts' as HubTab, label: 'Accounts', icon: <Wallet size={16} color={activeTab === 'accounts' ? colors.primary : colors.textSecondary} /> },
+        { id: 'budgets' as HubTab, label: 'Budgets', icon: <Flame size={16} color={activeTab === 'budgets' ? colors.primary : colors.textSecondary} /> },
+        { id: 'bills' as HubTab, label: 'Bills', icon: <Calendar size={16} color={activeTab === 'bills' ? colors.primary : colors.textSecondary} /> },
+        { id: 'savings' as HubTab, label: 'Savings', icon: <Coins size={16} color={activeTab === 'savings' ? colors.primary : colors.textSecondary} /> },
+        { id: 'categories' as HubTab, label: 'Categories', icon: <Tags size={16} color={activeTab === 'categories' ? colors.primary : colors.textSecondary} /> },
     ];
 
     const renderTabContent = () => {
         switch (activeTab) {
-            case 'accounts':
-                return <AccountsTab />;
-            case 'budgets':
-                return <BudgetsTab />;
-            case 'bills':
-                return <BillsTab />;
-            case 'savings':
-                return <SavingsTab />;
-            case 'categories':
-                return <CategoriesTab />;
-            default:
-                return null;
+            case 'accounts': return <AccountsTab />;
+            case 'budgets': return <BudgetsTab />;
+            case 'bills': return <BillsTab />;
+            case 'savings': return <SavingsTab />;
+            case 'categories': return <CategoriesTab />;
+            default: return null;
         }
     };
 
@@ -55,21 +49,35 @@ export const MoneyHubScreen = ({ navigation }: { navigation: any }) => {
                 <AppIconButton icon={<Settings color={colors.primary} size={20} />} onPress={() => navigation.navigate('Settings')} />
             </View>
 
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.tabBar, { paddingHorizontal: spacing.md }]}>
+            {/* Premium iOS-style Capsule Segmented Control (occupies 100% width) */}
+            <View style={[styles.tabBar, { backgroundColor: colors.surfaceMuted, borderRadius: radius.lg, marginHorizontal: spacing.md }]}>
                 {tabs.map((tab) => {
                     const isActive = activeTab === tab.id;
                     return (
                         <TouchableOpacity
                             key={tab.id}
-                            style={[styles.tabButton, { backgroundColor: isActive ? colors.primary : colors.surface, borderColor: colors.border, borderRadius: radius.md, marginRight: spacing.xs }]}
+                            style={[
+                                styles.tabButton,
+                                {
+                                    backgroundColor: isActive ? colors.surface : 'transparent',
+                                    borderRadius: radius.md,
+                                    shadowColor: isActive ? '#000' : 'transparent',
+                                    shadowOpacity: isActive ? 0.05 : 0,
+                                    shadowRadius: isActive ? 2 : 0,
+                                    shadowOffset: { width: 0, height: 1 },
+                                    elevation: isActive ? 1 : 0,
+                                }
+                            ]}
                             onPress={() => setActiveTab(tab.id)}
                         >
                             {tab.icon}
-                            <AppText variant="caption" weight="bold" color={isActive ? 'white' : 'textSecondary'} style={{ marginLeft: spacing.xs }}>{tab.label}</AppText>
+                            <AppText variant="caption" weight="bold" color={isActive ? 'textPrimary' : 'textSecondary'} style={{ marginTop: 4, fontSize: 10 }}>
+                                {tab.label}
+                            </AppText>
                         </TouchableOpacity>
                     );
                 })}
-            </ScrollView>
+            </View>
 
             <View style={{ paddingHorizontal: spacing.md, marginTop: spacing.md }}>{renderTabContent()}</View>
         </AppScreen>
@@ -78,6 +86,6 @@ export const MoneyHubScreen = ({ navigation }: { navigation: any }) => {
 
 const styles = StyleSheet.create({
     header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-    tabBar: { flexDirection: 'row', paddingVertical: 4 },
-    tabButton: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, paddingHorizontal: 14, borderWidth: 1 }
+    tabBar: { flexDirection: 'row', padding: 4, alignItems: 'center', justifyContent: 'space-between' },
+    tabButton: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 8 }
 });
