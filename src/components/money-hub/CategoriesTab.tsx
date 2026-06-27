@@ -1,12 +1,10 @@
 import React, { useState, useCallback } from 'react';
 import { View, StyleSheet, TouchableOpacity, Alert, Modal, ActivityIndicator } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { supabase } from '../../services/supabase';
 import { callEdgeFunction } from '../../services/api';
 import { Tags, Trash2 } from 'lucide-react-native';
 import { useAppTheme } from '../../theme';
 
-// UI Components
 import { AppText } from '../ui/AppText';
 import { AppButton } from '../ui/AppButton';
 import { AppSectionHeader } from '../ui/AppSectionHeader';
@@ -18,16 +16,15 @@ export const CategoriesTab = () => {
     const [isLoading, setIsLoading] = useState(true);
     const [categories, setCategories] = useState<any[]>([]);
     const [isModalVisible, setIsModalVisible] = useState(false);
+    const [editingCategory, setEditingCategory] = useState<any>(null);
     const [catName, setCatName] = useState('');
     const [isSaving, setIsSaving] = useState(false);
 
     const fetchCategories = useCallback(async () => {
         setIsLoading(true);
         try {
-            const { data, error } = await supabase.from('categories').select('*').eq('type', 'expense').order('name');
-            if (!error && data) {
-                setCategories(data);
-            }
+            const data = await callEdgeFunction('manage-categories', 'GET');
+            setCategories(data || []);
         } catch (error) {
             console.error(error);
         } finally {
@@ -37,58 +34,78 @@ export const CategoriesTab = () => {
 
     useFocusEffect(useCallback(() => { fetchCategories(); }, [fetchCategories]));
 
-    const handleCreateCategory = async () => {
+    const handleOpenModal = (category: any = null) => {
+        setEditingCategory(category);
+        setCatName(category ? category.name : '');
+        setIsModalVisible(true);
+    };
+
+    const handleSaveCategory = async () => {
         if (!catName.trim()) { Alert.alert('Error', 'Name is required'); return; }
         setIsSaving(true);
         try {
-            const { data: { user } } = await supabase.auth.getUser();
-            if (!user) throw new Error('No user');
-
-            const { error } = await supabase.from('categories').insert({
-                name: catName.trim(),
-                type: 'expense',
-                icon: 'tags',
-                user_id: user.id
-            });
-            if (error) throw error;
+            if (editingCategory) {
+                await callEdgeFunction('manage-categories', 'PUT', { name: catName.trim() }, { id: editingCategory.id });
+                Alert.alert('Success', 'Category updated!');
+            } else {
+                await callEdgeFunction('manage-categories', 'POST', { name: catName.trim(), type: 'expense', icon: 'tags' });
+                Alert.alert('Success', 'Category created!');
+            }
             setIsModalVisible(false);
             fetchCategories();
-            setCatName('');
         } catch {
-            Alert.alert('Error', 'Failed to create category');
+            Alert.alert('Error', 'Failed to save category');
         } finally {
             setIsSaving(false);
         }
+    };
+
+    const handleDeleteCategory = async () => {
+        if (!editingCategory) return;
+        Alert.alert('Delete Category', `Delete "${editingCategory.name}"?`, [
+            { text: 'Cancel', style: 'cancel' },
+            {
+                text: 'Delete', style: 'destructive', onPress: async () => {
+                    setIsSaving(true);
+                    try {
+                        await callEdgeFunction('manage-categories', 'DELETE', undefined, { id: editingCategory.id });
+                        setIsModalVisible(false);
+                        fetchCategories();
+                    } catch { Alert.alert('Error', 'Failed to delete category'); } finally { setIsSaving(false); }
+                }
+            }
+        ]);
     };
 
     if (isLoading) return <View style={styles.loading}><ActivityIndicator size="small" color={colors.primary} /></View>;
 
     return (
         <View style={styles.container}>
-            <AppSectionHeader title="Expense Categories 🏷️" actionTitle="+ Category" onActionPress={() => setIsModalVisible(true)} />
+            <AppSectionHeader title="Expense Categories 🏷️" actionTitle="+ Category" onActionPress={() => handleOpenModal()} />
             {categories.length > 0 ? (
                 <View style={styles.chipRow}>
                     {categories.map((cat) => (
-                        <View key={cat.id} style={[styles.chip, { backgroundColor: colors.surface, borderColor: colors.border, borderRadius: radius.md }]}>
+                        <TouchableOpacity key={cat.id} onPress={() => handleOpenModal(cat)} style={[styles.chip, { backgroundColor: colors.surface, borderColor: colors.border, borderRadius: radius.md }]}>
                             <Tags size={14} color={colors.primary} style={{ marginRight: 6 }} />
                             <AppText variant="caption" weight="bold" color="textPrimary">{cat.name}</AppText>
-                        </View>
+                        </TouchableOpacity>
                     ))}
                 </View>
             ) : (
-                <EmptyState title="No categories found" description="Create personalized categories to classify your household cash flow." buttonTitle="Add Category" onButtonPress={() => setIsModalVisible(true)} />
+                <EmptyState title="No categories found" description="Create personalized categories to classify your household cash flow." buttonTitle="Add Category" onButtonPress={() => handleOpenModal()} />
             )}
 
             <Modal visible={isModalVisible} animationType="slide" transparent={true}>
                 <View style={styles.modalOverlay}>
                     <View style={[styles.modalContent, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                         <View style={styles.modalHeader}>
-                            <AppText variant="sectionTitle" weight="bold">New Category 🏷️</AppText>
+                            <AppText variant="sectionTitle" weight="bold">{editingCategory ? 'Edit Category' : 'New Category'}</AppText>
+                            {editingCategory && <TouchableOpacity onPress={handleDeleteCategory} style={{ padding: 4 }}><Trash2 color={colors.danger} size={20} /></TouchableOpacity>}
                         </View>
                         <Input label="Category Name" placeholder="e.g. Gym Membership" value={catName} onChangeText={setCatName} />
                         <View style={styles.modalButtons}>
                             <AppButton title="Cancel" variant="outline" onPress={() => setIsModalVisible(false)} style={{ flex: 1, marginRight: spacing.sm }} />
-                            <AppButton title="Create" onPress={handleCreateCategory} isLoading={isSaving} style={{ flex: 1 }} />
+                            <AppButton title={editingCategory ? 'Update' : 'Create'} onPress={handleSaveCategory} isLoading={isSaving} style={{ flex: 1 }} />
                         </View>
                     </View>
                 </View>
