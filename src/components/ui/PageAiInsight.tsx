@@ -4,7 +4,7 @@ import { Sparkles } from 'lucide-react-native';
 import { useAppTheme } from '../../theme';
 import { AppText } from './AppText';
 import { AppCard } from './AppCard';
-import { callEdgeFunction } from '../../services/api';
+import { DashboardService } from '../../services/dashboard';
 import { AppAiChatModal } from './AppAiChatModal';
 import { useSettingsStore } from '../../store/useSettingsStore';
 
@@ -56,7 +56,7 @@ export const PageAiInsight = ({ type }: PageAiInsightProps) => {
 
             try {
                 console.log(`[AI INSIGHT] Cache missed or expired. Fetching fresh page insights...`);
-                const result = await callEdgeFunction('dashboard-stats', 'GET');
+                const result = await DashboardService.getStats({ showAiInsights: 'true' });
 
                 if (result && result.pageInsights) {
                     cachedInsights = result.pageInsights;

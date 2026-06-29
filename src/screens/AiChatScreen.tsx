@@ -15,7 +15,7 @@ import {
 import { Send, Trash2, Sparkles, Bot, User, ArrowLeftRight, FolderPlus } from 'lucide-react-native';
 
 import { useAppTheme } from '../theme';
-import { callEdgeFunction } from '../services/api';
+import { AiChatService } from '../services/aiChat';
 import { MODELS, Message } from '../types/ai';
 
 // UI Components
@@ -72,12 +72,12 @@ export const AiChatScreen = () => {
                     content: m.content
                 }));
 
-            const result = await callEdgeFunction('ai-chat', 'POST', {
+            const result = await AiChatService.chat({
                 message: text,
                 history,
                 provider: selectedModel.provider,
                 model: selectedModel.model
-            });
+            } as any);
 
             const assistantMsg: Message = {
                 id: (Date.now() + 1).toString(),

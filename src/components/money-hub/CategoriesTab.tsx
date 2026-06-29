@@ -1,7 +1,7 @@
 import React, { useState, useCallback } from 'react';
 import { View, StyleSheet, TouchableOpacity, Alert, Modal, ActivityIndicator } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { callEdgeFunction } from '../../services/api';
+import { CategoriesService } from '../../services/categories';
 import { Tags, Trash2 } from 'lucide-react-native';
 import { useAppTheme } from '../../theme';
 
@@ -23,7 +23,7 @@ export const CategoriesTab = () => {
     const fetchCategories = useCallback(async () => {
         setIsLoading(true);
         try {
-            const data = await callEdgeFunction('manage-categories', 'GET');
+            const data = await CategoriesService.getAll();
             setCategories(data || []);
         } catch (error) {
             console.error(error);
@@ -45,10 +45,10 @@ export const CategoriesTab = () => {
         setIsSaving(true);
         try {
             if (editingCategory) {
-                await callEdgeFunction('manage-categories', 'PUT', { name: catName.trim() }, { id: editingCategory.id });
+                await CategoriesService.update({ id: editingCategory.id, name: catName.trim(), type: 'expense' });
                 Alert.alert('Success', 'Category updated!');
             } else {
-                await callEdgeFunction('manage-categories', 'POST', { name: catName.trim(), type: 'expense', icon: 'tags' });
+                await CategoriesService.create({ name: catName.trim(), type: 'expense', icon: 'tags' });
                 Alert.alert('Success', 'Category created!');
             }
             setIsModalVisible(false);
@@ -68,7 +68,7 @@ export const CategoriesTab = () => {
                 text: 'Delete', style: 'destructive', onPress: async () => {
                     setIsSaving(true);
                     try {
-                        await callEdgeFunction('manage-categories', 'DELETE', undefined, { id: editingCategory.id });
+                        await CategoriesService.delete({ id: editingCategory.id });
                         setIsModalVisible(false);
                         fetchCategories();
                     } catch { Alert.alert('Error', 'Failed to delete category'); } finally { setIsSaving(false); }

@@ -4,7 +4,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { Sun, Moon, Award, ChevronRight, TrendingUp, Sparkles, Settings } from 'lucide-react-native';
 import { useAuthStore } from '../store/useAuthStore';
 import { useAppTheme } from '../theme';
-import { callEdgeFunction } from '../services/api';
+import { DashboardService } from '../services/dashboard';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { useThemeStore } from '../store/useThemeStore';
 
@@ -47,7 +47,7 @@ export const DashboardScreen = ({ navigation }: { navigation: any }) => {
     const fetchDashboardData = useCallback(async () => {
         try {
             const showAiInsights = useSettingsStore.getState().showAiInsights;
-            const result = await callEdgeFunction('dashboard-stats', 'GET', undefined, {
+            const result = await DashboardService.getStats({
                 showAiInsights: showAiInsights ? 'true' : 'false'
             });
             setData(result);
@@ -148,7 +148,7 @@ export const DashboardScreen = ({ navigation }: { navigation: any }) => {
                         value={safeToSpendVal}
                         variant="display"
                         weight="bold"
-                        showSign={false}
+                        showSign={true}
                         style={{ marginVertical: spacing.xs }}
                     />
 

@@ -4,7 +4,10 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import { Trash2, Calendar, Plus } from 'lucide-react-native';
 import { Input } from '../ui/Input';
 import { Button } from '../ui/Button';
-import { callEdgeFunction } from '../../services/api';
+import { AccountsService } from '../../services/accounts';
+import { CategoriesService } from '../../services/categories';
+import { ExpenseNaturesService } from '../../services/expenseNatures';
+import { TransactionsService } from '../../services/transactions';
 import AppLogger from '../../utils/logger';
 import { useAppTheme } from '../../theme';
 
@@ -42,7 +45,7 @@ export const TransactionForm = ({ isVisible, onClose, onSuccess, initialData }: 
 
     const fetchAccounts = useCallback(async () => {
         try {
-            const data = await callEdgeFunction('manage-accounts', 'GET');
+            const data = await AccountsService.getAll();
             if (data) {
                 setAccounts(data);
                 if (!initialData && data.length > 0) setSelectedAccount(data[0].id);
@@ -54,7 +57,7 @@ export const TransactionForm = ({ isVisible, onClose, onSuccess, initialData }: 
 
     const fetchCategories = useCallback(async () => {
         try {
-            const data = await callEdgeFunction('manage-categories', 'GET');
+            const data = await CategoriesService.getAll();
             if (data) {
                 const sortedCategories = [...data].sort((a, b) => a.name.localeCompare(b.name));
                 setCategories(sortedCategories);
@@ -67,7 +70,7 @@ export const TransactionForm = ({ isVisible, onClose, onSuccess, initialData }: 
 
     const fetchNatures = useCallback(async () => {
         try {
-            const data = await callEdgeFunction('manage-expense-natures', 'GET');
+            const data = await ExpenseNaturesService.getAll();
             if (data) {
                 // De-duplicate natures by name (case-insensitive) to prevent partner seeded duplication
                 const uniqueNatures: any[] = [];
@@ -126,7 +129,7 @@ export const TransactionForm = ({ isVisible, onClose, onSuccess, initialData }: 
 
         setIsLoading(true);
         try {
-            const data = await callEdgeFunction('manage-expense-natures', 'POST', {
+            const data = await ExpenseNaturesService.create({
                 name: newNatureName.trim().toLowerCase(),
             });
             if (data) {
@@ -147,7 +150,7 @@ export const TransactionForm = ({ isVisible, onClose, onSuccess, initialData }: 
 
         setIsLoading(true);
         try {
-            const data = await callEdgeFunction('manage-categories', 'POST', {
+            const data = await CategoriesService.create({
                 name: newCategoryName.trim(),
                 type
             });
@@ -194,12 +197,12 @@ export const TransactionForm = ({ isVisible, onClose, onSuccess, initialData }: 
             AppLogger.info('Submitting transaction:', transactionData);
 
             if (initialData) {
-                await callEdgeFunction('manage-transactions', 'PUT', {
+                await TransactionsService.update({
                     id: initialData.id,
                     ...transactionData,
                 });
             } else {
-                await callEdgeFunction('manage-transactions', 'POST', transactionData);
+                await TransactionsService.create(transactionData);
             }
             onSuccess();
             onClose();
@@ -220,7 +223,7 @@ export const TransactionForm = ({ isVisible, onClose, onSuccess, initialData }: 
                 onPress: async () => {
                     setIsLoading(true);
                     try {
-                        await callEdgeFunction('manage-transactions', 'DELETE', { id: initialData.id });
+                        await TransactionsService.delete({ id: initialData.id });
                         onSuccess();
                         onClose();
                     } catch (error: any) {

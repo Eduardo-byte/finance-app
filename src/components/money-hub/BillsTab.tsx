@@ -2,7 +2,8 @@ import React, { useState, useCallback } from 'react';
 import { View, StyleSheet, ActivityIndicator, Modal, TouchableOpacity, Alert, ScrollView } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { supabase } from '../../services/supabase';
-import { callEdgeFunction } from '../../services/api';
+import { RecurringService } from '../../services/recurring';
+import { AccountsService } from '../../services/accounts';
 import { Calendar, Trash2 } from 'lucide-react-native';
 import { useAppTheme } from '../../theme';
 
@@ -32,8 +33,8 @@ export const BillsTab = () => {
     const loadData = useCallback(async () => {
         setIsLoading(true);
         try {
-            const bData = await callEdgeFunction('manage-recurring', 'GET');
-            const accData = await callEdgeFunction('manage-accounts', 'GET');
+            const bData = await RecurringService.getAll();
+            const accData = await AccountsService.getAll();
             const { data: catData } = await supabase.from('categories').select('*').eq('type', 'expense').order('name');
             setBills(bData || []);
             setAccounts(accData || []);
@@ -71,7 +72,7 @@ export const BillsTab = () => {
                 is_active: true
             };
 
-            await callEdgeFunction('manage-recurring', 'POST', payload);
+            await RecurringService.create(payload as any);
 
             setIsModalVisible(false);
             setBillNote('');
@@ -95,7 +96,7 @@ export const BillsTab = () => {
                 text: 'Delete', style: 'destructive', onPress: async () => {
                     setIsLoading(true);
                     try {
-                        await callEdgeFunction('manage-recurring', 'DELETE', undefined, { id });
+                        await RecurringService.delete(id);
                         loadData();
                     } catch { Alert.alert('Error', 'Failed to delete bill'); } finally { setIsLoading(false); }
                 }

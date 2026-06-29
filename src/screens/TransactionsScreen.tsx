@@ -2,7 +2,7 @@ import React, { useState, useCallback } from 'react';
 import { View, StyleSheet, TouchableOpacity, RefreshControl, ScrollView, TextInput } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Plus, ChevronLeft, ChevronRight, Search, EyeOff, Users, ArrowUpRight, ArrowDownLeft } from 'lucide-react-native';
-import { callEdgeFunction } from '../services/api';
+import { TransactionsService } from '../services/transactions';
 import { TransactionForm } from '../components/transactions/TransactionForm';
 import { useAppTheme } from '../theme';
 
@@ -32,7 +32,7 @@ export const TransactionsScreen = () => {
         try {
             const month = (selectedDate.getMonth() + 1).toString();
             const year = selectedDate.getFullYear().toString();
-            const data = await callEdgeFunction('manage-transactions', 'GET', undefined, { month, year });
+            const data = await TransactionsService.getAll({ month, year });
             setTransactions(data || []);
         } catch (error) {
             console.error('Error fetching transactions:', error);
