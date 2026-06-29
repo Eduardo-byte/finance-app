@@ -2,7 +2,7 @@ import React, { useState, useCallback } from 'react';
 import { View, StyleSheet, TouchableOpacity, Alert, Modal, ActivityIndicator } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { supabase } from '../../services/supabase';
-import { callEdgeFunction } from '../../services/api';
+import { AccountsService } from '../../services/accounts';
 import { Wallet, Trash2, CreditCard, Coins, Landmark } from 'lucide-react-native';
 import { useAppTheme } from '../../theme';
 
@@ -27,7 +27,7 @@ export const AccountsTab = () => {
     const fetchAccounts = useCallback(async () => {
         setIsLoading(true);
         try {
-            const data = await callEdgeFunction('manage-accounts', 'GET');
+            const data = await AccountsService.getAll();
             setAccounts(data || []);
         } catch (err) { console.error(err); } finally { setIsLoading(false); }
     }, []);
@@ -47,7 +47,11 @@ export const AccountsTab = () => {
         setIsSaving(true);
         try {
             const payload = { id: editingAccount?.id, name: accName.trim(), type: accType, balance: parseFloat(accBalance) || 0 };
-            await callEdgeFunction('manage-accounts', editingAccount ? 'PUT' : 'POST', payload);
+            if (editingAccount) {
+                await AccountsService.update(payload);
+            } else {
+                await AccountsService.create(payload);
+            }
             setIsModalVisible(false);
             fetchAccounts();
         } catch { Alert.alert('Error', 'Failed to save account'); } finally { setIsSaving(false); }
@@ -61,7 +65,7 @@ export const AccountsTab = () => {
                 text: 'Delete', style: 'destructive', onPress: async () => {
                     setIsSaving(true);
                     try {
-                        await callEdgeFunction('manage-accounts', 'DELETE', { id: editingAccount.id });
+                        await AccountsService.delete({ id: editingAccount.id });
                         setIsModalVisible(false);
                         fetchAccounts();
                     } catch { Alert.alert('Error', 'Failed to delete account'); } finally { setIsSaving(false); }

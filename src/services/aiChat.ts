@@ -1,0 +1,12 @@
+import apiClient from './apiClient';
+
+export interface ChatMessage {
+    role: string;
+    content: string;
+}
+
+export const AiChatService = {
+    chat: async (payload: { message: string; history: ChatMessage[] }): Promise<any> => {
+        return apiClient.post('/ai/chat', payload);
+    },
+};

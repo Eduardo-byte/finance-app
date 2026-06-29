@@ -4,7 +4,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { supabase } from '../services/supabase';
 import { Heart, Wallet, ShieldCheck, Share2, Trash2, Edit2 } from 'lucide-react-native';
 import { useAppTheme } from '../theme';
-import { callEdgeFunction } from '../services/api';
+import { AccountsService } from '../services/accounts';
 
 // UI Components
 import { AppScreen } from '../components/ui/AppScreen';
@@ -195,19 +195,17 @@ export const TogetherScreen = () => {
         setIsAccLoading(true);
         try {
             if (editingAccount) {
-                await callEdgeFunction('manage-accounts', 'PUT', {
+                await AccountsService.update({
                     id: editingAccount.id,
                     name: accName,
                     type: accType,
                     balance: parseFloat(accBalance),
                 });
             } else {
-                const { data: { user } } = await supabase.auth.getUser();
-                await callEdgeFunction('manage-accounts', 'POST', {
+                await AccountsService.create({
                     name: accName,
                     type: accType,
                     balance: parseFloat(accBalance),
-                    user_id: user?.id,
                 });
             }
             setIsAccModalVisible(false);
@@ -232,7 +230,7 @@ export const TogetherScreen = () => {
                     onPress: async () => {
                         setIsAccLoading(true);
                         try {
-                            await callEdgeFunction('manage-accounts', 'DELETE', { id: editingAccount.id });
+                            await AccountsService.delete({ id: editingAccount.id });
                             setIsAccModalVisible(false);
                             fetchTogetherData();
                         } catch (error: any) {

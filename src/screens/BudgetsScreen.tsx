@@ -3,7 +3,8 @@ import { View, StyleSheet, FlatList, TouchableOpacity, Modal, ActivityIndicator,
 import { useFocusEffect } from '@react-navigation/native';
 import { Plus, Flame, CheckCircle, AlertTriangle, TrendingUp, Sparkles, PlusCircle, Trash2 } from 'lucide-react-native';
 import { supabase } from '../services/supabase';
-import { callEdgeFunction } from '../services/api';
+import { BudgetsService } from '../services/budgets';
+import { TransactionsService } from '../services/transactions';
 import { useAppTheme } from '../theme';
 import { AppScreen } from '../components/ui/AppScreen';
 import { AppCard } from '../components/ui/AppCard';
@@ -52,7 +53,7 @@ export const BudgetsScreen = () => {
         setIsLoading(true);
         try {
             // 1. Fetch budgets for the current user
-            const budgetsData = await callEdgeFunction('manage-budgets', 'GET');
+            const budgetsData = await BudgetsService.getAll();
 
             // 2. Fetch user categories to let them create new budgets
             const { data: cats } = await supabase
@@ -62,7 +63,7 @@ export const BudgetsScreen = () => {
                 .order('name');
 
             // 3. Fetch transactions for the current month/year to calculate spent amounts
-            const txs = await callEdgeFunction('manage-transactions', 'GET', undefined, {
+            const txs = await TransactionsService.getAll({
                 month: currentMonth.toString(),
                 year: currentYear.toString(),
             });
@@ -149,7 +150,7 @@ export const BudgetsScreen = () => {
                     onPress: async () => {
                         setIsSaving(true);
                         try {
-                            await callEdgeFunction('manage-budgets', 'DELETE', {
+                            await BudgetsService.delete({
                                 id: editingBudget.id,
                             });
                             Alert.alert('Deleted', 'Budget limit removed successfully.');
@@ -184,13 +185,13 @@ export const BudgetsScreen = () => {
         setIsSaving(true);
         try {
             if (editingBudget) {
-                await callEdgeFunction('manage-budgets', 'PUT', {
+                await BudgetsService.update({
                     id: editingBudget.id,
                     amount: parsedAmount,
                 });
                 Alert.alert('Success', 'Budget updated successfully!');
             } else {
-                await callEdgeFunction('manage-budgets', 'POST', {
+                await BudgetsService.create({
                     category_id: selectedCategory,
                     amount: parsedAmount,
                     month: currentMonth,

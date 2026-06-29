@@ -2,7 +2,8 @@ import React, { useState, useCallback } from 'react';
 import { View, StyleSheet, ActivityIndicator, TouchableOpacity, Alert, Modal, ScrollView } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { supabase } from '../../services/supabase';
-import { callEdgeFunction } from '../../services/api';
+import { BudgetsService } from '../../services/budgets';
+import { TransactionsService } from '../../services/transactions';
 import { Flame, CheckCircle, AlertTriangle, Trash2 } from 'lucide-react-native';
 import { useAppTheme } from '../../theme';
 
@@ -35,9 +36,9 @@ export const BudgetsTab = () => {
     const loadData = useCallback(async () => {
         setIsLoading(true);
         try {
-            const budgetsData = await callEdgeFunction('manage-budgets', 'GET');
+            const budgetsData = await BudgetsService.getAll();
             const { data: cats } = await supabase.from('categories').select('*').eq('type', 'expense').order('name');
-            const txs = await callEdgeFunction('manage-transactions', 'GET', undefined, {
+            const txs = await TransactionsService.getAll({
                 month: currentMonth.toString(),
                 year: currentYear.toString(),
             });
@@ -73,9 +74,9 @@ export const BudgetsTab = () => {
         setIsSaving(true);
         try {
             if (editingBudget) {
-                await callEdgeFunction('manage-budgets', 'PUT', { id: editingBudget.id, amount: parsedAmount });
+                await BudgetsService.update({ id: editingBudget.id, amount: parsedAmount });
             } else {
-                await callEdgeFunction('manage-budgets', 'POST', { category_id: selectedCategory, amount: parsedAmount, month: currentMonth, year: currentYear });
+                await BudgetsService.create({ category_id: selectedCategory, amount: parsedAmount, month: currentMonth, year: currentYear });
             }
             setIsModalVisible(false);
             loadData();
@@ -94,7 +95,7 @@ export const BudgetsTab = () => {
                 text: 'Delete', style: 'destructive', onPress: async () => {
                     setIsSaving(true);
                     try {
-                        await callEdgeFunction('manage-budgets', 'DELETE', { id: editingBudget.id });
+                        await BudgetsService.delete({ id: editingBudget.id });
                         setIsModalVisible(false);
                         loadData();
                     } catch { Alert.alert('Error', 'Failed to delete budget.'); } finally { setIsSaving(false); }

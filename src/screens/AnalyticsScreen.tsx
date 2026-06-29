@@ -3,7 +3,7 @@ import { View, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-nat
 import { useFocusEffect } from '@react-navigation/native';
 import { PieChart } from 'react-native-gifted-charts';
 import { ChevronLeft, ChevronRight, PieChart as PieIcon, TrendingUp, FolderOpen } from 'lucide-react-native';
-import { callEdgeFunction } from '../services/api';
+import { AnalyticsService } from '../services/analytics';
 import { useAppTheme } from '../theme';
 
 // UI Components
@@ -30,7 +30,7 @@ export const AnalyticsScreen = () => {
         try {
             const month = (currentDate.getMonth() + 1).toString();
             const year = currentDate.getFullYear().toString();
-            const result = await callEdgeFunction('get-analytics', 'GET', null, { month, year });
+            const result = await AnalyticsService.getAnalytics({ month, year });
             setData(result);
         } catch (error) {
             console.error('Error fetching analytics:', error);
