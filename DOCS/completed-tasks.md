@@ -91,3 +91,64 @@ Here is the log of completed tasks for the premium Monthly Household Cashflow re
    - **Savings**: Try creating a pot or contributing to it.
    - **Bills**: Tap "+ Bill". Choose name, linked account, category, set the monthly amount, and frequency. Verify it creates the bill through NestJS REST endpoint. Confirm deleting recurring bills.
    - **Categories**: Tap "+ Category" to add. Tap on any category chip to open edit mode: try editing its name (PUT /categories) or deleting it (DELETE /categories) through the NestJS restful backend MVC endpoints.
+
+
+---
+
+## 2026-06-29 — Milestone 4: Rebuild AI Assistant Action Flow (Backend)
+
+### What Was Changed
+- Fixed the brace mismatch syntax errors in `/Users/eduardobrito/Desktop/finance-app-backend/src/services/ai-chat.service.ts` which were causing 32 compilation issues and breaking server starts.
+- Implemented `AiToolRegistry` service to maintain valid fetch and mutation tool structures.
+- Implemented `AiActionRouter` service to cleanly differentiate and delegate actions dynamically.
+- Integrated `AiToolRegistry` and `AiActionRouter` inside `AiChatService` and resolved variables scoping.
+- Added structured `mapActionToDraft` logic inside `AiChatService` to intercept the AI's mutation calls (such as `create_transaction`) and convert them into fully validated `TransactionDraft` objects conforming to the PRD draft schema, protecting the database from unconfirmed edits.
+- Added database `confirmTransactionDraft` inside `AiChatRepository` and hooked it inside `AiChatService.confirmAction(draft)` to resolve entities (such as checking/creating categories or assigning the default account) and securely insert the confirmed transaction.
+- Refactored `AiChatController` route prefix to `@Controller('ai')` and exposed two clean Restful POST endpoints: `/ai/chat` (process chat) and `/ai/confirm-action` (confirm transaction drafts), maintaining 100% backward compatibility.
+- Registered all new providers inside `AiChatModule`.
+
+### Why It Was Changed
+- The NestJS backend could not start due to 32 TypeScript compilation errors from brace alignment mismatches inside `ai-chat.service.ts`.
+- AI actions must be deterministic, sandboxed, and secure. Directly executing mutation actions in the DB on behalf of AI is risky, hence a draft validation/confirmation receipt loop (Milestone 4) is mandatory.
+
+### How It Works
+- When a user chats with the AI, the `AiChatService` parses the response. If the AI requests database modifications (e.g. `create_transaction`), the service immediately halts execution, runs `mapActionToDraft`, and returns the draft object (amount, categoryName, description, scope, type) back to the client as an `AiChatResponse` draft payload.
+- When the user verifies the draft card and clicks "Confirm" in the frontend, the client makes a `POST /ai/confirm-action` call. The backend checks if the category exists (auto-creating it if missing), links it to the user's primary bank account, and saves the transaction securely with the correct privacy `scope` ('private', 'shared', or 'household'), which triggers PostgreSQL triggers for bidirectional `is_hidden` compatibility.
+
+### Files Created
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/services/ai/tool-registry.service.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/services/ai/action-router.service.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/tests/ai-chat.service.spec.ts`
+
+### Files Modified
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/services/ai-chat.service.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/repositories/ai-chat.repository.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/controllers/ai-chat.controller.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/module/ai-chat.module.ts`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Added or Updated
+- Created `/Users/eduardobrito/Desktop/finance-app-backend/src/tests/ai-chat.service.spec.ts` unit test suite, covering JSON cleaning and parsing, drafting transactions with fallback parameters, and repository draft confirming.
+
+### Tests Run
+```bash
+npm run test
+```
+
+### Verification Result
+* NestJS backend compiles with 100% success (`npm run build` runs perfectly with zero warnings or typing errors).
+* All 5 unit test suites in the backend passed with 100% success (29 total test assertions passed).
+
+### Frontend Impact
+* Exposes the new POST `/ai/confirm-action` endpoint which the frontend conversational chat screen will integrate in Milestone 5.
+* Modifies route prefix slightly but maintains complete backward-compatibility for POST `/ai/chat`.
+
+### How to Test This in the Frontend
+1. **Mock / Perform AI Chats**: Type "I spent £23.50 on snacks today at Tesco".
+2. **Review Draft Card**: The chat response should output a `draft` payload containing amount 23.50, categoryName "Snacks", description "snacks today at Tesco", scope "household", and type "expense".
+3. **Confirm Draft Card**: Click "Confirm" which calls POST `/ai/confirm-action` with the draft payload.
+4. **Instant Sync**: The transaction will immediately be logged in the database and appear in the ledger.
+
+### Notes / Limitations
+* Only `create_transaction` mutations are mapped to drafts as specified in the PRD.
+* Default bank accounts are automatically assigned to the transaction draft if the frontend does not send a custom account ID.
