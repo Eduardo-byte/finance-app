@@ -100,10 +100,10 @@ interface TransactionDraft {
   - [x] 3.3 Move budgets UI and creation logic from `BudgetsScreen` into BudgetsTab.
   - [x] 3.4 Ensure each component is clean and strictly under the 500-line layout constraints.
 
-- [ ] **Milestone 4**: **Rebuild AI Assistant Action Flow (Backend)**
-  - [ ] 4.1 Implement backend `AiToolRegistry` and `AiActionRouter` allowing the LLM to request actions (max 3 loops).
-  - [ ] 4.2 Enforce structured `AiChatResponse` schema output for transaction drafts, ensuring the LLM never performs direct mutations.
-  - [ ] 4.3 Create POST `/ai/confirm-action` endpoint to apply and save validated draft transaction parameters.
+- [x] **Milestone 4**: **Rebuild AI Assistant Action Flow (Backend)**
+  - [x] 4.1 Implement backend `AiToolRegistry` and `AiActionRouter` allowing the LLM to request actions (max 3 loops).
+  - [x] 4.2 Enforce structured `AiChatResponse` schema output for transaction drafts, ensuring the LLM never performs direct mutations.
+  - [x] 4.3 Create POST `/ai/confirm-action` endpoint to apply and save validated draft transaction parameters.
 
 - [ ] **Milestone 5**: **Conversational Assistant & Action Receipt Cards (Frontend)**
   - [ ] 5.1 Refactor AI Chat interface to catch and parse structural JSON response drafts.

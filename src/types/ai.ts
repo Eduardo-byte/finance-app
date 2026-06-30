@@ -3,6 +3,17 @@ export interface Message {
   role: 'user' | 'assistant' | 'system';
   content: string;
   actionExecuted?: any;
+  draft?: {
+    amount: number;
+    description: string;
+    categoryName: string;
+    categoryId?: string;
+    accountId?: string;
+    type: 'income' | 'expense' | 'transfer' | 'saving' | 'debt_payment' | 'refund';
+    scope: 'private' | 'shared' | 'household';
+    confidence: number;
+    needsConfirmation: boolean;
+  };
   timestamp: Date;
 }
 
