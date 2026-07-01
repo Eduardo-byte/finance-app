@@ -1,12 +1,14 @@
-import React, { useEffect } from 'react';
-import { NavigationContainer } from '@react-navigation/native';
-import { useAuthStore } from './src/store/useAuthStore';
-import { useSettingsStore } from './src/store/useSettingsStore';
-import { RootNavigator } from './src/navigation/RootNavigator';
-import { StatusBar } from 'expo-status-bar';
+import React, { useEffect } from "react";
+import { NavigationContainer } from "@react-navigation/native";
+import { useAuthStore } from "./src/store/useAuthStore";
+import { useSettingsStore } from "./src/store/useSettingsStore";
+import { RootNavigator } from "./src/navigation/RootNavigator";
+import { StatusBar } from "expo-status-bar";
 
 export default function App() {
-  const loadPersistedSession = useAuthStore((state) => state.loadPersistedSession);
+  const loadPersistedSession = useAuthStore(
+    (state) => state.loadPersistedSession,
+  );
   const loadSettings = useSettingsStore((state) => state.loadSettings);
 
   useEffect(() => {

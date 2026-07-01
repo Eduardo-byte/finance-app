@@ -1,15 +1,15 @@
-import apiClient from './apiClient';
+import apiClient from "./apiClient";
 
 export interface ExpenseNaturePayload {
-    id?: string;
-    name: string;
+  id?: string;
+  name: string;
 }
 
 export const ExpenseNaturesService = {
-    getAll: async (): Promise<any[]> => {
-        return apiClient.get('/expense-natures');
-    },
-    create: async (payload: ExpenseNaturePayload): Promise<any> => {
-        return apiClient.post('/expense-natures', payload);
-    },
+  getAll: async (): Promise<any[]> => {
+    return apiClient.get("/expense-natures");
+  },
+  create: async (payload: ExpenseNaturePayload): Promise<any> => {
+    return apiClient.post("/expense-natures", payload);
+  },
 };

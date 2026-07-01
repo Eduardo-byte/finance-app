@@ -1,8 +1,8 @@
-import { create } from 'zustand';
-import * as SecureStore from 'expo-secure-store';
-import AppLogger from '../utils/logger';
+import { create } from "zustand";
+import * as SecureStore from "expo-secure-store";
+import AppLogger from "../utils/logger";
 
-const SESSION_KEY = 'user_session';
+const SESSION_KEY = "user_session";
 
 export interface User {
   id: string;
@@ -32,11 +32,11 @@ export const useAuthStore = create<AuthState>((set) => ({
   session: null,
   isLoading: true,
   setUser: (user) => {
-    AppLogger.auth('Setting User:', user?.email);
+    AppLogger.auth("Setting User:", user?.email);
     set({ user });
   },
   setSession: async (session) => {
-    AppLogger.auth('Setting Session:', session ? 'Active' : 'None');
+    AppLogger.auth("Setting Session:", session ? "Active" : "None");
     try {
       if (session) {
         await SecureStore.setItemAsync(SESSION_KEY, JSON.stringify(session));
@@ -46,7 +46,7 @@ export const useAuthStore = create<AuthState>((set) => ({
         set({ session: null, user: null, isLoading: false });
       }
     } catch (e) {
-      AppLogger.error('Error persisting auth session:', e);
+      AppLogger.error("Error persisting auth session:", e);
       set({ session, user: session?.user ?? null, isLoading: false });
     }
   },
@@ -56,21 +56,21 @@ export const useAuthStore = create<AuthState>((set) => ({
       if (raw) {
         const session = JSON.parse(raw);
         set({ session, user: session.user, isLoading: false });
-        AppLogger.auth('Restored persisted session:', session?.user?.email);
+        AppLogger.auth("Restored persisted session:", session?.user?.email);
       } else {
         set({ session: null, user: null, isLoading: false });
       }
     } catch (e) {
-      AppLogger.error('Failed to load persisted session:', e);
+      AppLogger.error("Failed to load persisted session:", e);
       set({ session: null, user: null, isLoading: false });
     }
   },
   signOut: async () => {
-    AppLogger.auth('User signing out (local cleanup)');
+    AppLogger.auth("User signing out (local cleanup)");
     try {
       await SecureStore.deleteItemAsync(SESSION_KEY);
     } catch (e) {
-      AppLogger.error('Failed to delete secure session on signout:', e);
+      AppLogger.error("Failed to delete secure session on signout:", e);
     }
     set({ user: null, session: null });
   },
