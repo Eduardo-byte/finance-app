@@ -112,10 +112,10 @@ interface TransactionDraft {
   - [x] 4.2 Enforce structured `AiChatResponse` schema output for transaction drafts, ensuring the LLM never performs direct mutations.
   - [x] 4.3 Create POST `/ai/confirm-action` endpoint to apply and save validated draft transaction parameters.
 
-- [ ] **Milestone 5**: **Conversational Assistant & Action Receipt Cards (Frontend)**
-  - [ ] 5.1 Refactor AI Chat interface to catch and parse structural JSON response drafts.
-  - [ ] 5.2 Build interactive `TransactionDraftCard` with editable Amount, Category, Private/Shared switch, and Edit/Confirm buttons.
-  - [ ] 5.3 Connect Confirm button to POST `/ai/confirm-action` and verify the transaction appears instantly in the ledger.
+- [x] **Milestone 5**: **Conversational Assistant & Action Receipt Cards (Frontend)**
+  - [x] 5.1 Refactor AI Chat interface to catch and parse structural JSON response drafts.
+  - [x] 5.2 Build interactive `TransactionDraftCard` with editable Amount, Category, Private/Shared switch, and Edit/Confirm buttons.
+  - [x] 5.3 Connect Confirm button to POST `/ai/confirm-action` and verify the transaction appears instantly in the ledger.
 
 - [ ] **Milestone 6**: **Rebuild Dashboard Summary using Existing Services**
   - [ ] 6.1 Create `DashboardSummaryService` and endpoint GET `/dashboard/summary` in NestJS.

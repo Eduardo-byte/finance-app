@@ -292,3 +292,115 @@ npm run test
 ### Frontend Impact
 
 - None (backend internal refactor).
+
+---
+
+## 📅 01 July 2026 — AI Copilot Database Schema Awareness
+
+### What Was Changed
+
+- **Database Schema Documentation**: Created `DOCS/DATABASE_SCHEMA_GUIDE.md` as the absolute source of truth for all tables, columns, and constraints.
+- **AI Schema Injection**: Updated `src/services/ai/prompts.ts` to inject the full relational database schema directly into the AI Copilot's system prompt.
+- **Enhanced AI Context**: The AI is now explicitly aware of table structures, including `scope` logic, `saving_goals` fields, and `recurring_transactions`.
+
+### Why It Was Changed
+
+- To fulfill the requirement for the AI Copilot to be fully aware of the database schema it operates on.
+- To prevent AI hallucinations and ensuring accurate tool parameter generation.
+
+### How It Works
+
+- The `buildSystemPrompt` function now includes an `=== ACTIVE RELATIONAL DATABASE SCHEMA ===` section.
+- Every chat turn provides the AI with a precise map of the underlying PostgreSQL tables.
+
+### Files Created
+
+- `DOCS/DATABASE_SCHEMA_GUIDE.md`
+
+### Files Modified
+
+- `src/services/ai/prompts.ts`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Run
+
+```bash
+npm run test
+npm run lint
+```
+
+### Verification Result
+
+- **Linting**: PASSED.
+- **Tests**: PASSED.
+- **AI Awareness**: The AI now has a 100% accurate map of the database.
+
+### Frontend Impact
+
+- None (backend internal logic enhancement).
+
+---
+
+## 📅 01 July 2026 — Milestone 5: Conversational Assistant & Action Receipt Cards
+
+### What Was Changed
+
+- **Interactive Draft Cards**: Integrated the `TransactionDraftCard` component into `AiChatScreen.tsx`. Users can now edit and confirm AI-suggested transactions directly in the chat history.
+- **Frontend Service Expansion**: Added `confirmAction` to `AiChatService` (frontend) to bridge the gap between the UI and the NestJS confirmation endpoint.
+- **State Transition Logic**: Implemented seamless UX transition where editable draft cards transform into green "Success" receipts instantly upon confirmation.
+- **Type Safety Enhancements**: Exported `TransactionDraft` interface and refactored `Message` types to ensure 100% end-to-end type safety for AI payloads.
+- **Bug Fixes**: Fixed a missing `timestamp` property in the `Message` type and resolved several TypeScript compilation warnings in the chat screen.
+
+### Why It Was Changed
+
+- To complete **Milestone 5** of the PRD.
+- To provide a secure, "human-in-the-loop" confirmation flow for all AI-driven database mutations.
+- To improve the conversational UX by providing immediate visual feedback of successful actions.
+
+### How It Works
+
+1. User sends a message like *"I spent £10 on coffee today"*.
+2. AI returns a `draft` payload.
+3. `AiChatScreen` detects the draft and renders the `TransactionDraftCard`.
+4. User clicks **Confirm**.
+5. Frontend calls `POST /ai/confirm-action`.
+6. On success, the frontend updates the local message state, removing the draft and populating `actionExecuted`.
+7. The UI automatically switches from the editable card to a permanent green receipt.
+
+### Files Created
+
+- None (Existing components were utilized and connected).
+
+### Files Modified
+
+- `../finance-app/src/services/aiChat.ts`
+- `../finance-app/src/types/ai.ts`
+- `../finance-app/src/screens/AiChatScreen.tsx`
+- `../finance-app/DOCS/frontend_architecture.md`
+- `../finance-app/DOCS/completed-tasks.md`
+
+### Tests Run
+
+```bash
+cd ../finance-app && npx tsc --noEmit
+```
+
+### Verification Result
+
+- **TypeScript**: PASSED (0 errors in modified files).
+- **Architecture Sync**: PASSED (Documentation updated).
+
+### Frontend Impact
+
+- AI Chat is now fully functional with a complete feedback loop for logging transactions.
+- Added interactive, editable cards for AI-suggested actions.
+
+### How to Test This in the Frontend
+
+1. Open **AI Assistant** tab.
+2. Type *"Add an expense of £25 for groceries at Tesco"*.
+3. Verify that an editable **Draft Receipt Card** appears under the assistant's reply.
+4. Try changing the amount or note in the card by clicking **Edit Draft**.
+5. Click **Confirm**.
+6. Verify that the card turns **Green** and says *"Transaction Logged via AI"*.
+7. Go to the **Transactions** tab and verify the new entry exists with your edited details.

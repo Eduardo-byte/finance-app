@@ -24,9 +24,10 @@ import {
 
 import { useAppTheme } from "../theme";
 import { AiChatService } from "../services/aiChat";
-import { MODELS, Message } from "../types/ai";
+import { MODELS, Message, TransactionDraft } from "../types/ai";
 
 // UI Components
+import { TransactionDraftCard } from "../components/ai/TransactionDraftCard";
 import { AppCard } from "../components/ui/AppCard";
 import { AppText } from "../components/ui/AppText";
 import { AppBadge } from "../components/ui/AppBadge";
@@ -93,6 +94,7 @@ export const AiChatScreen = () => {
         role: "assistant",
         content: result.reply,
         actionExecuted: result.actionExecuted,
+        draft: result.draft,
         timestamp: new Date(),
       };
 
@@ -109,6 +111,45 @@ export const AiChatScreen = () => {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleConfirmDraft = async (
+    messageId: string,
+    updatedDraft: TransactionDraft
+  ) => {
+    try {
+      const confirmedData = await AiChatService.confirmAction(updatedDraft);
+
+      // Update message state: Remove draft and show completion receipt
+      setMessages((prev) =>
+        prev.map((msg) =>
+          msg.id === messageId
+            ? {
+              ...msg,
+              draft: undefined,
+              actionExecuted: {
+                type: "create_transaction",
+                data: confirmedData,
+              },
+            }
+            : msg
+        )
+      );
+    } catch (error) {
+      console.error("Error confirming AI draft:", error);
+      Alert.alert(
+        "Error",
+        "Could not confirm the transaction. Please try again."
+      );
+    }
+  };
+
+  const handleRejectDraft = (messageId: string) => {
+    setMessages((prev) =>
+      prev.map((msg) =>
+        msg.id === messageId ? { ...msg, draft: undefined } : msg
+      )
+    );
   };
 
   const handleClearChat = () => {
@@ -276,13 +317,13 @@ export const AiChatScreen = () => {
               styles.bubble,
               isUser
                 ? {
-                    backgroundColor: colors.primary,
-                    borderColor: colors.primary,
-                  }
+                  backgroundColor: colors.primary,
+                  borderColor: colors.primary,
+                }
                 : {
-                    backgroundColor: colors.surface,
-                    borderColor: colors.border,
-                  },
+                  backgroundColor: colors.surface,
+                  borderColor: colors.border,
+                },
             ]}
           >
             <AppText
@@ -297,6 +338,16 @@ export const AiChatScreen = () => {
           </AppCard>
 
           {item.actionExecuted && renderActionReceipt(item.actionExecuted)}
+
+          {item.draft && (
+            <TransactionDraftCard
+              draft={item.draft}
+              onConfirm={(updatedDraft) =>
+                handleConfirmDraft(item.id, updatedDraft)
+              }
+              onCancel={() => handleRejectDraft(item.id)}
+            />
+          )}
 
           <AppText
             variant="caption"
