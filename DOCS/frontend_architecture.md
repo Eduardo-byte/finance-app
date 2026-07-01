@@ -27,7 +27,7 @@ The top-level views matching the app's 5-tab shell.
 *   **`MoneyHubScreen.tsx`**: A unified 5-segment view for Accounts, Budgets, Bills, Savings, and Categories.
 *   **`TransactionsScreen.tsx`**: The main financial ledger with advanced filtering.
 *   **`AnalyticsScreen.tsx`**: Renders double-chart spending insights (Category vs Nature).
-*   **`TogetherScreen.tsx`**: Managed shared partner link views and split trackers.
+*   **`TogetherScreen.tsx`**: (LEGACY) Managed shared partner link views. Features migrated to Money Hub.
 *   **`SettingsScreen.tsx`**: App configuration, dark mode toggles, and partner link invites.
 *   **`LoginScreen.tsx` / `SignupScreen.tsx`**: User onboarding.
 
@@ -70,4 +70,4 @@ Defines shared TypeScript interfaces for navigation params and AI response schem
 5.  **Sync**: Once the backend returns a 200 OK, the UI updates the local state and refreshes the balances.
 
 ---
-*Last Updated: 2026-07-01*
+*Last Updated: 2026-07-01 (Protocol Alignment Refactor)*

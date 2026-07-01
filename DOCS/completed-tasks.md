@@ -236,3 +236,59 @@ npm run test
 ### Notes / Limitations
 
 - Frontend tests in `src/tests/` show environment-related type errors for Jest, but these do not affect the application's runtime or type safety of the core features.
+
+---
+
+## 📅 01 July 2026 — Global Protocol Alignment Refactor
+
+### What Was Changed
+
+- **Test Relocation (Rule 9)**: Moved all NestJS unit test files (`.spec.ts`) from `src/tests/` to a root-level `test/unit/` directory to strictly comply with the rule: *"No spec/test files should be placed inside src/"*.
+- **Jest Configuration Update**: Updated `package.json` to point `rootDir` to the project root and updated `testRegex`, `modulePaths`, and `moduleNameMapper` to support the new test location and aliased `src/` imports.
+- **TypeScript Configuration Update**: Updated `tsconfig.json` to include `test/**/*` in the compiler scope and added `jest` types to the `types` array, resolving all IDE/compiler errors in the test files.
+- **Path Aliasing**: Refactored all 5 unit test files to use clean `src/` absolute path imports instead of brittle relative paths (e.g., `import { AccountsService } from 'src/services/accounts.service'`).
+- **Architecture Documentation Sync**: Updated `backend_architecture.md` and `frontend_architecture.md` to reflect the new folder structure and deprecated legacy screens.
+
+### Why It Was Changed
+
+- To ensure 100% compliance with the **Global Development Protocol (Rules.md)**.
+- To improve codebase maintainability and resolve TypeScript compilation warnings in the test suite.
+
+### How It Works
+
+- The NestJS build process continues to exclude the `test/` folder via `tsconfig.build.json`.
+- Jest is now configured to look for unit tests specifically in `test/unit/` and understands the `src/` alias for absolute imports.
+- Linting (`npm run lint`) and Unit Tests (`npm run test`) both pass with zero errors.
+
+### Files Created
+
+- `test/unit/accounts.service.spec.ts` (moved)
+- `test/unit/ai-chat.service.spec.ts` (moved)
+- `test/unit/budgets.service.spec.ts` (moved)
+- `test/unit/categories.service.spec.ts` (moved)
+- `test/unit/transactions.service.spec.ts` (moved)
+
+### Files Modified
+
+- `package.json`
+- `tsconfig.json`
+- `DOCS/backend_architecture.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend_architecture.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Run
+
+```bash
+npm run lint
+npm run test
+```
+
+### Verification Result
+
+- **Linting**: PASSED (0 errors).
+- **Unit Tests**: PASSED (5 suites, 29 assertions).
+- **TypeScript**: PASSED (No errors in `test/unit/` files).
+
+### Frontend Impact
+
+- None (backend internal refactor).
