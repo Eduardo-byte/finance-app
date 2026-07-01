@@ -147,7 +147,7 @@ export const AccountsTab = () => {
                   <CreditCard size={18} color={colors.primary} />
                 ) : acc.type === "cash" ? (
                   <Coins size={18} color={colors.primary} />
-                ) : acc.type === "investment" ? (
+                ) : acc.type === "investment" || acc.type === "isa" ? (
                   <Landmark size={18} color={colors.primary} />
                 ) : (
                   <Wallet size={18} color={colors.primary} />
@@ -223,7 +223,7 @@ export const AccountsTab = () => {
                 Type
               </AppText>
               <View style={styles.typeOptions}>
-                {["bank", "credit_card", "cash", "investment"].map((t) => (
+                {["bank", "credit_card", "cash", "investment", "isa", "savings"].map((t) => (
                   <TouchableOpacity
                     key={t}
                     style={[
@@ -309,7 +309,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 20,
   },
-  typeOptions: { flexDirection: "row", gap: 8 },
+  typeOptions: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   typeBtn: { paddingVertical: 8, paddingHorizontal: 12, borderWidth: 1 },
   modalButtons: { flexDirection: "row", marginTop: 20 },
 });

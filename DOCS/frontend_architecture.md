@@ -43,7 +43,7 @@ Organized by feature to prevent file bloat.
 #### 📁 `src/services/` (The API Connectors)
 The only layer allowed to make network calls.
 *   **`apiClient.ts`**: The Axios engine. Automatically attaches the user's JWT token to every request.
-*   **Feature Services**: `accounts.ts`, `budgets.ts`, `savings.ts`, `transactions.ts`, etc. These provide typed methods for calling the backend.
+*   **Feature Services**: `accounts.ts`, `budgets.ts`, `savings.ts`, `transactions.ts`, `user.ts` (manages profile payday & buffer settings), etc. These provide typed methods for calling the backend.
 
 #### 📁 `src/store/` (The Brain)
 *   **`useAuthStore.ts`**: Persists the session token and user profile using `expo-secure-store`.
