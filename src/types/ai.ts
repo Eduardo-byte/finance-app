@@ -3,19 +3,20 @@ export interface Message {
   role: "user" | "assistant" | "system";
   content: string;
   actionExecuted?: any;
-  draft?: {
-    amount: number;
-    description: string;
-    categoryName: string;
-    categoryId?: string;
-    accountId?: string;
-    type:
-      "income" | "expense" | "transfer" | "saving" | "debt_payment" | "refund";
-    scope: "private" | "shared" | "household";
-    confidence: number;
-    needsConfirmation: boolean;
-  };
+  draft?: TransactionDraft;
   timestamp: Date;
+}
+
+export interface TransactionDraft {
+  amount: number;
+  description: string;
+  categoryName: string;
+  categoryId?: string;
+  accountId?: string;
+  type: "income" | "expense" | "transfer" | "saving" | "debt_payment" | "refund";
+  scope: "private" | "shared" | "household";
+  confidence: number;
+  needsConfirmation: boolean;
 }
 
 export interface AiModel {
