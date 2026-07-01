@@ -404,3 +404,80 @@ cd ../finance-app && npx tsc --noEmit
 5. Click **Confirm**.
 6. Verify that the card turns **Green** and says *"Transaction Logged via AI"*.
 7. Go to the **Transactions** tab and verify the new entry exists with your edited details.
+
+---
+
+## 📅 01 July 2026 — Milestone 6: Rebuild Dashboard Summary using Existing Services
+
+### What Was Changed
+
+- **Created DashboardSummaryService**: Implemented real-time, deterministic financial calculations exclusively on the NestJS backend to keep calculations 100% precise.
+- **Formulated Safe-to-Spend Server-Side**: Computed Safe-to-Spend using the formula `Combined Account Balances (included) - Active Budgets - Upcoming Bills - User Buffer` with complete request-scoped RLS security.
+- **Payday countdown and progress calculations**: Derived the exact remaining days until payday and calculated pay cycle progress percentage (0.0 to 1.0 ratio), correctly handling month overflow, year boundaries, and custom payday settings.
+- **Controller Extension**: Exposed `GET /dashboard/summary` in NestJS, and refactored the prefix path to `@Controller('dashboard')` for cleaner modularity while maintaining full backward-compatibility for legacy endpoints.
+- **Frontend REST Client Integration**: Added `getSummary` REST API call to `DashboardService` in the React Native codebase.
+- **Global Currency Symbol Fix**: Refactored the `AmountText` component's default currency prefix from `$` to `£` to match the Great British Pound (£) source of truth specified in the PRD.
+- **Premium Payday progress UI**: Updated `DashboardScreen.tsx` to consume the new `/dashboard/summary` endpoint and rendered a beautiful horizontal **Payday Countdown Progress Bar** inside the **Safe to Spend HERO Card**.
+- **Unit Tests and Linting**: Created comprehensive unit tests validating the service calculations and payday countdown cycles, passing with 100% test success and zero linting/typing errors.
+
+### Why It Was Changed
+
+- Factor-in profile settings (`payday_day`, `minimum_safe_buffer`) and account-specific toggles (`included_in_safe_to_spend`) into the Safe-to-Spend metric, which was previously impossible without direct DB queries in the UI.
+- Securely calculate financial metrics in the backend in compliance with Rule 8, keeping the React Native frontend thin and purely visual.
+- Align currency displays with the Great British Pound (£) default requirement.
+
+### How It Works
+
+1. When a user requests the dashboard, the NestJS request-scoped container retrieves their active profile (`payday_day`, `minimum_safe_buffer`) and calculates account balances, category limits, and bills under RLS.
+2. It computes Safe-to-Spend and budget health using pure server-side deterministic logic.
+3. Payday metrics are dynamically computed by assessing previous and next payday dates based on the current timestamp, producing a clean `daysUntilPayday` number and `paydayProgress` float.
+4. The client screen fetches this consolidated payload and renders a gorgeous Safe-to-Spend GBP display accompanied by an iOS-style payday progress bar.
+
+### Files Created
+
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/services/dashboard-summary.service.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/test/unit/dashboard-summary.service.spec.ts`
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/controllers/dashboard.controller.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/module/dashboard.module.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/DOCS/backend_architecture.md`
+- `/Users/eduardobrito/Desktop/finance-app/src/services/dashboard.ts`
+- `/Users/eduardobrito/Desktop/finance-app/src/components/ui/AmountText.tsx`
+- `/Users/eduardobrito/Desktop/finance-app/src/screens/DashboardScreen.tsx`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend_architecture.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Added or Updated
+
+- `test/unit/dashboard-summary.service.spec.ts`
+
+### Tests Run
+
+```bash
+# Backend test suite execution
+npm run test test/unit/dashboard-summary.service.spec.ts
+npm run test
+npm run lint
+# Frontend compilation verification
+cd ../finance-app && npx tsc --noEmit
+```
+
+### Verification Result
+
+- **Backend Unit Tests**: PASSED (6 suites, 33 total test assertions passed).
+- **Backend Linting**: PASSED (0 errors).
+- **Frontend TypeScript compilation**: PASSED (0 errors).
+
+### Frontend Impact
+
+- Displays Safe to Spend in Great British Pounds (`£`) automatically.
+- Introduces an animated-style Payday Countdown with an inline progress bar under Safe-to-Spend.
+
+### How to Test This in the Frontend
+
+1. Open the **Dashboard** tab.
+2. Confirm the **Safe to Spend** hero card displays in **£** (Pounds) instead of **$**.
+3. Under the Safe to Spend total, confirm the **Payday countdown** progress bar renders correctly, showing how many days are left until your next paycheck.
+4. Go to **Settings** and modify your `Payday Day` or `Minimum Safe Buffer` to verify the countdown and progress bar updates in real-time upon refreshing.
