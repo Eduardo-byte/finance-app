@@ -1,11 +1,11 @@
-import { create } from 'zustand';
+import { create } from "zustand";
 
 interface ThemeState {
-    isDarkMode: boolean;
-    toggleTheme: () => void;
+  isDarkMode: boolean;
+  toggleTheme: () => void;
 }
 
 export const useThemeStore = create<ThemeState>((set) => ({
-    isDarkMode: false, // Default to light mode as requested!
-    toggleTheme: () => set((state) => ({ isDarkMode: !state.isDarkMode })),
+  isDarkMode: false, // Default to light mode as requested!
+  toggleTheme: () => set((state) => ({ isDarkMode: !state.isDarkMode })),
 }));

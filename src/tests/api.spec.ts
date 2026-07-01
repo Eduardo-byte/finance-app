@@ -1,17 +1,17 @@
-import apiClient from '../services/apiClient';
+import apiClient from "../services/apiClient";
 
-jest.mock('../store/useAuthStore', () => ({
+jest.mock("../store/useAuthStore", () => ({
   useAuthStore: {
     getState: jest.fn().mockReturnValue({
-      session: { access_token: 'mock-token', refresh_token: 'mock-refresh' },
+      session: { access_token: "mock-token", refresh_token: "mock-refresh" },
       setSession: jest.fn(),
       signOut: jest.fn(),
     }),
   },
 }));
 
-describe('apiClient', () => {
-  it('should be defined', () => {
+describe("apiClient", () => {
+  it("should be defined", () => {
     expect(apiClient).toBeDefined();
   });
 });

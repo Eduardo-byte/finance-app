@@ -1,11 +1,13 @@
 # PRD: Finance App - Personal Household Spending Coach
 
 ## Objective
+
 Build a simple but powerful household spending app for personal use between me and my wife.
 
 The main goal is to make daily expense logging effortless using natural language and AI-assisted categorisation, while keeping all financial calculations deterministic, safe, and accurate in the backend. All amounts are strictly tracked in Great British Pounds (£).
 
 The app should help us answer these questions every day:
+
 - What did we spend?
 - Where did the money go?
 - Are we spending too much in any category?
@@ -18,17 +20,20 @@ AI should help us log transactions, create budgets, answer questions, and explai
 ---
 
 ## ⚠️ CRITICAL LOGGING RULE (MUST ALWAYS FOLLOW)
-You **MUST ALWAYS** update the task log file `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md` immediately upon completing **any task or milestone**, detailing exactly what was done, files created/modified, how it was verified, and explicit testing instructions in the frontend. 
+
+You **MUST ALWAYS** update the task log file `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md` immediately upon completing **any task or milestone**, detailing exactly what was done, files created/modified, how it was verified, and explicit testing instructions in the frontend.
 
 **This logging must occur before requesting user confirmation or marking any milestone complete.**
 
 ---
 
 ## 🛠️ The Strict Process (For every milestone)
+
 Any AI implementing these milestones must be **100% compliant** with the strict development and testing rules located at:
 👉 `/Users/eduardobrito/Desktop/finance-app-backend/DOCS/Rules.md`
 
 For each milestone, the AI must follow these exact steps:
+
 1. **Auditing & Reusing**: Inspect the current screens, services, repositories, and DB tables. Do not delete working code without clear reasons. Adapt and move existing screens/logic into the 5-tab structure.
 2. **Test-Driven Backend**: Before writing or applying service changes, write automated unit tests under `/Users/eduardobrito/Desktop/finance-app-backend/test/` to verify correctness. No spec/test files should be placed inside `src/`.
 3. **Modular Frontend**: No React Native file may exceed **500 lines of JSX**. Split large files into reusable components under `components/` or custom hooks.
@@ -38,21 +43,23 @@ For each milestone, the AI must follow these exact steps:
 ---
 
 ## 🔒 Application-Level Privacy & Scope Rules
-*   **`scope` Source of Truth**: `scope` is the main truth (`'private' | 'shared' | 'household'`). `is_hidden` is legacy/backward compatibility.
-    - If `scope = 'private'`, `is_hidden` must be true.
-    - If `scope = 'shared'` or `'household'`, `is_hidden` must be false.
-*   **Viewer Modes**: Every dashboard, analytics, and AI context request must explicitly know the viewer mode (`personal_view`, `partner_shared_view`, `household_view`).
-*   **Safe Contexts**: AI context must always be built from the current authenticated user's allowed view. Never build AI context from raw database rows. Always use privacy-safe domain services.
 
+- **`scope` Source of Truth**: `scope` is the main truth (`'private' | 'shared' | 'household'`). `is_hidden` is legacy/backward compatibility.
+  - If `scope = 'private'`, `is_hidden` must be true.
+  - If `scope = 'shared'` or `'household'`, `is_hidden` must be false.
+- **Viewer Modes**: Every dashboard, analytics, and AI context request must explicitly know the viewer mode (`personal_view`, `partner_shared_view`, `household_view`).
+- **Safe Contexts**: AI context must always be built from the current authenticated user's allowed view. Never build AI context from raw database rows. Always use privacy-safe domain services.
 
 ---
 
 ## 🤖 AI Draft Schema & Action Loop Limits
-*   **Action Loop Cap**: Max 3 tool/action loops per user message.
-*   **Confirmation Receipt**: The AI never writes directly to the database. It requests a draft creation. The backend returns a draft payload, and the frontend captures it to display an interactive confirmation card.
-*   **Invalid JSON**: If JSON is invalid, fail safely and ask for clarification.
+
+- **Action Loop Cap**: Max 5 tool/action loops per user message.
+- **Confirmation Receipt**: The AI never writes directly to the database. It requests a draft creation. The backend returns a draft payload, and the frontend captures it to display an interactive confirmation card.
+- **Invalid JSON**: If JSON is invalid, fail safely and ask for clarification.
 
 ### Structured Response Schema:
+
 ```typescript
 interface AiChatResponse {
   reply: string;
@@ -67,13 +74,13 @@ interface TransactionDraft {
   categoryId?: string;
   categoryName: string;
   accountId?: string;
-  type: 'income' | 'expense' | 'transfer' | 'saving' | 'debt_payment' | 'refund';
-  scope: 'private' | 'shared' | 'household';
+  type:
+    "income" | "expense" | "transfer" | "saving" | "debt_payment" | "refund";
+  scope: "private" | "shared" | "household";
   confidence: number;
   needsConfirmation: true;
 }
 ```
-
 
 ---
 
@@ -101,7 +108,7 @@ interface TransactionDraft {
   - [x] 3.4 Ensure each component is clean and strictly under the 500-line layout constraints.
 
 - [x] **Milestone 4**: **Rebuild AI Assistant Action Flow (Backend)**
-  - [x] 4.1 Implement backend `AiToolRegistry` and `AiActionRouter` allowing the LLM to request actions (max 3 loops).
+  - [x] 4.1 Implement backend `AiToolRegistry` and `AiActionRouter` allowing the LLM to request actions (max 5 loops).
   - [x] 4.2 Enforce structured `AiChatResponse` schema output for transaction drafts, ensuring the LLM never performs direct mutations.
   - [x] 4.3 Create POST `/ai/confirm-action` endpoint to apply and save validated draft transaction parameters.
 
@@ -127,7 +134,7 @@ interface TransactionDraft {
 ---
 
 ## 📊 Core User Journeys
+
 1. **AI Expense Logging**: User types "tesco £23.50 nappies milk snacks" -> AI returns draft card -> User confirms -> saved to DB -> Dashboard updates.
 2. **Financial Breakdown Query**: User asks "where did we spend most this month?" -> AI requests spending aggregates -> Backend computes totals -> AI responds in plain English.
 3. **Private Logging**: User marks a transaction draft as `private` -> visible only to that user -> hidden from partner dashboard, analytics, and partner's AI context.
-

@@ -1,7 +1,12 @@
-import apiClient from './apiClient';
+import apiClient from "./apiClient";
 
 export const AnalyticsService = {
-    getAnalytics: async (payload: { month: string; year: string }): Promise<any> => {
-        return apiClient.get(`/analytics?month=${payload.month}&year=${payload.year}`);
-    },
+  getAnalytics: async (payload: {
+    month: string;
+    year: string;
+  }): Promise<any> => {
+    return apiClient.get(
+      `/analytics?month=${payload.month}&year=${payload.year}`,
+    );
+  },
 };

@@ -1,12 +1,12 @@
-import { useAuthStore } from '../store/useAuthStore';
+import { useAuthStore } from "../store/useAuthStore";
 
 class SupabaseQueryBuilder {
   private table: string;
-  private method: string = 'GET';
+  private method: string = "GET";
   private filters: { [key: string]: any } = {};
   private bodyData: any = null;
-  private selectFields: string = '*';
-  private orderField: string = '';
+  private selectFields: string = "*";
+  private orderField: string = "";
   private orderAsc: boolean = true;
   private limitVal: number = 0;
 
@@ -14,26 +14,26 @@ class SupabaseQueryBuilder {
     this.table = table;
   }
 
-  select(fields = '*') {
-    this.method = 'GET';
+  select(fields = "*") {
+    this.method = "GET";
     this.selectFields = fields;
     return this;
   }
 
   insert(data: any) {
-    this.method = 'POST';
+    this.method = "POST";
     this.bodyData = data;
     return this;
   }
 
   update(data: any) {
-    this.method = 'PUT';
+    this.method = "PUT";
     this.bodyData = data;
     return this;
   }
 
   delete() {
-    this.method = 'DELETE';
+    this.method = "DELETE";
     return this;
   }
 
@@ -43,27 +43,27 @@ class SupabaseQueryBuilder {
   }
 
   ilike(column: string, value: any) {
-    this.filters[column + '_ilike'] = value;
+    this.filters[column + "_ilike"] = value;
     return this;
   }
 
   gte(column: string, value: any) {
-    this.filters[column + '_gte'] = value;
+    this.filters[column + "_gte"] = value;
     return this;
   }
 
   lt(column: string, value: any) {
-    this.filters[column + '_lt'] = value;
+    this.filters[column + "_lt"] = value;
     return this;
   }
 
   or(filtersStr: string) {
-    this.filters['_or'] = filtersStr;
+    this.filters["_or"] = filtersStr;
     return this;
   }
 
   in(column: string, values: any[]) {
-    this.filters[column + '_in'] = values;
+    this.filters[column + "_in"] = values;
     return this;
   }
 
@@ -82,27 +82,32 @@ class SupabaseQueryBuilder {
   async then(onfulfilled?: (value: any) => any) {
     try {
       const session = useAuthStore.getState().session;
-      const response = await fetch(`${process.env.EXPO_PUBLIC_BACKEND_URL}/db/query`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${session?.access_token}`,
+      const response = await fetch(
+        `${process.env.EXPO_PUBLIC_BACKEND_URL}/db/query`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${session?.access_token}`,
+          },
+          body: JSON.stringify({
+            table: this.table,
+            method: this.method,
+            filters: this.filters,
+            data: this.bodyData,
+            select: this.selectFields,
+            order: this.orderField
+              ? { column: this.orderField, ascending: this.orderAsc }
+              : null,
+            limit: this.limitVal,
+          }),
         },
-        body: JSON.stringify({
-          table: this.table,
-          method: this.method,
-          filters: this.filters,
-          data: this.bodyData,
-          select: this.selectFields,
-          order: this.orderField ? { column: this.orderField, ascending: this.orderAsc } : null,
-          limit: this.limitVal,
-        }),
-      });
+      );
 
       const result = await response.json();
 
       if (!response.ok) {
-        throw new Error(result.message || 'Database query failed');
+        throw new Error(result.message || "Database query failed");
       }
 
       const val = { data: result, error: null };
@@ -116,12 +121,18 @@ class SupabaseQueryBuilder {
 
   async maybeSingle() {
     const res = await this;
-    return { data: Array.isArray(res.data) ? res.data[0] || null : res.data, error: res.error };
+    return {
+      data: Array.isArray(res.data) ? res.data[0] || null : res.data,
+      error: res.error,
+    };
   }
 
   async single() {
     const res = await this;
-    return { data: Array.isArray(res.data) ? res.data[0] || null : res.data, error: res.error };
+    return {
+      data: Array.isArray(res.data) ? res.data[0] || null : res.data,
+      error: res.error,
+    };
   }
 }
 
@@ -139,19 +150,22 @@ export const supabase = {
     updateUser: async ({ password }: any) => {
       try {
         const session = useAuthStore.getState().session;
-        const response = await fetch(`${process.env.EXPO_PUBLIC_BACKEND_URL}/auth/update-password`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${session?.access_token}`,
+        const response = await fetch(
+          `${process.env.EXPO_PUBLIC_BACKEND_URL}/auth/update-password`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${session?.access_token}`,
+            },
+            body: JSON.stringify({ password }),
           },
-          body: JSON.stringify({ password }),
-        });
+        );
 
         const result = await response.json();
 
         if (!response.ok) {
-          throw new Error(result.message || 'Password update failed');
+          throw new Error(result.message || "Password update failed");
         }
 
         return { data: result, error: null };

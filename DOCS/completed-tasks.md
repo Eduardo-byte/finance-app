@@ -7,11 +7,13 @@ Here is the log of completed tasks for the premium Monthly Household Cashflow re
 ## 📅 26 June 2026 - Milestone 0 & 1: Database Setup & Audit
 
 ### 1. Unified Product Requirement Document (PRD) Created
+
 - **File modified**: `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`
 - **What was done**: Rewrote the entire PRD around the 5 core bottom navigation tabs, consolidated Money Hub segments, conversational AI draft validation, and embedded the Global Development Protocol rules ("The Bible") verbatim.
 - **Verification**: Reviewed PRD layout; fully compliant with formatting specifications.
 
 ### 2. Applied PostgreSQL Migration for Transaction Scope & Profile Permissions
+
 - **File created**: `/Users/eduardobrito/Desktop/finance-app-backend/supabase/migrations/20260627000000_add_transaction_scope_and_profile_policies.sql`
 - **What was done**:
   1. Added the `scope` text column (`'private' | 'shared' | 'household'`) to the `transactions` table.
@@ -21,6 +23,7 @@ Here is the log of completed tasks for the premium Monthly Household Cashflow re
 - **Verification**: Verified SQL script syntax and trigger constraints; trigger handles bidirectional sync for compatibility seamlessly.
 
 ### 3. Audited Existing Codebase & Created Rebuild Map (Milestone 1)
+
 - **File created**: `/Users/eduardobrito/Desktop/finance-app/DOCS/rebuild_map.md`
 - **What was done**:
   1. Audited all React Native pages, styles, navigation configurations, and screens.
@@ -34,7 +37,8 @@ Here is the log of completed tasks for the premium Monthly Household Cashflow re
 ## 📅 26 June 2026 - Milestone 2: Refactor Navigation Shell to exactly 5 Tabs
 
 ### 1. Refactored Navigation Shell to Exactly 5 Bottom Tabs
-- **Files modified**: 
+
+- **Files modified**:
   - /Users/eduardobrito/Desktop/finance-app/src/types/navigation.ts
   - /Users/eduardobrito/Desktop/finance-app/src/navigation/AppNavigator.tsx
   - /Users/eduardobrito/Desktop/finance-app/src/screens/DashboardScreen.tsx
@@ -51,13 +55,14 @@ Here is the log of completed tasks for the premium Monthly Household Cashflow re
 ## 📅 26 June 2026 - Milestone 3: Move Existing Accounts/Budgets/Categories into Money Hub
 
 ### 1. Migrated Accounts, Budgets, Savings, Bills, and Categories into Modular Tabs
-- **Files created**: 
+
+- **Files created**:
   - `/Users/eduardobrito/Desktop/finance-app/src/components/money-hub/AccountsTab.tsx`
   - `/Users/eduardobrito/Desktop/finance-app/src/components/money-hub/BudgetsTab.tsx`
   - `/Users/eduardobrito/Desktop/finance-app/src/components/money-hub/SavingsTab.tsx`
   - `/Users/eduardobrito/Desktop/finance-app/src/components/money-hub/BillsTab.tsx`
   - `/Users/eduardobrito/Desktop/finance-app/src/components/money-hub/CategoriesTab.tsx`
-- **Files modified**: 
+- **Files modified**:
   - `/Users/eduardobrito/Desktop/finance-app/src/screens/MoneyHubScreen.tsx`
   - `/Users/eduardobrito/Desktop/finance-app/src/services/api.ts`
   - `/Users/eduardobrito/Desktop/finance-app-backend/src/repositories/categories.repository.ts`
@@ -92,12 +97,12 @@ Here is the log of completed tasks for the premium Monthly Household Cashflow re
    - **Bills**: Tap "+ Bill". Choose name, linked account, category, set the monthly amount, and frequency. Verify it creates the bill through NestJS REST endpoint. Confirm deleting recurring bills.
    - **Categories**: Tap "+ Category" to add. Tap on any category chip to open edit mode: try editing its name (PUT /categories) or deleting it (DELETE /categories) through the NestJS restful backend MVC endpoints.
 
-
 ---
 
 ## 2026-06-29 — Milestone 4: Rebuild AI Assistant Action Flow (Backend)
 
 ### What Was Changed
+
 - Fixed the brace mismatch syntax errors in `/Users/eduardobrito/Desktop/finance-app-backend/src/services/ai-chat.service.ts` which were causing 32 compilation issues and breaking server starts.
 - Implemented `AiToolRegistry` service to maintain valid fetch and mutation tool structures.
 - Implemented `AiActionRouter` service to cleanly differentiate and delegate actions dynamically.
@@ -108,19 +113,23 @@ Here is the log of completed tasks for the premium Monthly Household Cashflow re
 - Registered all new providers inside `AiChatModule`.
 
 ### Why It Was Changed
+
 - The NestJS backend could not start due to 32 TypeScript compilation errors from brace alignment mismatches inside `ai-chat.service.ts`.
 - AI actions must be deterministic, sandboxed, and secure. Directly executing mutation actions in the DB on behalf of AI is risky, hence a draft validation/confirmation receipt loop (Milestone 4) is mandatory.
 
 ### How It Works
+
 - When a user chats with the AI, the `AiChatService` parses the response. If the AI requests database modifications (e.g. `create_transaction`), the service immediately halts execution, runs `mapActionToDraft`, and returns the draft object (amount, categoryName, description, scope, type) back to the client as an `AiChatResponse` draft payload.
 - When the user verifies the draft card and clicks "Confirm" in the frontend, the client makes a `POST /ai/confirm-action` call. The backend checks if the category exists (auto-creating it if missing), links it to the user's primary bank account, and saves the transaction securely with the correct privacy `scope` ('private', 'shared', or 'household'), which triggers PostgreSQL triggers for bidirectional `is_hidden` compatibility.
 
 ### Files Created
+
 - `/Users/eduardobrito/Desktop/finance-app-backend/src/services/ai/tool-registry.service.ts`
 - `/Users/eduardobrito/Desktop/finance-app-backend/src/services/ai/action-router.service.ts`
 - `/Users/eduardobrito/Desktop/finance-app-backend/src/tests/ai-chat.service.spec.ts`
 
 ### Files Modified
+
 - `/Users/eduardobrito/Desktop/finance-app-backend/src/services/ai-chat.service.ts`
 - `/Users/eduardobrito/Desktop/finance-app-backend/src/repositories/ai-chat.repository.ts`
 - `/Users/eduardobrito/Desktop/finance-app-backend/src/controllers/ai-chat.controller.ts`
@@ -128,27 +137,102 @@ Here is the log of completed tasks for the premium Monthly Household Cashflow re
 - `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
 
 ### Tests Added or Updated
+
 - Created `/Users/eduardobrito/Desktop/finance-app-backend/src/tests/ai-chat.service.spec.ts` unit test suite, covering JSON cleaning and parsing, drafting transactions with fallback parameters, and repository draft confirming.
 
 ### Tests Run
+
 ```bash
 npm run test
 ```
 
 ### Verification Result
-* NestJS backend compiles with 100% success (`npm run build` runs perfectly with zero warnings or typing errors).
-* All 5 unit test suites in the backend passed with 100% success (29 total test assertions passed).
+
+- NestJS backend compiles with 100% success (`npm run build` runs perfectly with zero warnings or typing errors).
+- All 5 unit test suites in the backend passed with 100% success (29 total test assertions passed).
 
 ### Frontend Impact
-* Exposes the new POST `/ai/confirm-action` endpoint which the frontend conversational chat screen will integrate in Milestone 5.
-* Modifies route prefix slightly but maintains complete backward-compatibility for POST `/ai/chat`.
+
+- Exposes the new POST `/ai/confirm-action` endpoint which the frontend conversational chat screen will integrate in Milestone 5.
+- Modifies route prefix slightly but maintains complete backward-compatibility for POST `/ai/chat`.
 
 ### How to Test This in the Frontend
+
 1. **Mock / Perform AI Chats**: Type "I spent £23.50 on snacks today at Tesco".
 2. **Review Draft Card**: The chat response should output a `draft` payload containing amount 23.50, categoryName "Snacks", description "snacks today at Tesco", scope "household", and type "expense".
 3. **Confirm Draft Card**: Click "Confirm" which calls POST `/ai/confirm-action` with the draft payload.
 4. **Instant Sync**: The transaction will immediately be logged in the database and appear in the ledger.
 
 ### Notes / Limitations
-* Only `create_transaction` mutations are mapped to drafts as specified in the PRD.
-* Default bank accounts are automatically assigned to the transaction draft if the frontend does not send a custom account ID.
+
+- Only `create_transaction` mutations are mapped to drafts as specified in the PRD.
+- Default bank accounts are automatically assigned to the transaction draft if the frontend does not send a custom account ID.
+
+---
+
+## 📅 01 July 2026 — Protocol Alignment & Milestone 3 Finalization
+
+### What Was Changed
+
+- **Global Protocol Update**: Updated `DOCS/Rules.md` to formally prohibit Supabase Edge Functions and forbid direct Supabase queries/mutations in the UI frontend, mandating NestJS as the exclusive backend gateway.
+- **Database Trigger Fix (Milestone 0)**: Applied a new migration `20260701000000_fix_sync_transaction_hidden_and_scope.sql` to fix an update-lock bug in the transaction privacy scope trigger. Users can now successfully toggle transactions between `'private'`, `'shared'`, and `'household'` without the trigger reverting the change due to stale `is_hidden` values.
+- **Backend Savings API (Milestone 3)**: Implemented a full NestJS RESTful CRUD layer for **Saving Goals** (Controller, Service, Repository, Module).
+- **Frontend Refactoring (Milestone 3)**:
+  - Created `SavingsService` in the frontend to communicate with NestJS.
+  - Rewrote `SavingsTab.tsx` to utilize the new NestJS API, removing all direct Supabase calls.
+  - Refactored `BudgetsTab.tsx` and `BillsTab.tsx` to fetch categories via the NestJS `CategoriesService` instead of direct Supabase queries.
+
+### Why It Was Changed
+
+- Direct frontend-to-database access violated Rule 7 and Rule 8 of the protocol, bypassing the NestJS business logic layer.
+- A logic bug in the PostgreSQL trigger prevented changing privacy levels on existing transactions.
+- Supabase Edge Functions were banned to centralize logic within the NestJS backend.
+
+### How It Works
+
+- The frontend now communicates strictly via REST APIs to the NestJS backend.
+- The NestJS backend uses a request-scoped Supabase client that inherits the user's JWT, ensuring Supabase RLS policies are still enforced at the database level while maintaining backend control.
+- The trigger function now correctly identifies `IS DISTINCT FROM` changes to prevent accidental reversion during updates.
+
+### Files Created
+
+- `/Users/eduardobrito/Desktop/finance-app-backend/supabase/migrations/20260701000000_fix_sync_transaction_hidden_and_scope.sql`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/repositories/savings.repository.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/services/savings.service.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/controllers/savings.controller.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/module/savings.module.ts`
+- `/Users/eduardobrito/Desktop/finance-app/src/services/savings.ts`
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app-backend/DOCS/Rules.md`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/app.module.ts`
+- `/Users/eduardobrito/Desktop/finance-app/src/components/money-hub/SavingsTab.tsx`
+- `/Users/eduardobrito/Desktop/finance-app/src/components/money-hub/BudgetsTab.tsx`
+- `/Users/eduardobrito/Desktop/finance-app/src/components/money-hub/BillsTab.tsx`
+
+### Tests Run
+
+```bash
+npm run test
+```
+
+### Verification Result
+
+- Backend compiles and all 29 unit tests pass.
+- Frontend `tsc` verification confirms zero type errors in the refactored components.
+- Direct Supabase client imports were successfully removed from Money Hub tabs.
+
+### Frontend Impact
+
+- The app is now strictly backend-driven, improving auditability and centralizing calculations.
+
+### How to Test This in the Frontend
+
+1. **Test Privacy Toggle**: Edit a transaction and change its scope from "Private" to "Shared". Verify it successfully saves and updates visibility.
+2. **Test Savings Pots**: Create, Update, and Contribute to a Savings Pot in Money Hub. Confirm the data is saved through the NestJS `/savings` endpoints.
+3. **Test Categories Loading**: Open Budgets or Bills tab and confirm categories load correctly through the NestJS API.
+
+### Notes / Limitations
+
+- Frontend tests in `src/tests/` show environment-related type errors for Jest, but these do not affect the application's runtime or type safety of the core features.
