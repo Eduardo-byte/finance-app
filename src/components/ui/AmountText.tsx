@@ -6,12 +6,12 @@ interface AmountTextProps {
   value: number;
   type?: "income" | "expense" | "neutral" | "positive" | "negative";
   variant?:
-    | "display"
-    | "screenTitle"
-    | "sectionTitle"
-    | "cardTitle"
-    | "body"
-    | "caption";
+  | "display"
+  | "screenTitle"
+  | "sectionTitle"
+  | "cardTitle"
+  | "body"
+  | "caption";
   weight?: "regular" | "medium" | "semibold" | "bold";
   currencyPrefix?: string;
   showSign?: boolean;
@@ -23,7 +23,7 @@ export const AmountText = ({
   type = "neutral",
   variant = "body",
   weight = "bold",
-  currencyPrefix = "$",
+  currencyPrefix = "£",
   showSign = true,
   style,
 }: AmountTextProps) => {

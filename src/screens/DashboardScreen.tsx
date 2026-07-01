@@ -38,11 +38,15 @@ import { AiHeaderButton } from "../components/ui/AiHeaderButton";
 
 interface DashboardData {
   totalBalance: number;
+  safeToSpendBalance: number;
   monthlyIncome: number;
   monthlyExpenses: number;
   recentTransactions: any[];
-  safeToSpend?: number;
-  budgetHealth?: number;
+  safeToSpend: number;
+  budgetHealth: number;
+  daysUntilPayday?: number;
+  paydayProgress?: number;
+  nextPaydayDate?: string;
   insights?: string[];
   upcomingBills?: any[];
 }
@@ -55,13 +59,12 @@ export const DashboardScreen = ({ navigation }: { navigation: any }) => {
   const [isChatVisible, setIsChatVisible] = useState(false);
 
   const user = useAuthStore((state) => state.user);
-  //const signOut = useAuthStore((state) => state.signOut);
   const { toggleTheme: globalToggleTheme } = useThemeStore();
 
   const fetchDashboardData = useCallback(async () => {
     try {
       const showAiInsights = useSettingsStore.getState().showAiInsights;
-      const result = await DashboardService.getStats({
+      const result = await DashboardService.getSummary({
         showAiInsights: showAiInsights ? "true" : "false",
       });
       setData(result);
@@ -105,6 +108,10 @@ export const DashboardScreen = ({ navigation }: { navigation: any }) => {
   const userName = user?.email?.split("@")[0] || "Member";
   const capitalizedName = userName.charAt(0).toUpperCase() + userName.slice(1);
 
+  const shortName = `${userName.charAt(0).toUpperCase()}${userName.slice(1)}`.length > 5
+    ? `${userName.charAt(0).toUpperCase()}${userName.slice(1)}`.slice(0, 5) + '...'
+    : `${userName.charAt(0).toUpperCase()}${userName.slice(1)}`;
+
   // Safe to Spend Health Logic
   const safeToSpendVal = data.safeToSpend ?? 0;
   let safeToSpendStatus: "success" | "warning" | "danger" = "success";
@@ -141,7 +148,7 @@ export const DashboardScreen = ({ navigation }: { navigation: any }) => {
       <View style={[styles.header, { padding: spacing.md }]}>
         <View>
           <AppText variant="screenTitle" weight="bold">
-            Hello, {capitalizedName}
+            Hello, {shortName}
           </AppText>
           <AppText
             variant="caption"
@@ -212,6 +219,32 @@ export const DashboardScreen = ({ navigation }: { navigation: any }) => {
             Actual disposable cash flow left after factoring in upcoming bills,
             category budgets, and savings goals.
           </AppText>
+
+          {/* Payday Progress Bar */}
+          {data.daysUntilPayday !== undefined && (
+            <View style={{ marginTop: spacing.sm }}>
+              <View
+                style={{
+                  flexDirection: "row",
+                  justifyContent: "space-between",
+                  marginBottom: 4,
+                }}
+              >
+                <AppText variant="caption" color="textSecondary">
+                  Payday countdown
+                </AppText>
+                <AppText variant="caption" weight="semibold" color="primary">
+                  {data.daysUntilPayday}{" "}
+                  {data.daysUntilPayday === 1 ? "day" : "days"} left
+                </AppText>
+              </View>
+              <AppProgressBar
+                progress={data.paydayProgress ?? 0}
+                color={colors.primary}
+                height={6}
+              />
+            </View>
+          )}
         </AppCard>
 
         {/* Grid stats cards: Balances, Income, Expenses */}
