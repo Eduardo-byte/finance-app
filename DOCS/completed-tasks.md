@@ -4,6 +4,58 @@ Here is the log of completed tasks for the premium Monthly Household Cashflow re
 
 ---
 
+## 2026-07-01 — Profile Payday & Account Categories Refactor
+
+### What Was Changed
+
+- **Backend PUT Endpoint UUID Fallbacks**: Added query-to-body fallback logic to `update()` methods across `AccountsController`, `CategoriesController`, `SavingsController`, and `TransactionsController`. The backend now seamlessly extracts the `id` from the request JSON body payload if not passed as a URL query parameter, eliminating the `500 UUID undefined` database syntax error.
+- **Backend Profile Settings API**: Implemented brand-new GET `/user/profile` and PUT `/user/profile` REST endpoints in the NestJS backend to retrieve and update the logged-in user's profile (`payday_day` and `minimum_safe_buffer` fields).
+- **Expanded Account Categories / Types**: Added `"isa"` and `"savings"` to the account category selection array across both `AccountsTab.tsx` and `TogetherScreen.tsx`. Configured clean layout wrapping, contextual icons mapping, and uppercase labels.
+- **Profile Configuration UI inside Settings**: Built a beautiful **Payday & Buffer Settings** configuration section in `SettingsScreen.tsx`. Fully integrated with our new secure `/user/profile` REST API endpoints to fetch, validate, and save `Payday Day` and `Minimum Safe Buffer` in real-time.
+
+### Why It Was Changed
+
+- To fix the account edit error (`invalid input syntax for type uuid: "undefined"`) when editing bank accounts in Money Hub.
+- To allow users to configure and persist their payday and buffer parameters instead of using defaults, enabling the real-time calculation and display of safe-to-spend countdowns and progress bars.
+- To expand standard financial account choices to support common UK accounts (like ISA and generic Savings).
+
+### How It Works
+
+- When `SettingsScreen` mounts, it invokes `UserService.getProfile()` to fetch `payday_day` and `minimum_safe_buffer` from the NestJS REST API and updates input fields. Clicking "Save Payday Settings" updates these values securely on Supabase.
+- Modifying the payday or buffer immediately updates values used by `DashboardSummaryService` to calculate `daysUntilPayday` and `paydayProgress` metrics during cockpit home refreshes.
+- Modifying bank accounts is fully resolved because `AccountsController` successfully finds the account's UUID under `body.id` fallback, allowing RLS-scoped update queries to execute.
+
+### Files Created
+
+- `/Users/eduardobrito/Desktop/finance-app/src/services/user.ts`
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/controllers/accounts.controller.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/controllers/categories.controller.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/controllers/savings.controller.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/controllers/transactions.controller.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/controllers/user.controller.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/services/user.service.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/repositories/user.repository.ts`
+- `/Users/eduardobrito/Desktop/finance-app/src/screens/SettingsScreen.tsx`
+- `/Users/eduardobrito/Desktop/finance-app/src/screens/TogetherScreen.tsx`
+- `/Users/eduardobrito/Desktop/finance-app/src/components/money-hub/AccountsTab.tsx`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend_architecture.md`
+
+### Tests Run
+
+```bash
+npm test
+```
+
+### Verification Result
+
+- All 6 test suites passed successfully (33/33 tests).
+- Backend linter run with 100% compliance.
+
+---
+
 ## 📅 26 June 2026 - Milestone 0 & 1: Database Setup & Audit
 
 ### 1. Unified Product Requirement Document (PRD) Created

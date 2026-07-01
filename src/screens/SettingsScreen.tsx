@@ -5,6 +5,7 @@ import { useAuthStore } from "../store/useAuthStore";
 import { useAppTheme } from "../theme";
 import AppLogger from "../utils/logger";
 import { useSettingsStore } from "../store/useSettingsStore";
+import { UserService } from "../services/user";
 
 // UI Components
 import { AppScreen } from "../components/ui/AppScreen";
@@ -22,6 +23,11 @@ export const SettingsScreen = () => {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
+  // Payday & Buffer States
+  const [paydayDay, setPaydayDay] = useState("1");
+  const [minimumSafeBuffer, setMinimumSafeBuffer] = useState("0");
+  const [isLoadingSettings, setIsLoadingSettings] = useState(false);
+
   // Partner Link states
   const [partnerEmail, setPartnerEmail] = useState("");
   const [linkedPartner, setLinkedPartner] = useState<string | null>(null);
@@ -31,7 +37,46 @@ export const SettingsScreen = () => {
 
   useEffect(() => {
     fetchLinkedPartner();
+    fetchProfileSettings();
   }, []);
+
+  const fetchProfileSettings = async () => {
+    try {
+      const data = await UserService.getProfile();
+      if (data) {
+        setPaydayDay(String(data.payday_day ?? 1));
+        setMinimumSafeBuffer(String(data.minimum_safe_buffer ?? 0));
+      }
+    } catch (err: any) {
+      console.error("Error fetching profile settings:", err.message);
+    }
+  };
+
+  const handleUpdateProfileSettings = async () => {
+    const day = parseInt(paydayDay, 10);
+    if (isNaN(day) || day < 1 || day > 31) {
+      Alert.alert("Error", "Payday Day must be a number between 1 and 31");
+      return;
+    }
+    const buffer = parseFloat(minimumSafeBuffer);
+    if (isNaN(buffer) || buffer < 0) {
+      Alert.alert("Error", "Minimum Safe Buffer must be a valid positive number");
+      return;
+    }
+
+    setIsLoadingSettings(true);
+    try {
+      await UserService.updateProfile({
+        payday_day: day,
+        minimum_safe_buffer: buffer,
+      });
+      Alert.alert("Success", "Payday and Buffer settings updated successfully!");
+    } catch (err: any) {
+      Alert.alert("Error", err.message);
+    } finally {
+      setIsLoadingSettings(false);
+    }
+  };
 
   const fetchLinkedPartner = async () => {
     try {
@@ -313,6 +358,37 @@ export const SettingsScreen = () => {
               thumbColor="#ffffff"
             />
           </View>
+        </AppCard>
+
+        {/* Payday & Buffer Settings */}
+        <AppCard variant="default" style={styles.card}>
+          <AppText
+            variant="cardTitle"
+            weight="bold"
+            style={{ marginBottom: spacing.md }}
+          >
+            Payday & Buffer Settings 💰
+          </AppText>
+          <Input
+            label="Payday Day of Month (1-31)"
+            placeholder="e.g. 25"
+            value={paydayDay}
+            onChangeText={setPaydayDay}
+            keyboardType="numeric"
+          />
+          <Input
+            label="Minimum Safe Buffer (£)"
+            placeholder="e.g. 500"
+            value={minimumSafeBuffer}
+            onChangeText={setMinimumSafeBuffer}
+            keyboardType="numeric"
+          />
+          <AppButton
+            title="Save Payday Settings"
+            onPress={handleUpdateProfileSettings}
+            isLoading={isLoadingSettings}
+            style={{ marginTop: spacing.sm }}
+          />
         </AppCard>
 
         {/* Partner Workspace Share */}

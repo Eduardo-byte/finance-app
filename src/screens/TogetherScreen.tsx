@@ -1043,7 +1043,7 @@ export const TogetherScreen = () => {
               Account Type
             </AppText>
             <View style={styles.typeSelectorRow}>
-              {["bank", "cash", "credit"].map((t) => {
+              {["bank", "credit_card", "cash", "investment", "isa", "savings"].map((t) => {
                 const isSelected = accType === t;
                 return (
                   <TouchableOpacity
@@ -1066,7 +1066,7 @@ export const TogetherScreen = () => {
                       weight={isSelected ? "bold" : "regular"}
                       color={isSelected ? "primary" : "textPrimary"}
                     >
-                      {t.toUpperCase()}
+                      {t.replace("_", " ").toUpperCase()}
                     </AppText>
                   </TouchableOpacity>
                 );
@@ -1417,11 +1417,12 @@ const styles = StyleSheet.create({
   },
   typeSelectorRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     gap: 8,
     marginBottom: 16,
   },
   typeButton: {
-    flex: 1,
+    paddingHorizontal: 12,
     borderWidth: 1,
     borderRadius: 16,
     paddingVertical: 10,
