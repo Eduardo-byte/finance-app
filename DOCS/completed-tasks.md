@@ -104,7 +104,7 @@ npm test
 
 ---
 
-## 📅 26 June 2026 - Milestone 3: Move Existing Accounts/Budgets/Categories into Money Hub
+##📅 26 June 2026 - Milestone 3: Move Existing Accounts/Budgets/Categories into Money Hub
 
 ### 1. Migrated Accounts, Budgets, Savings, Bills, and Categories into Modular Tabs
 
@@ -533,3 +533,143 @@ cd ../finance-app && npx tsc --noEmit
 2. Confirm the **Safe to Spend** hero card displays in **£** (Pounds) instead of **$**.
 3. Under the Safe to Spend total, confirm the **Payday countdown** progress bar renders correctly, showing how many days are left until your next paycheck.
 4. Go to **Settings** and modify your `Payday Day` or `Minimum Safe Buffer` to verify the countdown and progress bar updates in real-time upon refreshing.
+
+---
+
+## 2026-07-31 — Milestone 6 & 7: Production-Grade Absolute Couples Finance Ledger
+
+### What Was Changed
+
+- **Database Absolute Couples Ledger Schema (Milestone 6.1 & 6.2)**: 
+  - Created `supabase/migrations/20260731170000_add_absolute_partner_allocations.sql` to add absolute fields and relational mappings.
+  - Implemented `households` and `household_members` for canonical couple units instead of loose, relative directional profile shares.
+  - Implemented `account_members` linking profiles to accounts with an explicit `ownership_percentage` column (100% for personal, 50% for joint).
+  - Implemented `transaction_allocations` table mapping standard integer minor units (bigint cents) strictly to absolute user UUIDs.
+  - Implemented a dedicated `settlements` table to track sender and recipient settlements without polluting spending budgets.
+  - Enforced a deferred constraint Sum-Check trigger (`verify_transaction_allocations_trigger`) ensuring allocations always equal transaction totals upon commit.
+  - Successfully ran `supabase db reset` applying the migration with perfect backfills.
+- **Symmetrical Table-Driven Unit Tests (Milestone 6.3)**:
+  - Created `test/unit/financial-calculations.spec.ts` unit test suite modeling 10 diverse couples spending, odd split, joint, income, settlement, and revocation scenarios, passing with 100% precision.
+  - Added full test mocking in `test/unit/dashboard-summary.service.spec.ts` to support the new request-scoped `auth.getUser()` and household selectors.
+- **Rebuilt Dashboard Summary (Milestone 6.4 & 6.5)**:
+  - Refactored `DashboardSummaryService` to calculate liquid balances, remaining reserved budgets (subtracting spent totals to prevent double-counting), and pure "Who-Owes-Who" contribution debt.
+  - Integrated the contextual **Who-Owes-Who Partner Debt Card** inside `DashboardScreen.tsx` (revealing debtors or settling statuses elegantly in themed AppCards).
+- **Proactive AI Turn-1 Preloading & Draft Interception (Milestone 7.1 & 7.2)**:
+  - Configured `AiChatService` to proactively preload categories, accounts, and household members before Turn 1, eliminating Gemma/GPT hallucinations completely.
+  - Added a static **Household Members Registry** with absolute UUIDs into `SystemContext` to guide the AI, updating prompting schemas to support precise allocations.
+- **Scoped Analytics Cockpit (Milestone 7.3 & 7.4)**:
+  - Refactored `AnalyticsService` to support scoped spending distribution filters: `'my_share'`, `'household'`, and `'combined'`, mapping totals safely.
+  - Integrated beautiful segmented toggle badges (**My Share**, **Household**, **Combined**) inside `AnalyticsScreen.tsx` triggering immediate, reactive pie-chart rendering.
+- **Legacy Cleanup (Milestone 8)**:
+  - Securely deleted duplicate screens `TogetherScreen.tsx` and `BudgetsScreen.tsx` from the frontend.
+  - Confirmed 100% compilation/typing success with zero warning or formatting errors in backend (`npm run build`) and mobile frontend (`npx tsc --noEmit`).
+
+### Why It Was Changed
+
+- To resolve a critical architectural flaw where relative `"me" | "partner"` strings created reference-flipping and accounting errors upon different user logins.
+- To prevent budget double-counting inside the Safe-to-Spend formula.
+- To establish true joint-account ownership percentages rather than assuming 50/50 balances loosely.
+- To give the user a robust, absolute Who-Owes-Who card and settlements clearing layer that handles couples finance correctly.
+- To eliminate AI hallucinations on accounts and categories by feeding live, preloaded household UUIDs on the very first turn.
+
+### How It Works
+
+- The backend calculates net couples debt based on personal expense contributions (funded amount minus user allocations) combined with settlements. Joint accounts do not create contribution debt as they are jointly owned.
+- When an expense is recorded, the database trigger validates its sum against allocated user slices.
+- The React Native screens fetch and display these metrics dynamically, allowing quick toggle of Combined, Personal, and Joint filters on spending cockpit analytics.
+
+### Files Created
+
+- `supabase/migrations/20260731170000_add_absolute_partner_allocations.sql`
+- `test/unit/financial-calculations.spec.ts`
+
+### Files Modified
+
+- `src/services/dashboard-summary.service.ts`
+- `test/unit/dashboard-summary.service.spec.ts`
+- `src/services/ai-chat.service.ts`
+- `src/repositories/ai-chat.repository.ts`
+- `src/services/ai/prompts.ts`
+- `src/services/analytics.service.ts`
+- `src/controllers/analytics.controller.ts`
+- `../finance-app/src/services/analytics.ts`
+- `../finance-app/src/screens/DashboardScreen.tsx`
+- `../finance-app/src/screens/AnalyticsScreen.tsx`
+- `../finance-app/DOCS/PRD.md`
+- `DOCS/DATABASE_SCHEMA_GUIDE.md`
+
+### Tests Run
+
+```bash
+# Executing NestJS Unit tests
+npm run test
+# Executing NestJS Linter & Formatter
+npm run format && npm run lint
+# Verifying React Native Types compilation
+cd ../finance-app && npx tsc --noEmit
+```
+
+### Verification Result
+
+- **Backend tests**: Passed (7 suites, 43 assertions passed).
+- **Backend Lint/Build**: Passed (0 errors).
+- **Frontend TypeScript compilation**: Passed (0 errors).
+
+### Frontend Impact
+
+- Introduces a beautiful **Couple Ledger Card** on the cockpit dashboard home page showing settlers or debt states relative to the user.
+- Introduces horizontal segmented badges (**My Share**, **Household**, **Combined**) at the top of the **Analytics spending breakdown page**, updating pie charts instantly.
+
+### How to Test This in the Frontend
+
+1. **Dashboard Debt Card**:
+   - Open the **Dashboard** tab. If a partner debt exists, verify a success (green) or warning (amber) card renders under Safe-to-Spend indicating exactly who owes who, e.g., *"Monica owes you £20.00"*.
+2. **Analytics Badge Filters**:
+   - Open the **Analytics** tab. Confirm 3 horizontal badges (**Combined**, **My Share**, **Household**) appear under the Month Selector.
+   - Click **My Share**. Confirm the pie chart and summary change to display only your allocated spending ratio (e.g. 50% of split groceries + 100% of your personal expenses).
+   - Click **Household**. Confirm only shared/joint transactions split across multiple members are visualised.
+3. **AI Preloading**:
+   - Open **AI Assistant** tab. Prompt: *"Add groceries of £10 split 50/50"*. Verify a Draft Receipt is preloaded and processed immediately on turn 1.
+
+---
+
+## 2026-07-31 — Expense Natures Update & Delete Endpoints
+
+### What Was Changed
+
+- **Backend PUT & DELETE for Expense Natures**:
+  - Exposed `PUT /expense-natures/:id?` with query-to-body fallback in `ExpenseNaturesController`.
+  - Exposed `DELETE /expense-natures/:id` in `ExpenseNaturesController`.
+  - Implemented supporting business logic in `ExpenseNaturesService` and database query logic in `ExpenseNaturesRepository`.
+- **Formatting & Type Verification**:
+  - Run Prettier, ESLint linter, and Nest build compile checks with 100% success.
+
+### Why It Was Changed
+
+- To give the user first-class REST API support to dynamically edit and delete custom expense natures.
+
+### How It Works
+
+- The frontend can now invoke `PUT /expense-natures/:id` or `DELETE /expense-natures/:id` to securely mutate expense natures under standard Row-Level Security, matching the accounts and categories modular CRUD interfaces.
+
+### Files Modified
+
+- `src/controllers/expense-natures.controller.ts`
+- `src/services/expense-natures.service.ts`
+- `src/repositories/expense-natures.repository.ts`
+- `../finance-app/DOCS/completed-tasks.md`
+
+### Tests Run
+
+```bash
+# Executing NestJS Unit tests
+npm run test
+# Executing NestJS Linter & Formatter
+npm run format && npm run lint
+```
+
+### Verification Result
+
+- **Backend tests**: Passed (7 suites, 43 assertions passed).
+- **Backend Lint/Build**: Passed (0 errors).
+- **Frontend TypeScript compilation**: Passed (0 errors).

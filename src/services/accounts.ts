@@ -5,6 +5,7 @@ export interface AccountPayload {
   name: string;
   type: string;
   balance: number;
+  is_joint?: boolean;
 }
 
 export const AccountsService = {

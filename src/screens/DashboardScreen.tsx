@@ -49,6 +49,10 @@ interface DashboardData {
   nextPaydayDate?: string;
   insights?: string[];
   upcomingBills?: any[];
+  partnerDebt?: {
+    netOwedToMe: number;
+    partnerName: string | null;
+  };
 }
 
 export const DashboardScreen = ({ navigation }: { navigation: any }) => {
@@ -246,6 +250,57 @@ export const DashboardScreen = ({ navigation }: { navigation: any }) => {
             </View>
           )}
         </AppCard>
+
+        {/* Partner Debt Card */}
+        {data.partnerDebt && data.partnerDebt.partnerName && (
+          <AppCard
+            variant="elevated"
+            accentBorder={
+              data.partnerDebt.netOwedToMe > 0
+                ? "success"
+                : data.partnerDebt.netOwedToMe < 0
+                  ? "warning"
+                  : "none"
+            }
+            style={{ marginVertical: spacing.sm }}
+          >
+            <View
+              style={{
+                flexDirection: "row",
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
+              <View style={{ flex: 1, paddingRight: spacing.sm }}>
+                <AppText
+                  variant="caption"
+                  weight="bold"
+                  color="textSecondary"
+                  style={{ textTransform: "uppercase", letterSpacing: 0.5 }}
+                >
+                  Couple Ledger 🤝
+                </AppText>
+                <AppText variant="body" weight="medium" style={{ marginTop: 4 }}>
+                  {data.partnerDebt.netOwedToMe > 0
+                    ? `${data.partnerDebt.partnerName} owes you`
+                    : data.partnerDebt.netOwedToMe < 0
+                      ? `You owe ${data.partnerDebt.partnerName}`
+                      : "You and your partner are all settled up!"}
+                </AppText>
+              </View>
+              {data.partnerDebt.netOwedToMe !== 0 && (
+                <AmountText
+                  value={Math.abs(data.partnerDebt.netOwedToMe)}
+                  variant="sectionTitle"
+                  weight="bold"
+                  type={
+                    data.partnerDebt.netOwedToMe > 0 ? "positive" : "negative"
+                  }
+                />
+              )}
+            </View>
+          </AppCard>
+        )}
 
         {/* Grid stats cards: Balances, Income, Expenses */}
         <View style={[styles.statsGrid, { marginVertical: spacing.sm }]}>

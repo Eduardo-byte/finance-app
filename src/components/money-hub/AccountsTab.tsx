@@ -10,6 +10,8 @@ import {
 import { useFocusEffect } from "@react-navigation/native";
 //import { supabase } from '../../services/supabase';
 import { AccountsService } from "../../services/accounts";
+import { AccountTypesService } from "../../services/accountTypes";
+import { Switch } from "react-native";
 import {
   Wallet,
   Trash2,
@@ -29,12 +31,14 @@ import { Input } from "../ui/Input";
 export const AccountsTab = () => {
   const { colors, spacing, radius } = useAppTheme();
   const [accounts, setAccounts] = useState<any[]>([]);
+  const [accountTypes, setAccountTypes] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isModalVisible, setIsModalVisible] = useState(false);
   const [editingAccount, setEditingAccount] = useState<any>(null);
   const [accName, setAccName] = useState("");
   const [accType, setAccType] = useState("bank");
   const [accBalance, setAccBalance] = useState("");
+  const [isJoint, setIsJoint] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
   const fetchAccounts = useCallback(async () => {
@@ -42,6 +46,9 @@ export const AccountsTab = () => {
     try {
       const data = await AccountsService.getAll();
       setAccounts(data || []);
+
+      const typesData = await AccountTypesService.getAll();
+      setAccountTypes(typesData || []);
     } catch (err) {
       console.error(err);
     } finally {
@@ -60,6 +67,7 @@ export const AccountsTab = () => {
     setAccName(account ? account.name : "");
     setAccType(account ? account.type || "bank" : "bank");
     setAccBalance(account ? account.balance?.toString() || "0" : "");
+    setIsJoint(account ? account.is_joint || false : false);
     setIsModalVisible(true);
   };
 
@@ -75,6 +83,7 @@ export const AccountsTab = () => {
         name: accName.trim(),
         type: accType,
         balance: parseFloat(accBalance) || 0,
+        is_joint: isJoint,
       };
       if (editingAccount) {
         await AccountsService.update(payload);
@@ -223,7 +232,10 @@ export const AccountsTab = () => {
                 Type
               </AppText>
               <View style={styles.typeOptions}>
-                {["bank", "credit_card", "cash", "investment", "isa", "savings"].map((t) => (
+                {(accountTypes.length > 0
+                  ? accountTypes.map((t) => t.name)
+                  : ["bank", "credit_card", "cash", "investment", "isa", "savings"]
+                ).map((t) => (
                   <TouchableOpacity
                     key={t}
                     style={[
@@ -249,6 +261,25 @@ export const AccountsTab = () => {
                 ))}
               </View>
             </View>
+
+            {/* Is Joint Account Row */}
+            <View style={[styles.switchRow, { marginBottom: spacing.md }]}>
+              <View style={{ flex: 1, paddingRight: spacing.sm }}>
+                <AppText variant="body" weight="semibold">
+                  Joint Account 👥
+                </AppText>
+                <AppText variant="caption" color="textSecondary" style={{ marginTop: 2 }}>
+                  Shared 50/50 with your partner for Safe-to-Spend assets and tracking.
+                </AppText>
+              </View>
+              <Switch
+                value={isJoint}
+                onValueChange={setIsJoint}
+                trackColor={{ false: colors.border, true: colors.primary }}
+                thumbColor={isJoint ? "#fff" : "#f4f3f4"}
+              />
+            </View>
+
             <Input
               label="Current Balance (£)"
               placeholder="0.00"
@@ -308,6 +339,11 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     marginBottom: 20,
+  },
+  switchRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
   },
   typeOptions: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   typeBtn: { paddingVertical: 8, paddingHorizontal: 12, borderWidth: 1 },

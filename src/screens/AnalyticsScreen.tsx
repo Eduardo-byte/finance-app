@@ -35,20 +35,25 @@ export const AnalyticsScreen = () => {
 
   // Segment State
   const [activeTab, setActiveTab] = useState<"category" | "nature">("category");
+  const [activeFilter, setActiveFilter] = useState<"my_share" | "household" | "combined">("combined");
 
   const fetchAnalytics = useCallback(async () => {
     setIsLoading(true);
     try {
       const month = (currentDate.getMonth() + 1).toString();
       const year = currentDate.getFullYear().toString();
-      const result = await AnalyticsService.getAnalytics({ month, year });
+      const result = await AnalyticsService.getAnalytics({
+        month,
+        year,
+        filter: activeFilter,
+      });
       setData(result);
     } catch (error) {
       console.error("Error fetching analytics:", error);
     } finally {
       setIsLoading(false);
     }
-  }, [currentDate]);
+  }, [currentDate, activeFilter]);
 
   useFocusEffect(
     useCallback(() => {
@@ -162,6 +167,63 @@ export const AnalyticsScreen = () => {
       <View style={{ paddingHorizontal: spacing.md, paddingBottom: 100 }}>
         {/* AI Page Insight Card */}
         <PageAiInsight type="analytics" />
+
+        {/* Scoped Segment Filter Row */}
+        <View style={[styles.filterRow, { marginBottom: spacing.md }]}>
+          <TouchableOpacity
+            onPress={() => setActiveFilter("combined")}
+            style={[
+              styles.filterButton,
+              activeFilter === "combined"
+                ? { backgroundColor: colors.primary }
+                : { backgroundColor: colors.surfaceMuted, borderColor: colors.border },
+            ]}
+          >
+            <AppText
+              variant="caption"
+              weight="bold"
+              color={activeFilter === "combined" ? "white" : "textSecondary"}
+            >
+              Combined
+            </AppText>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            onPress={() => setActiveFilter("my_share")}
+            style={[
+              styles.filterButton,
+              activeFilter === "my_share"
+                ? { backgroundColor: colors.primary }
+                : { backgroundColor: colors.surfaceMuted, borderColor: colors.border },
+            ]}
+          >
+            <AppText
+              variant="caption"
+              weight="bold"
+              color={activeFilter === "my_share" ? "white" : "textSecondary"}
+            >
+              My Share
+            </AppText>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            onPress={() => setActiveFilter("household")}
+            style={[
+              styles.filterButton,
+              activeFilter === "household"
+                ? { backgroundColor: colors.primary }
+                : { backgroundColor: colors.surfaceMuted, borderColor: colors.border },
+            ]}
+          >
+            <AppText
+              variant="caption"
+              weight="bold"
+              color={activeFilter === "household" ? "white" : "textSecondary"}
+            >
+              Household
+            </AppText>
+          </TouchableOpacity>
+        </View>
 
         {/* Stats Summary cards */}
         <View style={[styles.statsGrid, { marginBottom: spacing.md }]}>
@@ -500,5 +562,19 @@ const styles = StyleSheet.create({
   legendRight: {
     flexDirection: "row",
     alignItems: "center",
+  },
+  filterRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+  filterButton: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "transparent",
   },
 });
