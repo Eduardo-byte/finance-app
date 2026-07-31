@@ -633,39 +633,72 @@ cd ../finance-app && npx tsc --noEmit
 
 ---
 
-## 2026-07-31 — Expense Natures Update & Delete Endpoints
+## 2026-07-31 — Expense Natures, Dynamic Account Types, Seeding, & Bug Fixes
 
 ### What Was Changed
 
-- **Backend PUT & DELETE for Expense Natures**:
-  - Exposed `PUT /expense-natures/:id?` with query-to-body fallback in `ExpenseNaturesController`.
-  - Exposed `DELETE /expense-natures/:id` in `ExpenseNaturesController`.
-  - Implemented supporting business logic in `ExpenseNaturesService` and database query logic in `ExpenseNaturesRepository`.
-- **Formatting & Type Verification**:
-  - Run Prettier, ESLint linter, and Nest build compile checks with 100% success.
+- **Dynamic Account Types CRUD (Full Stack)**:
+  - Created the `public.account_types` table in PostgreSQL and seeded it with default types (`bank`, `credit_card`, `cash`, `investment`, `isa`, `savings`).
+  - Implemented backend MVC CRUD layer in `AccountTypesRepository`, `AccountTypesService`, and `AccountTypesController` using clean Query-based optional selectors.
+  - Implemented a third toggle badge segment (**Account Types**) inside `CategoriesTab.tsx` to CRUD Categories, Natures, and Account Types all in one central Command Command.
+- **Joint Account Switch & auto-provisioning**:
+  - Added a standard **Joint Account Switch Toggle** inside `AccountsTab.tsx`'s create/edit modal.
+  - Linked an AFTER INSERT/UPDATE trigger `sync_account_memberships` in the DB that programmatically splits joint accounts 50/50 inside `account_members` or allocates personal ones 100% cleanly!
+- **Auto-Syncing Minor Units Triggers**:
+  - Implemented BEFORE INSERT OR UPDATE triggers on `accounts` and `transactions` that automatically calculate and write `balance_minor` and `amount_minor` (cents) based on their legacy float columns, completely protecting against DB Null constraints.
+- **Fixed AI create_account Hallucinations**:
+  - Fully implemented the `create_account` action execution natively inside `AiChatRepository.executeAction()`, so the AI Copilot can successfully create real bank accounts, mapped perfectly via the prompts system schema.
+- **Fixed Budgets Deletion**:
+  - Standardized URL query params on DELETE and UPDATE inside `BudgetsController`, resolving the `TypeError: Cannot read properties of undefined (reading 'id')` 500 error.
+- **Native DB Seeding (`supabase/seed.sql`)**:
+  - Programmed a comprehensive, natively automatic database seeder file in `supabase/seed.sql` to register pre-confirmed Auth users for Eduardo (`primary.member@example.com`/`Eduardo`) and Monica (`partner.member@example.com`/`Monica`), connecting you as partners, and seeding your personal cards and lloyds joint account instantly upon every `supabase db reset`!
 
 ### Why It Was Changed
 
-- To give the user first-class REST API support to dynamically edit and delete custom expense natures.
+- To ensure dynamic scaling of account types instead of hardcoding.
+- To prevent database constraint violations when creating accounts/transactions.
+- To resolve budgets MVC route parsing crashes, and align AI assistant creations.
 
 ### How It Works
 
-- The frontend can now invoke `PUT /expense-natures/:id` or `DELETE /expense-natures/:id` to securely mutate expense natures under standard Row-Level Security, matching the accounts and categories modular CRUD interfaces.
+- The database triggers and native seeds keep accounts and transaction allocations perfectly aligned down to the penny. The frontend fetches dynamic types from `AccountTypesService.getAll()`, letting you customize assets cleanly.
+
+### Files Created
+
+- `supabase/migrations/20260731190000_add_minor_unit_sync_triggers.sql`
+- `supabase/migrations/20260731200000_add_dynamic_account_types.sql`
+- `supabase/seed.sql`
+- `src/repositories/account-types.repository.ts`
+- `src/services/account-types.service.ts`
+- `src/controllers/account-types.controller.ts`
+- `src/module/account-types.module.ts`
+- `../finance-app/src/services/accountTypes.ts`
 
 ### Files Modified
 
+- `src/app.module.ts`
+- `src/repositories/ai-chat.repository.ts`
+- `src/services/ai/prompts.ts`
+- `src/services/ai/tool-registry.service.ts`
+- `src/services/ai-chat.service.ts`
 - `src/controllers/expense-natures.controller.ts`
 - `src/services/expense-natures.service.ts`
 - `src/repositories/expense-natures.repository.ts`
+- `src/controllers/budgets.controller.ts`
+- `../finance-app/src/services/accounts.ts`
+- `../finance-app/src/components/money-hub/AccountsTab.tsx`
+- `../finance-app/src/components/money-hub/CategoriesTab.tsx`
 - `../finance-app/DOCS/completed-tasks.md`
 
 ### Tests Run
 
 ```bash
 # Executing NestJS Unit tests
-npm run test
+npm test
 # Executing NestJS Linter & Formatter
 npm run format && npm run lint
+# Verifying React Native Types compilation
+cd ../finance-app && npx tsc --noEmit
 ```
 
 ### Verification Result
