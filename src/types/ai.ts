@@ -3,7 +3,8 @@ export interface Message {
   role: "user" | "assistant" | "system";
   content: string;
   actionExecuted?: any;
-  draft?: TransactionDraft;
+  draft?: any; // Change from TransactionDraft to any to support other types like AccountDraft
+  choices?: { text: string; value: string }[] | null;
   timestamp: Date;
 }
 

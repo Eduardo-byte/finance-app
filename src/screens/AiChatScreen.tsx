@@ -28,6 +28,7 @@ import { MODELS, Message, TransactionDraft } from "../types/ai";
 
 // UI Components
 import { TransactionDraftCard } from "../components/ai/TransactionDraftCard";
+import { AccountDraftCard } from "../components/ai/AccountDraftCard";
 import { AppCard } from "../components/ui/AppCard";
 import { AppText } from "../components/ui/AppText";
 import { AppBadge } from "../components/ui/AppBadge";
@@ -56,22 +57,8 @@ export const AiChatScreen = () => {
     }, 150);
   }, [messages, isLoading]);
 
-  const handleSend = async () => {
-    const text = inputText.trim();
-    if (!text || isLoading) return;
-
-    setInputText("");
-    const userMsgId = Date.now().toString();
-    const userMsg: Message = {
-      id: userMsgId,
-      role: "user",
-      content: text,
-      timestamp: new Date(),
-    };
-
-    setMessages((prev) => [...prev, userMsg]);
+  const sendChatMessage = async (text: string) => {
     setIsLoading(true);
-
     try {
       // Build simple conversation history
       const history = messages
@@ -95,6 +82,7 @@ export const AiChatScreen = () => {
         content: result.reply,
         actionExecuted: result.actionExecuted,
         draft: result.draft,
+        choices: result.choices,
         timestamp: new Date(),
       };
 
@@ -113,9 +101,40 @@ export const AiChatScreen = () => {
     }
   };
 
+  const handleSend = async () => {
+    const text = inputText.trim();
+    if (!text || isLoading) return;
+
+    setInputText("");
+    const userMsgId = Date.now().toString();
+    const userMsg: Message = {
+      id: userMsgId,
+      role: "user",
+      content: text,
+      timestamp: new Date(),
+    };
+
+    setMessages((prev) => [...prev, userMsg]);
+    await sendChatMessage(text);
+  };
+
+  const handleSendChoice = async (value: string) => {
+    if (isLoading) return;
+    const userMsgId = Date.now().toString();
+    const userMsg: Message = {
+      id: userMsgId,
+      role: "user",
+      content: value,
+      timestamp: new Date(),
+    };
+
+    setMessages((prev) => [...prev, userMsg]);
+    await sendChatMessage(value);
+  };
+
   const handleConfirmDraft = async (
     messageId: string,
-    updatedDraft: TransactionDraft
+    updatedDraft: any
   ) => {
     try {
       const confirmedData = await AiChatService.confirmAction(updatedDraft);
@@ -128,7 +147,7 @@ export const AiChatScreen = () => {
               ...msg,
               draft: undefined,
               actionExecuted: {
-                type: "create_transaction",
+                type: updatedDraft.type || "create_transaction",
                 data: confirmedData,
               },
             }
@@ -259,6 +278,44 @@ export const AiChatScreen = () => {
       );
     }
 
+    if (type === "create_account" && data) {
+      return (
+        <AppCard
+          variant="elevated"
+          style={[styles.receiptCard, { borderColor: colors.success }]}
+        >
+          <View style={styles.receiptHeader}>
+            <FolderPlus size={14} color={colors.success} />
+            <AppText
+              variant="caption"
+              weight="bold"
+              color="success"
+              style={{ marginLeft: spacing.xs, textTransform: "uppercase" }}
+            >
+              New Account Created via AI
+            </AppText>
+          </View>
+          <View style={styles.receiptRow}>
+            <AppText variant="body" weight="semibold" style={{ flex: 1 }}>
+              🏦 {data.name}
+            </AppText>
+            <AppBadge
+              label={`${data.type} - £${data.balance}`}
+              variant="success"
+            />
+          </View>
+          <View
+            style={[styles.receiptFooter, { borderTopColor: colors.border }]}
+          >
+            <AppText variant="caption" color="textSecondary">
+              Action completed offline
+            </AppText>
+            <AppBadge label="Success" variant="success" />
+          </View>
+        </AppCard>
+      );
+    }
+
     return null;
   };
 
@@ -340,13 +397,45 @@ export const AiChatScreen = () => {
           {item.actionExecuted && renderActionReceipt(item.actionExecuted)}
 
           {item.draft && (
-            <TransactionDraftCard
-              draft={item.draft}
-              onConfirm={(updatedDraft) =>
-                handleConfirmDraft(item.id, updatedDraft)
-              }
-              onCancel={() => handleRejectDraft(item.id)}
-            />
+            item.draft.type === "create_account" ? (
+              <AccountDraftCard
+                draft={item.draft}
+                onConfirm={(updatedDraft) =>
+                  handleConfirmDraft(item.id, updatedDraft)
+                }
+                onCancel={() => handleRejectDraft(item.id)}
+              />
+            ) : (
+              <TransactionDraftCard
+                draft={item.draft}
+                onConfirm={(updatedDraft) =>
+                  handleConfirmDraft(item.id, updatedDraft)
+                }
+                onCancel={() => handleRejectDraft(item.id)}
+              />
+            )
+          )}
+
+          {item.choices && item.choices.length > 0 && (
+            <View style={styles.choicesContainer}>
+              {item.choices.map((choice, idx) => (
+                <TouchableOpacity
+                  key={idx}
+                  style={[
+                    styles.choiceButton,
+                    {
+                      backgroundColor: colors.surface,
+                      borderColor: colors.primary,
+                    },
+                  ]}
+                  onPress={() => handleSendChoice(choice.value)}
+                >
+                  <AppText variant="caption" weight="bold" color="primary">
+                    {choice.text}
+                  </AppText>
+                </TouchableOpacity>
+              ))}
+            </View>
           )}
 
           <AppText
@@ -670,5 +759,19 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     paddingTop: 6,
     marginTop: 4,
+  },
+  choicesContainer: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    marginTop: 8,
+  },
+  choiceButton: {
+    borderWidth: 1.5,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    alignItems: "center",
+    justifyContent: "center",
   },
 });
