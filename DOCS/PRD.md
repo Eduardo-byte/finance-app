@@ -1,5 +1,7 @@
 # PRD: Finance App - Personal Household Spending Coach
 
+👉 **[NEW] Read the Couples Premium Financial Setup & Mastery Guide: [DOCS/USER_SETUP_GUIDE.md](USER_SETUP_GUIDE.md)**
+
 ## Objective
 
 Build a simple but powerful household spending app for personal use between me and my wife.
@@ -117,19 +119,23 @@ interface TransactionDraft {
   - [x] 5.2 Build interactive `TransactionDraftCard` with editable Amount, Category, Private/Shared switch, and Edit/Confirm buttons.
   - [x] 5.3 Connect Confirm button to POST `/ai/confirm-action` and verify the transaction appears instantly in the ledger.
 
-- [ ] **Milestone 6**: **Rebuild Dashboard Summary using Existing Services**
-  - [ ] 6.1 Create `DashboardSummaryService` and endpoint GET `/dashboard/summary` in NestJS.
-  - [ ] 6.2 Implement backend "Safe to Spend" formula: Combined Balances - Active Budgets - Upcoming Bills.
-  - [ ] 6.3 Update `DashboardScreen.tsx` frontend to consume this payload and render a gorgeous Safe-to-Spend hero card.
+- [x] **Milestone 6**: **Rebuild Dashboard Summary with Absolute Couples Model**
+  - [x] 6.1 Create `households`, `household_members`, `account_members`, `transaction_allocations`, and `settlements` tables using standard PostgreSQL integer minor units (`bigint`).
+  - [x] 6.2 Apply a verified staged migration (`20260731170000_add_absolute_partner_allocations.sql`) with legacy data backfills and deferred constraint sum checks.
+  - [x] 6.3 Write table-driven test suite `test/unit/financial-calculations.spec.ts` covering 10 couples spending, odd split, and settlement scenarios.
+  - [x] 6.4 Rebuild `DashboardSummaryService` and endpoint `GET /dashboard/summary` with Safe-to-Spend (Eligible Spending Balances - Remaining Reserved Budgets) and Who-Owes-Who logic.
+  - [x] 6.5 Update `DashboardScreen.tsx` frontend to consume this payload, rendering the Safe-to-Spend hero card and the contextual Who-Owes-Who Debt card.
 
-- [ ] **Milestone 7**: **Rebuild Analytics Spending Intelligence & Warnings**
-  - [ ] 7.1 Create `SpendingIntelligenceService` and endpoint GET `/analytics/spending` in NestJS.
-  - [ ] 7.2 Implement aggregated mathematical totals by category/merchant and warning alerts.
-  - [ ] 7.3 Redesign `AnalyticsScreen.tsx` around these backend insights, rendering spending breakdowns and simple warning cards.
+- [x] **Milestone 7**: **Rebuild AI Assistant Preloading & Analytics Cockpit**
+  - [x] 7.1 Preload household profile context before AI Turn 1, passing household UUIDs to eliminate Gemma/GPT hallucinations.
+  - [x] 7.2 Update AI prompts to request absolute allocations and payer UUIDs, validating drafts server-side upon confirmation.
+  - [x] 7.3 Rebuild `AnalyticsService` to support `GET /analytics/spending?filter=my_share|household|combined`.
+  - [x] 7.4 Redesign `AnalyticsScreen.tsx` with filter segment badges (My Share, Household, Combined) and live charts.
 
-- [ ] **Milestone 8**: **Clean Up Duplicated & Legacy Screens**
-  - [ ] 8.1 Delete legacy screens (`TogetherScreen.tsx`, old budgets screen files) once 100% feature parity is confirmed.
-  - [ ] 8.2 Run `npm run build` on both frontend and backend to verify zero compilation/typing errors.
+- [x] **Milestone 8**: **Clean Up & Global AI Protocol Logging**
+  - [x] 8.1 Delete legacy budget/together screens from the frontend safely.
+  - [x] 8.2 Verify zero compilation/typecheck errors in backend (`npm run build`) and frontend (`npx tsc --noEmit`).
+  - [x] 8.3 Update `completed-tasks.md` and reference architecture documents (`backend_architecture.md`, `frontend_architecture.md`, etc.).
 
 ---
 
