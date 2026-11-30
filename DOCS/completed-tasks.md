@@ -1389,3 +1389,20 @@ curl -s -m 8 -H "User-Agent: okhttp/4.12.0" -w "\nHTTP %{http_code}\n" https://l
 
 1. Sign in as **Monica** in Expo Go / Android emulator and open **Money Hub → Categories & Types** — confirm Eduardo's shared **Groceries** and **Dining Out** categories now appear.
 2. Add a temporary `£2.00` **Shared** transaction on **Lloyds Joint Current** as **Eduardo**, switch to **Monica**, edit and delete it cleanly, and test contributing to a temporary **Shared** saving goal in **Money Hub → Savings** before cleaning it up.
+
+
+
+---
+
+## 2026-11-30 — Phase 2, Milestone 2.3: Atomic `TransactionsService` Partner Splits, Payer Defaults & Refunds
+
+### What Was Changed
+
+- Pushed migration `20261130171406_refund_trigger_and_atomic_allocations_rpc.sql` (`24/24` synced) fixing `update_account_balance()` for `type = 'refund'`, enforcing deferred allocation sum checks on expenses & refunds, and adding RLS-respecting `replace_transaction_allocations` RPC.
+- Added `src/utils/transaction-splits.util.ts` and upgraded `TransactionsService` / `TransactionsRepository` for `created_by_id`, joint vs personal `paid_by_id` defaults, atomic `'mine' | 'equal_split' | 'partner' | 'custom'` splits (with deterministic odd-penny handling), proportional amount-edit scaling, and rollback on failure.
+- Added `type = 'refund'` netting in `DashboardSummaryService` and `AnalyticsService`; verified backend (14/14 suites, 108/108 tests, lint, build), live HTTP smoke tests on Supabase Cloud (`ODD_PENNY_SPLIT`, `ATOMIC_PUT_PARTNER`, `REFUND_CREDIT_AND_DEBT_NET`, `BALANCE_RESTORED`), and frontend regression checks (6/6 suites, 19/19 tests, tsc, lint).
+
+### How to Test This in the Frontend
+
+1. Sign in as **Eduardo**, add a temporary `£10.01` expense on **Lloyds Joint Current** under **Groceries**, and confirm **Dashboard** shows `£5.01` for Eduardo's share with `£0` personal Couple Ledger debt while **Analytics** shows `£5.01` (`My Share`) vs `£10.01` (`Combined`).
+2. Edit the amount to `£20.00`, confirm it saves cleanly and updates Dashboard/Analytics (`£10.00` / `£20.00`), then delete the temporary transaction to restore balances.

@@ -914,3 +914,63 @@ npx tsc --noEmit && npm test && npm run lint
 ### Notes / Limitations
 
 - Next queued task in `DOCS/PRD.md`: **Phase 2, Milestone 2.3** (Atomic `TransactionsService` Partner Splits, Payer Defaults & Refunds).
+
+
+
+---
+
+## 2026-11-30 — Phase 2, Milestone 2.3: Atomic Backend Partner Splits, Payer Defaults & Refund Netting (Frontend Regression Check)
+
+### What Was Changed
+
+- Backend & database upgrade in `finance-app-backend` (Milestone 2.3): pushed migration `20261130171406_refund_trigger_and_atomic_allocations_rpc.sql`, added `src/utils/transaction-splits.util.ts`, upgraded `TransactionsService`/`TransactionsRepository` to set `created_by_id`, resolve joint vs personal `paid_by_id`, and atomically persist/scale/replace `transaction_allocations`, and implemented `type = 'refund'` netting in `DashboardSummaryService` and `AnalyticsService`.
+- Marked Milestone 2.3 `[x]` in `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`. No frontend source files required edits (split/payer/refund UI controls are scheduled in Phase 6, Milestone 6.1).
+
+### Why It Was Changed
+
+- Ensures every expense or refund added from the mobile app automatically produces accurate integer-penny `transaction_allocations` (including 50/50 joint-account defaults and deterministic odd-penny splits), fixes **Dashboard** / **Analytics** expense tracking for newly added transactions, and supports refund netting.
+
+### How It Works
+
+- Existing `TransactionsService.create` and `TransactionsService.update` calls from `TransactionForm.tsx` work unchanged while automatically populating `created_by_id`, `paid_by_id`, and atomic `transaction_allocations` on the backend.
+
+### Files Created
+
+- None in `finance-app` (migration, utility, and unit tests added in `finance-app-backend`).
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Added or Updated
+
+- None required on frontend (backend engine upgrade; full frontend regression gate re-verified).
+
+### Tests Run
+
+```bash
+cd /Users/eduardobrito/Desktop/finance-app
+npx tsc --noEmit && npm test && npm run lint
+```
+
+### Verification Result
+
+- `npx tsc --noEmit`: Passed (0 errors).
+- `npm test`: Passed (6/6 suites, 19/19 tests).
+- `npm run lint`: Passed (0 errors, 5 pre-existing warnings in untouched files).
+
+### Frontend Impact
+
+- Positive runtime upgrade with zero breaking changes: expenses added on **Lloyds Joint Current** now immediately reflect 50/50 splits in **Dashboard** (`My Share`) and **Analytics** (`My Share` vs `Household`/`Combined`) with `£0` personal Couple Ledger debt.
+
+### How to Test This in the Frontend
+
+1. Sign in as **Eduardo** in Expo Go or the Android emulator and add a temporary `£10.01` expense on **Lloyds Joint Current** under **Groceries** via **Transactions → +**.
+2. Check **Dashboard** (confirm **Expenses** reflects Eduardo's `£5.01` share while **Couple Ledger** stays settled) and **Analytics** (toggle **My Share** `£5.01` vs **Combined** `£10.01`).
+3. Edit the transaction amount from `£10.01` to `£20.00`, confirm it saves cleanly and updates **Dashboard** (`£10.00`) and **Analytics** (`£20.00`), then delete the temporary test transaction to restore balances.
+
+### Notes / Limitations
+
+- Completes all of **Phase 2** (`Milestones 2.1–2.3`). Next queued task: **Phase 3, Milestone 3.1** (Database Migration for Transfers & Settlement Account Links).

@@ -311,7 +311,7 @@ The roadmap is strictly partitioned into **5 Parts (Phases 0–9)**:
     - `POST /household/invite`, `POST /household/accept`, `POST /household/cancel`, `DELETE /household/unlink`: atomically synchronizes `profile_shares`, merges/separates `households` + `household_members`, and triggers `account_members` updates on joint accounts.
   - Remove overly restrictive `.eq('user_id', userId)` filters in `CategoriesRepository.getAll`, `TransactionsRepository.update/delete` (for joint accounts), and `SavingsRepository.update` (for `is_shared = true` goals), relying on verified RLS + household ownership checks.
   - Add `test/unit/household.service.spec.ts`.
-- [ ] **Milestone 2.3: Atomic `TransactionsService` Partner Splits, Payer Defaults & Refunds**
+- [x] **Milestone 2.3: Atomic `TransactionsService` Partner Splits, Payer Defaults & Refunds**
   - Upgrade `POST /transactions` and `PUT /transactions` in `TransactionsService` / `TransactionsRepository`:
     - Always populate `created_by_id = userId`.
     - Resolve `paid_by_id`: `null` when paid from a joint account (`is_joint = true`) unless explicitly overridden; `userId` (or specified partner UUID) on personal accounts.
