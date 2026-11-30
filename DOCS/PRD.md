@@ -305,7 +305,7 @@ The roadmap is strictly partitioned into **5 Parts (Phases 0–9)**:
     - Update `public.transaction_allocations` RLS write policy so an authenticated household member can insert/update/delete allocation rows for both partners on accessible household transactions.
     - Fix `public.account_types` partner `SELECT` policy to check household member `user_id`s instead of `household_id`s.
     - Update `handle_new_user()` so new signups automatically get a personal `households` + `household_members` row.
-- [ ] **Milestone 2.2: Implement NestJS `HouseholdModule` & Unlock Partner Repository Filters**
+- [x] **Milestone 2.2: Implement NestJS `HouseholdModule` & Unlock Partner Repository Filters**
   - Create `src/controllers/household.controller.ts`, `src/services/household.service.ts`, `src/repositories/household.repository.ts`, and `src/module/household.module.ts`:
     - `GET /household`: returns current partner profile, pending incoming/outgoing invites, and household ID.
     - `POST /household/invite`, `POST /household/accept`, `POST /household/cancel`, `DELETE /household/unlink`: atomically synchronizes `profile_shares`, merges/separates `households` + `household_members`, and triggers `account_members` updates on joint accounts.

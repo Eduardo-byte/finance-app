@@ -1372,3 +1372,20 @@ curl -s -m 8 -H "User-Agent: okhttp/4.12.0" -w "\nHTTP %{http_code}\n" https://l
 
 1. Sign in as **Eduardo**, create a small `£1.00` **Private** expense on **Lloyds Joint Current**, then sign in as **Monica** and confirm it is completely hidden in **Transactions** and **Dashboard**.
 2. Create a temporary custom account type in **Money Hub → Categories & Types** on one account, switch to the partner account, confirm it is visible, then delete the temporary test entries.
+
+
+
+---
+
+## 2026-11-30 — Phase 2, Milestone 2.2: Implement `HouseholdModule` & Unlock Partner Repository Filters
+
+### What Was Changed
+
+- Added `HouseholdRepository`, `HouseholdService`, `HouseholdController` (`GET /household`, `POST /household/invite`, `POST /household/accept`, `POST /household/cancel`, `DELETE /household/unlink`), `HouseholdModule`, and `test/unit/household.service.spec.ts` (15 tests) in `finance-app-backend`, canonically synchronizing `profile_shares`, `households`, `household_members`, and joint `account_members`.
+- Removed overly restrictive `.eq('user_id', userId)` filters in `CategoriesRepository.getAll`, `TransactionsRepository.update`/`delete` (throwing `404` when RLS blocks deletion), and `SavingsRepository.update`.
+- Verified backend (13/13 suites, 99/99 tests, lint, build), live HTTP smoke tests on Supabase Cloud (`GET /household`, partner `GET /categories`, joint `PUT`/`DELETE /transactions`, shared `PUT /savings`), and frontend regression checks (6/6 suites, 19/19 tests, tsc, lint).
+
+### How to Test This in the Frontend
+
+1. Sign in as **Monica** in Expo Go / Android emulator and open **Money Hub → Categories & Types** — confirm Eduardo's shared **Groceries** and **Dining Out** categories now appear.
+2. Add a temporary `£2.00` **Shared** transaction on **Lloyds Joint Current** as **Eduardo**, switch to **Monica**, edit and delete it cleanly, and test contributing to a temporary **Shared** saving goal in **Money Hub → Savings** before cleaning it up.

@@ -854,3 +854,63 @@ npx tsc --noEmit && npm test && npm run lint
 ### Notes / Limitations
 
 - Next queued task in `DOCS/PRD.md`: **Phase 2, Milestone 2.2** (`HouseholdModule` & partner repository filter updates).
+
+
+
+---
+
+## 2026-11-30 — Phase 2, Milestone 2.2: Backend `HouseholdModule` & Unlocked Partner Repository Filters (Frontend Regression Check)
+
+### What Was Changed
+
+- Implemented `HouseholdModule` (`GET /household`, `POST /household/invite`, `POST /household/accept`, `POST /household/cancel`, `DELETE /household/unlink`) in `finance-app-backend` and unlocked partner RLS filters in `CategoriesRepository.getAll`, `TransactionsRepository.update`/`delete`, and `SavingsRepository.update`.
+- Marked Milestone 2.2 `[x]` in `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`. No frontend files were edited (Settings UI wiring is scheduled in Phase 5, Milestone 5.2).
+
+### Why It Was Changed
+
+- Immediately lets partners view shared categories, co-edit/delete shared transactions on joint accounts, and contribute to shared saving goals in existing screens, while preparing the canonical `/household` API for Phase 5.
+
+### How It Works
+
+- Existing frontend services (`CategoriesService.getAll`, `TransactionsService.update`/`delete`, `SavingsService.update`) automatically benefit from the unlocked backend repositories governed by Milestone 2.1's verified PostgreSQL RLS policies.
+
+### Files Created
+
+- None in `finance-app` (backend slice & tests created in `finance-app-backend`).
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Added or Updated
+
+- None required on frontend (backend vertical slice & repository updates; full frontend regression suite re-verified).
+
+### Tests Run
+
+```bash
+cd /Users/eduardobrito/Desktop/finance-app
+npx tsc --noEmit && npm test && npm run lint
+```
+
+### Verification Result
+
+- `npx tsc --noEmit`: Passed (0 errors).
+- `npm test`: Passed (6/6 suites, 19/19 tests).
+- `npm run lint`: Passed (0 errors, 5 pre-existing warnings in untouched files).
+
+### Frontend Impact
+
+- Positive UX upgrade with zero breaking changes: Monica now sees Eduardo's shared categories in **Money Hub** and **Transactions**, can edit/delete shared transactions on **Lloyds Joint Current**, and can contribute to Eduardo's shared saving goals.
+
+### How to Test This in the Frontend
+
+1. Sign in as **Monica** in Expo Go or the Android emulator and open **Money Hub → Categories & Types**: verify Eduardo's shared **Groceries** and **Dining Out** categories now appear.
+2. Sign in as **Eduardo**, add a temporary `£2.00` **Shared** expense on **Lloyds Joint Current**, then switch to **Monica** and verify Monica can edit its note and delete it cleanly (restoring the joint balance).
+3. As **Eduardo**, create a temporary **Shared** saving goal in **Money Hub → Savings**, switch to **Monica**, contribute/update its saved amount, verify it persists cleanly, then clean up the temporary goal as Eduardo.
+
+### Notes / Limitations
+
+- Next queued task in `DOCS/PRD.md`: **Phase 2, Milestone 2.3** (Atomic `TransactionsService` Partner Splits, Payer Defaults & Refunds).
