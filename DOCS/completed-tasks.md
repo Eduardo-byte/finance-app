@@ -1287,3 +1287,72 @@ curl -s -m 8 -H "User-Agent: okhttp/4.12.0" -w "\nHTTP %{http_code}\n" https://l
 
 1. Start NestJS (`npm run start:dev`), run `npx localtunnel --port 3000 --subdomain ed-finance-dev`, set `EXPO_PUBLIC_BACKEND_URL=https://ed-finance-dev.loca.lt` in `.env`, and run `npx expo start --tunnel -c`.
 2. Sign in on your phone in Expo Go, verify **Dashboard** loads, then trigger a backend watch reload and refresh **Dashboard** without restarting the tunnel or Expo.
+
+
+
+---
+
+## 2026-11-30 — Phase 1, Milestone 1.1: Redact Logged Secrets, Stateless Supabase Clients & Remove Dead `GET /all` Route
+
+### What Was Changed
+
+- Masked sensitive request/response headers (`authorization`, `cookie`, `set-cookie`, `x-api-key`) and JSON payload secrets (`password`, `access_token`, `refresh_token`, etc.) in `finance-app-backend/src/middleware/request-logger.middleware.ts`.
+- Enforced `persistSession: false` and `autoRefreshToken: false` in `supabase.connection.ts`, `supabase.service.ts`, and `auth.guard.ts`.
+- Removed dead template `GET /all` route and broken `users`-table query from `UserController`, `UserService`, `UserRepository`, and `UserModule`.
+- Added unit tests (`request-logger.middleware.spec.ts`, `user.controller.spec.ts`) and updated `supabase-env.spec.ts`; backend (10/10 suites, 60/60 tests, lint, build) and frontend (6/6 suites, 19/19 tests, tsc, lint) all passed.
+
+### How to Test This in the Frontend
+
+1. Keep the NestJS terminal open, sign out from **Settings**, and sign back in on the **Login** screen in Expo Go / Android emulator.
+2. Confirm **Dashboard**, **Money Hub**, and **Settings** load cleanly, and check the NestJS terminal logs to verify `password`, `authorization`, `access_token`, and `refresh_token` all display as `"[REDACTED]"`.
+3. Test wrong-password login (confirm error alert + redacted log) and updating **Payday Day** / **Safe Buffer** in **Settings** (`PUT /user/profile`).
+
+
+
+---
+
+## 2026-11-30 — Phase 1, Milestone 1.2: Implement `HealthModule` (`/health` & `/health/db`) Keep-Alive System
+
+### What Was Changed
+
+- Created `HealthRepository`, `HealthService` (6-hour throttled Supabase ping + in-flight probe coalescing + `503` readiness check), `HealthController` (`GET /health`, `GET /health/db`), and `HealthModule`, wired into `AppModule` with Express 5 middleware exclusion (`'health'`, `'health/*path'`).
+- Added `test/unit/health.service.spec.ts`; backend (11/11 suites, 69/69 tests, lint, build), live smoke test against Supabase Cloud, and frontend regression checks (6/6 suites, 19/19 tests, tsc, lint) all passed.
+
+### How to Test This in the Frontend
+
+1. Visit `/health` twice (1st call `"connected"` / `dbChecked: true`, 2nd call `"cached"` / `dbChecked: false`) and `/health/db` (`"connected"`) in a browser, verifying zero `REQUEST BEGIN` log spam in the NestJS terminal.
+2. Open the Finance App in Expo Go or Android emulator, refresh **Dashboard**, and check **Money Hub** & **Transactions** to verify live data continues loading with zero regressions.
+
+
+
+---
+
+## 2026-11-30 — Phase 1, Milestone 1.2: Implement `HealthModule` (`/health` & `/health/db`) Keep-Alive System
+
+### What Was Changed
+
+- Added `HealthRepository`, `HealthService` (6-hour throttled Supabase ping + concurrent probe coalescing + HTTP-200 degraded / HTTP-503 DB readiness), `HealthController`, `HealthModule`, and `test/unit/health.service.spec.ts` in `finance-app-backend`.
+- Wired `HealthModule` into `AppModule` with Express 5 middleware exclusion (`'health'`, `'health/*path'`), documented `HEALTH_DB_PING_INTERVAL_MS` in `.env.example`, and updated `backend_architecture.md`, `keep_alive.md`, and `PRD.md`.
+- Verified backend (11/11 suites, 69/69 tests, lint, build, live Supabase smoke test) and frontend (6/6 suites, 19/19 tests, tsc, lint).
+
+### How to Test This in the Frontend
+
+1. Open the Finance App in Expo Go / Android emulator and verify **Dashboard**, **Money Hub**, **Transactions**, and **Analytics** continue working smoothly.
+2. Visit `<your-active-backend-url>/health` twice (1st shows `connected`/`dbChecked: true`, 2nd shows `cached`/`dbChecked: false`) and `<your-active-backend-url>/health/db` (`connected`), confirming zero `REQUEST BEGIN` log spam in the NestJS terminal while app refreshes still log cleanly.
+
+
+
+---
+
+## 2026-11-30 — Phase 1, Milestone 1.3: Fix UTC/BST Month-Boundary Bug, Payday `0`-Days Bug & Unlinked `partnerName`
+
+### What Was Changed
+
+- Created `finance-app-backend/src/utils/date.util.ts` (`getUtcMonthBounds`) and applied UTC month boundaries in `TransactionsRepository`, `AnalyticsService`, `DashboardSummaryService`, and `DashboardService`.
+- Fixed `calculatePaydayMetrics` in `DashboardSummaryService` to use pure UTC calendar dates and return `daysUntilPayday = 0` (`paydayProgress = 1`) on payday itself, and fixed `partnerDebt.partnerName` to return `null` when no partner is linked.
+- Expanded `test/unit/dashboard-summary.service.spec.ts` (13 tests) and verified across default TZ, `TZ=Europe/London`, and `TZ=America/Los_Angeles` (11/11 suites, 79/79 tests, 0 lint/build errors) plus frontend regression checks (6/6 suites, 19/19 tests, 0 tsc/lint errors).
+
+### How to Test This in the Frontend
+
+1. Open **Settings** in the app, set **Payday Day** to today's day of the month, save, and check **Dashboard** — verify **Payday countdown** shows **`0 days left`** with a full bar, then restore your real payday day.
+2. Browse **Transactions** and **Analytics** across months to verify 1st-of-month and end-of-month entries stay strictly inside their calendar month, and confirm **Dashboard** displays `Monica` when linked (or hides Couple Ledger when unlinked).

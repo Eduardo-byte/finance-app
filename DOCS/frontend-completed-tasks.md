@@ -549,3 +549,247 @@ curl -s -m 8 -H "User-Agent: okhttp/4.12.0" -w "\nHTTP %{http_code}\n" https://l
 ### Notes / Limitations
 
 - If another `localtunnel` user happens to hold `ed-finance-dev`, pick any unique subdomain string or use Tailscale / your live Render URL.
+
+
+
+---
+
+## 2026-11-30 — Phase 1, Milestone 1.1: Backend Secret Redaction, Stateless Auth Clients & Dead Route Removal (Frontend Regression Check)
+
+### What Was Changed
+
+- Backend security hardening in `finance-app-backend` (Milestone 1.1): masked sensitive headers (`authorization`, `cookie`, `set-cookie`, `x-api-key`) and body fields (`password`, `access_token`, `refresh_token`) in `RequestLoggerMiddleware`, enforced `persistSession: false` + `autoRefreshToken: false` across all server-side Supabase clients, and removed the unused template `GET /all` route.
+- Marked Milestone 1.1 complete (`[x]`) in `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`. No frontend source code changes were needed.
+
+### Why It Was Changed
+
+- Protects household credentials/JWTs in backend logs, guarantees session isolation between Eduardo and Monica during concurrent logins/refreshes, and eliminates a dead backend route.
+
+### How It Works
+
+- Redaction only clones values sent to the logger and never alters live HTTP headers or JSON responses returned to the mobile app, so `useAuthStore`, `apiClient`, `DashboardScreen`, `MoneyHubScreen`, and `SettingsScreen` behave identically.
+
+### Files Created
+
+- None in `finance-app` (backend tests created in `finance-app-backend/test/unit/`).
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Added or Updated
+
+- None required on frontend (backend-only security hardening; full frontend typecheck, Jest, and lint suites re-verified).
+
+### Tests Run
+
+```bash
+cd /Users/eduardobrito/Desktop/finance-app
+npx tsc --noEmit && npm test && npm run lint
+```
+
+### Verification Result
+
+- `npx tsc --noEmit`: Passed (0 errors).
+- `npm test`: Passed (6/6 suites, 19/19 tests).
+- `npm run lint`: Passed (0 errors, 5 pre-existing warnings in untouched files).
+
+### Frontend Impact
+
+- Confirmed zero references to `/all` or `getAllUsers` in `finance-app/src`. Auth login, token refresh, profile settings, dashboard, and money hub contracts are 100% preserved.
+
+### How to Test This in the Frontend
+
+1. Keep your NestJS backend (`npm run start:dev`) terminal open alongside your phone (Expo Go) or Android emulator.
+2. Sign out from **Settings** (if logged in) and sign back in on the **Login** screen with your account.
+3. Confirm **Dashboard**, **Money Hub**, and **Settings** load all balances, categories, and profile settings normally with zero errors.
+4. Check the NestJS terminal logs for `POST /auth/login` and `GET /dashboard/summary`: confirm `password`, `authorization`, `access_token`, and `refresh_token` are printed as `"[REDACTED]"` while `userId` still shows your email.
+5. Test an invalid password on **Login** (error state) and confirm the app shows an error message while the backend log still redacts the password.
+6. Sign back in, open **Settings**, save a change to **Payday Day** or **Minimum Safe Buffer**, and confirm it persists across reloads (`PUT /user/profile` & `GET /user/profile`).
+
+### Notes / Limitations
+
+- Next queued milestone in `DOCS/PRD.md`: **Phase 1, Milestone 1.2** (`HealthModule` `/health` & `/health/db` keep-alive endpoints).
+
+
+
+---
+
+## 2026-11-30 — Phase 1, Milestone 1.2: Backend `HealthModule` (`/health` & `/health/db`) (Frontend Regression Check)
+
+### What Was Changed
+
+- Added backend `HealthModule` (`GET /health` with 6-hour throttled Supabase ping and `GET /health/db` direct readiness probe) and excluded health routes from `RequestLoggerMiddleware` in `finance-app-backend`.
+- Marked Milestone 1.2 complete (`[x]`) in `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`. No frontend source files needed changes.
+
+### Why It Was Changed
+
+- Keeps the Render Free Tier backend and Supabase Free Tier database warm and responsive so the mobile app avoids 30–60s cold-start hangs or 7-day database auto-pauses.
+
+### How It Works
+
+- Additive public routes on the backend only; all existing mobile endpoints (`/auth/*`, `/dashboard/*`, `/accounts`, `/transactions`, `/budgets`, `/savings`, `/categories`, `/analytics`, `/ai/*`, `/user/profile`) remain untouched.
+
+### Files Created
+
+- None in `finance-app`.
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Added or Updated
+
+- None required on frontend (backend-only health endpoints; full frontend verification gate re-run).
+
+### Tests Run
+
+```bash
+cd /Users/eduardobrito/Desktop/finance-app
+npx tsc --noEmit && npm test && npm run lint
+```
+
+### Verification Result
+
+- `npx tsc --noEmit`: Passed (0 errors).
+- `npm test`: Passed (6/6 suites, 19/19 tests).
+- `npm run lint`: Passed (0 errors, 5 pre-existing warnings in untouched files).
+
+### Frontend Impact
+
+- Zero regressions; improves real-world mobile responsiveness once connected to Render + an external `/health` monitor.
+
+### How to Test This in the Frontend
+
+1. Visit `/health` twice in a browser (confirm 1st call returns `"database":"connected","dbChecked":true` and 2nd returns `"database":"cached","dbChecked":false`) and visit `/health/db` (confirm `"database":"connected"`).
+2. Confirm the NestJS terminal logs stay quiet during `/health` checks.
+3. Open the Finance App in Expo Go or Android emulator, sign in or pull-to-refresh **Dashboard**, and navigate across **Money Hub** and **Transactions** to confirm live balances and data continue loading smoothly.
+
+### Notes / Limitations
+
+- Next queued task in `DOCS/PRD.md`: **Phase 1, Milestone 1.3** (UTC/BST month-boundary & payday `0`-days bug fix).
+
+
+
+---
+
+## 2026-11-30 — Phase 1, Milestone 1.2: Backend `HealthModule` (`/health` & `/health/db`) (Frontend Regression Check)
+
+### What Was Changed
+
+- Implemented `HealthModule` (`GET /health` with 6-hour throttled Supabase ping and `GET /health/db` readiness check) in `finance-app-backend`, excluded `/health` and `/health/*path` from `RequestLoggerMiddleware`, and marked Milestone 1.2 `[x]` in `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`. No frontend source files required changes.
+
+### Why It Was Changed
+
+- Eliminates 30–60 second Render Free Tier cold starts and prevents Supabase Free Tier 7-day inactivity pauses so the mobile app stays fast and responsive whenever Eduardo or Monica open it.
+
+### How It Works
+
+- Additive public backend endpoints (`GET /health`, `GET /health/db`) keep Render and Supabase warm without touching any authenticated mobile endpoints or logging noise.
+
+### Files Created
+
+- None in `finance-app` (backend slice and tests created in `finance-app-backend`).
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Added or Updated
+
+- None required on frontend (backend-only keep-alive slice; full frontend regression suite verified).
+
+### Tests Run
+
+```bash
+cd /Users/eduardobrito/Desktop/finance-app
+npx tsc --noEmit && npm test && npm run lint
+```
+
+### Verification Result
+
+- `npx tsc --noEmit`: Passed (0 errors).
+- `npm test`: Passed (6/6 suites, 19/19 tests).
+- `npm run lint`: Passed (0 errors, 5 pre-existing warnings in untouched files).
+
+### Frontend Impact
+
+- Zero breaking changes; improves future cold-start UX when connected to the Render backend with an external `/health` monitor.
+
+### How to Test This in the Frontend
+
+1. Open the Finance App on your phone (Expo Go) or Android emulator and confirm **Dashboard**, **Money Hub**, **Transactions**, and **Analytics** load cleanly with no errors.
+2. Open `<your-active-backend-url>/health` in a browser (e.g. `http://127.0.0.1:3000/health` or your active tunnel/Render URL): confirm first visit shows `"database":"connected","dbChecked":true`, and refreshing shows `"database":"cached","dbChecked":false`.
+3. Open `<your-active-backend-url>/health/db` and confirm it shows `"status":"ok","database":"connected"`.
+4. Pull to refresh **Dashboard** in the mobile app and check your NestJS terminal to verify normal API calls still log cleanly (with redacted secrets) while `/health` pings stay silent.
+
+### Notes / Limitations
+
+- Next queued milestone in `DOCS/PRD.md`: **Phase 1, Milestone 1.3** (Fix UTC/BST month-boundary bug & payday `0`-days bug).
+
+
+
+---
+
+## 2026-11-30 — Phase 1, Milestone 1.3: Backend UTC/BST Month-Boundary, Payday `0`-Days & Unlinked `partnerName` Fixes (Frontend Regression Check)
+
+### What Was Changed
+
+- Backend fixes in `finance-app-backend` (Milestone 1.3): introduced `src/utils/date.util.ts` (`getUtcMonthBounds`) across `TransactionsRepository`, `AnalyticsService`, `DashboardSummaryService`, and `DashboardService`; fixed `calculatePaydayMetrics` to return `daysUntilPayday = 0` (`paydayProgress = 1`) on payday itself; fixed `partnerDebt.partnerName` to return `null` when unlinked.
+- Marked Milestone 1.3 `[x]` in `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`. No frontend code modifications were needed.
+
+### Why It Was Changed
+
+- Fixes off-by-one UK BST month filtering in **Transactions**, **Analytics**, and **Dashboard**, fixes payday countdown showing `30`/`31 days left` on payday itself, and prevents unlinked single users from seeing a placeholder `"Couple Ledger"` card.
+
+### How It Works
+
+- `DashboardScreen.tsx` already guards the Couple Ledger card on `data.partnerDebt && data.partnerDebt.partnerName` and renders `daysUntilPayday` + `paydayProgress` directly from `GET /dashboard/summary`.
+
+### Files Created
+
+- None in `finance-app` (backend helper created in `finance-app-backend/src/utils/date.util.ts`).
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Added or Updated
+
+- None required on frontend (backend calculation fixes; full frontend regression suite re-verified).
+
+### Tests Run
+
+```bash
+cd /Users/eduardobrito/Desktop/finance-app
+npx tsc --noEmit && npm test && npm run lint
+```
+
+### Verification Result
+
+- `npx tsc --noEmit`: Passed (0 errors).
+- `npm test`: Passed (6/6 suites, 19/19 tests).
+- `npm run lint`: Passed (0 errors, 5 pre-existing warnings in untouched files).
+
+### Frontend Impact
+
+- Improved runtime accuracy on **Dashboard**, **Transactions**, and **Analytics** with zero breaking API contract changes.
+
+### How to Test This in the Frontend
+
+1. Open the Finance App on your phone (Expo Go) or Android emulator.
+2. Open **Settings**, temporarily set **Payday Day** to today's day of the month, save, and go back to **Dashboard**: verify **Payday countdown** reads **`0 days left`** with a full 100% progress bar, then restore your real payday day and confirm the countdown updates accurately.
+3. Open **Transactions** and **Analytics** and browse across months (including 1st-of-month and end-of-month dates): verify transactions stay inside their exact calendar month.
+4. On **Dashboard**, verify the **Couple Ledger** card shows your real linked partner name (`Monica`), and hides cleanly if an account has no linked partner.
+
+### Notes / Limitations
+
+- Completes all of **Phase 1** (`Milestones 1.1–1.3`). Next up: **Phase 2, Milestone 2.1** (Couples RLS & Schema Migration).

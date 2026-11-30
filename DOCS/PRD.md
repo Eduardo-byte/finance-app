@@ -278,18 +278,18 @@ The roadmap is strictly partitioned into **5 Parts (Phases 0–9)**:
 *Goal: Lock down security, keep-alive uptime, RLS policies, and 100% accurate couples backend APIs + unit tests before modifying UI screens.*
 
 #### 🔵 Phase 1: Security Hardening, Core Date/Payday Fixes & Keep-Alive Health System
-- [ ] **Milestone 1.1: Redact Logged Secrets, Fix `SUPABASE_CLIENT` Session Isolation & Remove Dead Route**
+- [x] **Milestone 1.1: Redact Logged Secrets, Fix `SUPABASE_CLIENT` Session Isolation & Remove Dead Route**
   - Mask `authorization` headers and `password` body fields in `src/middleware/request-logger.middleware.ts`.
   - Add `auth: { persistSession: false, autoRefreshToken: false }` in `src/db/supabase.connection.ts` so `/auth/login` never contaminates the singleton server client.
   - Remove broken template `GET /all` (`users` table) route in `src/controllers/user.controller.ts`.
   - Add unit tests verifying secret redaction and client config.
-- [ ] **Milestone 1.2: Implement `HealthModule` (`/health` & `/health/db`) per `DOCS/keep_alive.md`**
+- [x] **Milestone 1.2: Implement `HealthModule` (`/health` & `/health/db`) per `DOCS/keep_alive.md`**
   - Create `src/repositories/health.repository.ts`, `src/services/health.service.ts`, `src/controllers/health.controller.ts`, and `src/module/health.module.ts`.
   - `GET /health`: returns instant `HTTP 200` liveness JSON and triggers a tiny `head: true` Supabase ping at most once every 6 hours (`HEALTH_DB_PING_INTERVAL_MS`) so a single 10–14 min daytime external monitor (`07:00–23:59 UTC`) keeps both Render and Supabase awake within free-tier quotas.
   - `GET /health/db`: runs an immediate DB readiness probe (`200` vs `503`).
   - Exclude `'health'` and `'health/*path'` (Express 5 syntax) from `RequestLoggerMiddleware` in `src/app.module.ts`.
   - Add unit test suite `test/unit/health.service.spec.ts`.
-- [ ] **Milestone 1.3: Fix UTC/BST Month-Boundary Bug & Payday `0`-Days Bug**
+- [x] **Milestone 1.3: Fix UTC/BST Month-Boundary Bug & Payday `0`-Days Bug**
   - Replace local-timezone `new Date(year, month - 1, 1).toISOString()` with `new Date(Date.UTC(...)).toISOString()` in `src/repositories/transactions.repository.ts` and `src/services/analytics.service.ts`.
   - Fix `calculatePaydayMetrics` in `src/services/dashboard-summary.service.ts` so `daysUntilPayday` returns `0` (not `30`) on payday itself, and return `partnerName: null` when no partner is linked.
   - Add unit tests in `test/unit/dashboard-summary.service.spec.ts` covering BST boundaries, payday day, and unlinked single-user state.
