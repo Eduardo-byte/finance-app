@@ -870,3 +870,420 @@ npm test && npm run lint
 ### Notes / Limitations
 
 - Requires committing and pushing to `main` for Render to pick up the fix.
+
+
+---
+
+## 2026-11-30 — Document Keep-Alive Architecture Blueprint (`DOCS/keep_alive.md`)
+
+### What Was Changed
+
+- Created `/Users/eduardobrito/Desktop/finance-app-backend/DOCS/keep_alive.md` capturing the full blueprint to keep Render Free Tier and Supabase Free Tier awake (6-hour throttled DB heartbeat on `GET /health`, `GET /health/db`, middleware log exclusion, unit test plan, and `cron-job.org` / `UptimeRobot` setup avoiding GitHub Actions' 60-day auto-disable).
+
+### Why It Was Changed
+
+- So a future session can implement the keep-alive architecture cleanly on demand without re-investigating Render/Supabase free-tier limits.
+
+### How It Works
+
+- Documentation blueprint only; no runtime code was modified in this task.
+
+### Files Created
+
+- `/Users/eduardobrito/Desktop/finance-app-backend/DOCS/keep_alive.md`
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app-backend/DOCS/backend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+
+### Tests Added or Updated
+
+- None required (documentation-only task).
+
+### Tests Run
+
+```bash
+# Documentation-only task; verified keep_alive.md exists with zero secrets.
+```
+
+### Verification Result
+
+- Confirmed `/Users/eduardobrito/Desktop/finance-app-backend/DOCS/keep_alive.md` created and formatted cleanly.
+
+### Frontend Impact
+
+- None (documentation-only).
+
+### How to Test This in the Frontend
+
+1. Confirm existing app flows (**Login**, **Dashboard**, **Money Hub**) continue working normally since no source code changed.
+2. Once `DOCS/keep_alive.md` is implemented in a future session, test by waiting 20+ minutes and opening the mobile app to confirm instant responses (no Render cold start) and live Supabase reads.
+
+### Notes / Limitations
+
+- Deferred by user request for future implementation.
+
+
+---
+
+## 2026-11-30 — Rebuild Master PRD with Couples Cashflow Features & Local-First AI Milestones (`DOCS/PRD.md`)
+
+### What Was Changed
+
+- Rewrote and expanded `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md` preserving Completed Phase 1 (`Milestones 0–8`) and adding **Phase 2 (`Milestones 9–20`)** with actionable `- [ ]` checkboxes covering:
+  - **Local-First + Cloud-Fallback AI Architecture**: Tier 1 on-device **Pixel 11** (`Android AICore` + `Google AI Edge Gallery / LiteRT-LM` `gemma-4-e4b` ⇄ `gemma-4-e2b`), Tier 2 multi-host local **Ollama** on Mac mini / MacBook Pro (`gemma4:e4b` ⇄ `gemma4:e2b` mutual fallback + local Gemmas/Llamas), and Tier 3 live cloud API fallback (`gemini-3.8-flash` ──► `gpt-5.4-mini`).
+  - **Frontend Model Selector Spec**: `Auto (Local-First)`, Pixel AICore & AI Edge Gemma 4 (`E2B`, `E4B`), Mac Ollama Gemma 4 (`E2B`, `E4B`, `12B`) & Llama (`3.2 3B`), **4 active non-deprecated Google Gemini models** (`gemini-3.5-flash-lite`, `gemini-3.8-flash`, `gemini-4-hydrogen`, `gemini-4-neon`), and **4 active non-deprecated OpenAI models** (`gpt-5.4-nano`, `gpt-5.4-mini`, `gpt-5.4`, `gpt-5.4-pro`), explicitly removing retiring `gemini-2.5-*`, `gemini-3.6-flash`, `gemini-3.1-flash-lite`, `gpt-4o-mini`, `gpt-4.1*`, and `gpt-5-nano` models.
+  - **Full Couples Finance Scope**: Atomic partner splits & `transaction_allocations`, Refunds, one-tap Couple Debt `"Settle Up"`, Account-to-Account Transfers, Monthly Payday Joint Top-Up Calculator, Unified Household Partner Linking, Shared Household Budgets, Recurring Bills engine with due-date picker & `"Mark Paid"`, Collaborative Savings Pots with Contribute/Withdraw, Income Categories, Search/Filters, and Multimodal Receipt Scanning.
+
+### Why It Was Changed
+
+- To establish a single, complete, checkbox-driven master roadmap in `DOCS/PRD.md` resolving every architectural, AI, documentation, and couples-finance gap uncovered during the full-stack codebase audit before writing any implementation code.
+
+### How It Works
+
+- Acts as the canonical roadmap and engineering specification guiding sequential, one-milestone-at-a-time implementation across `finance-app` and `finance-app-backend`.
+
+### Files Created
+
+- None
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app-backend/DOCS/backend-completed-tasks.md`
+
+### Tests Added or Updated
+
+- None required (PRD specification document update only; no application source code modified).
+
+### Tests Run
+
+```bash
+# Specification-only update; verified DOCS/PRD.md formatting and links cleanly.
+```
+
+### Verification Result
+
+- Confirmed `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md` contains all completed Phase 1 `[x]` milestones, all new Phase 2 `[ ]` milestones (`9–20`), verified 2026 model identifiers, and zero exposed secrets.
+
+### Frontend Impact
+
+- None yet (specification-only task; frontend screens will be updated sequentially as Milestones `9–20` are implemented).
+
+### How to Test This in the Frontend
+
+1. Open `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md` in your editor/preview to review the Local-First AI model table and Milestones `9–20`.
+2. Since no runtime frontend/backend code was changed in this step, open the Finance App and confirm existing **Login**, **Dashboard**, **AI Assistant**, **Money Hub**, **Transactions**, and **Analytics** screens continue operating identically without regression.
+
+### Notes / Limitations
+
+- Implementation begins on whichever unchecked milestone (`Milestone 9` onward) the user confirms next.
+
+
+---
+
+## 2026-11-30 — Restructure Master PRD Into Phased Baby-Steps Format (`DOCS/PRD.md`)
+
+### What Was Changed
+
+- Restructured `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md` to mirror `/Users/eduardobrito/Desktop/finance-app-backend/DOCS/example-prd.md`:
+  - Added formal document metadata header, **1. Overview & ASCII Target Architecture**, **2. Core Goals & Approved Baby-Steps Scope Sequencing**, **3. Governance + Technical Rules (`Rule F1`–`Rule F14`)**, **4. Additive SQL Schema DDL & Active Zero-Deprecation AI Model Matrix**, **5. Full-Stack Vertical Slice Folder Layout**, **6. Phased Milestones (`Parts A–E`, `Phases 0–9`)** separating Backend-First (`Phases 1–4`) from Frontend Wiring (`Phases 5–6`), Local-First AI & Pixel 11 On-Device (`Phases 7–8`), and Docs Consolidation (`Phase 9`), plus **7. Verification & Mathematical Parity Protocol** and **8. Edge Cases & Resilience**.
+
+### Why It Was Changed
+
+- To align `DOCS/PRD.md` with the structured multi-part, backend-first baby-steps format of `DOCS/example-prd.md` so every task has unambiguous rules, schemas, file paths, and parity gates before execution.
+
+### How It Works
+
+- Serves as the master specification for executing `Phase 1` (`Milestone 1.1`) onward one task at a time.
+
+### Files Created
+
+- None
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app-backend/DOCS/backend-completed-tasks.md`
+
+### Tests Added or Updated
+
+- None required (PRD specification restructuring only).
+
+### Tests Run
+
+```bash
+# Specification-only update; verified DOCS/PRD.md formatting and links.
+```
+
+### Verification Result
+
+- Confirmed `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md` follows the `example-prd.md` layout across all 8 sections and Parts A–E (`Phases 0–9`) with zero deprecated cloud models and zero exposed secrets.
+
+### Frontend Impact
+
+- None yet (specification-only; Frontend Wiring occurs in `Part C: Phases 5–6` and `Part D: Phases 7–8` after Backend `Part B: Phases 1–4` are verified).
+
+### How to Test This in the Frontend
+
+1. Open `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md` and verify Sections 1–8 and Parts A–E (`Phases 0–9`) match the structure of `example-prd.md`.
+2. Open the Finance App and confirm existing screens (**Login**, **Dashboard**, **AI Assistant**, **Money Hub**, **Transactions**, **Analytics**) operate unchanged since no runtime code was modified.
+
+### Notes / Limitations
+
+- Ready to start **Part B — Phase 1, Milestone 1.1** upon user confirmation.
+
+
+---
+
+## 2026-11-30 — Organize Multi-Profile `.env` Files (Mac mini, MacBook Pro, Home/Office & Live Render)
+
+### What Was Changed
+
+- Organized `/Users/eduardobrito/Desktop/finance-app/.env` with clean switchable `EXPO_PUBLIC_BACKEND_URL` profiles for **Mac mini** (Active: current Wi-Fi `http://192.168.1.50:3000`, plus Home & Office Wi-Fi/Ethernet), **MacBook Pro (Laptop)** (Home & Office Wi-Fi/Ethernet), and **Live Cloud Render** (commented), while keeping live public Supabase Cloud variables active and legacy local Supabase profiles commented.
+- Organized `/Users/eduardobrito/Desktop/finance-app-backend/.env` keeping live Supabase Cloud active (local Docker Supabase commented), explicit AI default models (`gemini-3.8-flash`, `gpt-5.4-mini-2026-03-17`, `gemma4:e4b`), switchable Mac mini / MacBook Pro Ollama host profiles, and local active / live commented CORS & redirect URLs.
+
+### Why It Was Changed
+
+- `finance-app/.env` was pointing at the office IP (`192.168.20.171:3000`) while the Mac mini is currently on `192.168.1.50:3000`, causing the mobile app to hang on `"Connecting to secure vault..."`.
+
+### How It Works
+
+- Expo bundles `EXPO_PUBLIC_BACKEND_URL=http://192.168.1.50:3000` (verified responding `HTTP 200` locally) and lets you swap between Home, Office, Mac mini, MacBook Pro, or Live Render by toggling a single `#`.
+
+### Files Created
+
+- None
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app/.env`
+- `/Users/eduardobrito/Desktop/finance-app-backend/.env`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app-backend/DOCS/backend-completed-tasks.md`
+
+### Tests Added or Updated
+
+- None required (local `.env` profile organization only).
+
+### Tests Run
+
+```bash
+curl -s -m 2 -w "HTTP %{http_code}\n" http://192.168.1.50:3000/
+git -C /Users/eduardobrito/Desktop/finance-app check-ignore .env
+git -C /Users/eduardobrito/Desktop/finance-app-backend check-ignore .env
+```
+
+### Verification Result
+
+- Confirmed `http://192.168.1.50:3000/` returns `Hello World! HTTP 200`.
+- Confirmed both `.env` files are gitignored and zero secrets were logged.
+
+### Frontend Impact
+
+- Restores local backend connectivity immediately after restarting Expo with `-c`.
+
+### How to Test This in the Frontend
+
+1. Restart Expo with cache cleared (`cd /Users/eduardobrito/Desktop/finance-app && npx expo start -c`) so Metro picks up `EXPO_PUBLIC_BACKEND_URL=http://192.168.1.50:3000`.
+2. Open the app on your Android emulator (`a`) or physical phone on the same Wi-Fi network.
+3. If the emulator restored an old local-Docker session token, tap **Settings** → **Sign Out** (or let the `401` redirect you) and sign in fresh against live Supabase Cloud.
+4. Confirm the **Dashboard** loads live balances instead of hanging on `"Connecting to secure vault..."`, and confirm **Money Hub** displays your seeded live accounts (`HSBC Main`, `Lloyds Joint Current`), budgets, and categories.
+5. Test switching to Render later by uncommenting the Render `EXPO_PUBLIC_BACKEND_URL` line and commenting the local line, then restarting with `npx expo start -c`.
+
+### Notes / Limitations
+
+- Replace the commented Render placeholder URL in `finance-app/.env` with your exact Render service subdomain if different from `https://your-backend.onrender.com`.
+
+
+---
+
+## 2026-11-30 — Create Daily Developer & Ops Command Cheatsheet (`DOCS/COMMANDS.md`)
+
+### What Was Changed
+
+- Created `/Users/eduardobrito/Desktop/finance-app/DOCS/COMMANDS.md` containing copy-paste commands for starting backend/frontend dev servers, switching Home/Office IPs, native `arm64` NVM/Expo fixes, Ollama model management (`gemma4:e2b`, `gemma4:e4b`, `llama3.2:3b`), backend & frontend test/lint/build gates, Supabase CLI migrations, `adb` port forwarding, Render deploys, and Expo EAS builds/updates.
+
+### Why It Was Changed
+
+- To provide a single quick-reference file for all daily local development, debugging, and deployment commands across both repositories.
+
+### How It Works
+
+- Documentation cheatsheet only; no application source code modified.
+
+### Files Created
+
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/COMMANDS.md`
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app-backend/DOCS/backend-completed-tasks.md`
+
+### Tests Added or Updated
+
+- None required (documentation cheatsheet only).
+
+### Tests Run
+
+```bash
+# Verified local Ollama status and installed models
+curl -s -m 2 http://localhost:11434/api/tags
+ollama list
+```
+
+### Verification Result
+
+- Confirmed `DOCS/COMMANDS.md` created cleanly with zero secrets.
+- Diagnosed `/ai/chat` `AbortError` (`Duration: 11142ms`): Ollama is running with `gemma4:12b`, `gemma4:latest` (`e4b`), and `gemma3:1b`, but `OllamaProviderService` enforces a hardcoded 10s (`10000ms`) timeout that aborted cold-loading `gemma3:1b` before it finished generating JSON.
+
+### Frontend Impact
+
+- None (documentation only).
+
+### How to Test This in the Frontend
+
+1. Open `/Users/eduardobrito/Desktop/finance-app/DOCS/COMMANDS.md` and run the Terminal 1 (`npm run start:dev`) and Terminal 2 (`npx expo start -c`) commands to verify both start cleanly.
+2. On the **AI Assistant** tab, select **Auto-Fallback** (or **GPT-4o Mini** / **Gemini 2.5 Flash**) instead of the cold `Local Ollama (gemma3:1b)` chip until we increase the Ollama timeout and wire `gemma4:e4b` / `gemma4:e2b` in Phase 7.
+3. Confirm the **Dashboard** displays your live Supabase balances (`£3,000` balance, `£2,400` Safe-to-Spend, partner `Monica`).
+
+### Notes / Limitations
+
+- Remember to pre-warm Ollama (`ollama run gemma3:1b "hi"`) if testing the `Local Ollama` chip right now before Phase 7 raises the inference timeout from 10s to 30–60s.
+
+
+---
+
+## 2026-11-30 — Switch Active Frontend `.env` Backend URL to Mac mini Wi-Fi (`10.10.10.48`)
+
+### What Was Changed
+
+- Detected Mac mini Ethernet (`en0: 192.168.1.50`) and Wi-Fi (`en1: 10.10.10.48`) are on separate subnets (`192.168.0.x` vs `10.10.10.x`).
+- Updated `/Users/eduardobrito/Desktop/finance-app/.env` to set active `EXPO_PUBLIC_BACKEND_URL=http://10.10.10.48:3000` (keeping `192.168.1.50:3000` commented as Mac mini Ethernet) and added `# OLLAMA_URL=http://10.10.10.48:11434/api/generate` in `/Users/eduardobrito/Desktop/finance-app-backend/.env`.
+
+### Why It Was Changed
+
+- The physical mobile phone is on the `10.10.10.x` Wi-Fi subnet and could not reach the Mac mini's Ethernet IP (`192.168.1.50:3000`), causing Login to hang.
+
+### How It Works
+
+- NestJS binds `0.0.0.0:3000`, so `http://10.10.10.48:3000` serves the same local backend directly over Wi-Fi to both the phone and Android emulator.
+
+### Files Created
+
+- None
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app/.env`
+- `/Users/eduardobrito/Desktop/finance-app-backend/.env`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app-backend/DOCS/backend-completed-tasks.md`
+
+### Tests Added or Updated
+
+- None required (`.env` IP update only).
+
+### Tests Run
+
+```bash
+curl -s -m 2 -w " HTTP %{http_code}\n" http://10.10.10.48:3000/
+```
+
+### Verification Result
+
+- Confirmed `http://10.10.10.48:3000/` responds `Hello World! HTTP 200`.
+
+### Frontend Impact
+
+- Enables physical Android phone on `10.10.10.x` Wi-Fi to reach the local NestJS backend for login and live data.
+
+### How to Test This in the Frontend
+
+1. Restart Expo bound to the Wi-Fi IP (`REACT_NATIVE_PACKAGER_HOSTNAME=10.10.10.48 npx expo start -c`, or `npx expo start --tunnel -c`).
+2. Scan the QR code on your phone (on the same `10.10.10.x` Wi-Fi with phone VPN off).
+3. Sign in on the **Login** screen and confirm `POST /auth/login` appears in the NestJS backend logs (`201`) and **Dashboard** loads your live balances (`£3,000` / `£2,400` Safe-to-Spend).
+
+### Notes / Limitations
+
+- Because Mac mini Ethernet (`192.168.1.50`) has higher default interface priority than Wi-Fi (`10.10.10.48`), passing `REACT_NATIVE_PACKAGER_HOSTNAME=10.10.10.48` makes Expo's QR code use the Wi-Fi IP directly without needing `--tunnel`.
+
+
+---
+
+## 2026-11-30 — Add Active Localtunnel Backend URL to Frontend `.env` (Preserving All Profiles)
+
+### What Was Changed
+
+- Added active `EXPO_PUBLIC_BACKEND_URL=https://loud-ghosts-listen.loca.lt` under a dedicated **Temporary Tunnel** section at the top of `/Users/eduardobrito/Desktop/finance-app/.env`, commenting out `http://10.10.10.48:3000` without deleting any existing Mac mini, MacBook Pro, or Render profiles.
+
+### Why It Was Changed
+
+- To bypass UniFi Wi-Fi client isolation so both the physical Android phone and Android emulator can reach the local NestJS backend (`localhost:3000`) over HTTPS.
+
+### How It Works
+
+- Both the physical phone and Android emulator send requests to `https://loud-ghosts-listen.loca.lt`, which `localtunnel` forwards straight to local NestJS on port `3000` (verified returning `Hello World! HTTP 200` with Android's `okhttp/4.12.0` User-Agent).
+
+### Files Created
+
+- None
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app/.env`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+
+### Tests Added or Updated
+
+- None required (`.env` update only).
+
+### Tests Run
+
+```bash
+curl -s -m 8 -H "User-Agent: okhttp/4.12.0" -w "\nHTTP %{http_code}\n" https://loud-ghosts-listen.loca.lt/
+```
+
+### Verification Result
+
+- Confirmed `Hello World! HTTP 200` through the HTTPS tunnel with Android's `okhttp/4.12.0` User-Agent.
+
+### Frontend Impact
+
+- Both physical mobile phone and Android emulator can now authenticate and load live Supabase data through the local NestJS backend after restarting Expo with `-c`.
+
+### How to Test This in the Frontend
+
+1. Restart Expo with cache cleared: `npx expo start --tunnel -c`.
+2. Open the app on your **physical Android phone** (scan QR) and **Android emulator** (`a`).
+3. Sign in on the **Login** screen and confirm `POST /auth/login` (`201`) appears in your local NestJS terminal and **Dashboard** loads your live balances (`£3,000` / `£2,400` Safe-to-Spend).
+
+### Notes / Limitations
+
+- Keep the `npx localtunnel --port 3000` terminal running; if you restart `localtunnel`, update the generated URL in `.env` (or switch to your permanent Render HTTPS URL).
+
+
+
+---
+
+## 2026-11-30 — Document Fixed Localtunnel Subdomain & Restart Matrix in `COMMANDS.md`
+
+### What Was Changed
+
+- Updated `/Users/eduardobrito/Desktop/finance-app/DOCS/COMMANDS.md` with Terminal 3 (`npx localtunnel --port 3000 --subdomain ed-finance-dev`), zero-tunnel options (Render / Tailscale / `adb reverse`), a **When Do You Actually Need to Restart?** cheat table, and clearer `en0`/`en1` notes for Mac mini vs MacBook Pro.
+
+### How to Test This in the Frontend
+
+1. Start NestJS (`npm run start:dev`), run `npx localtunnel --port 3000 --subdomain ed-finance-dev`, set `EXPO_PUBLIC_BACKEND_URL=https://ed-finance-dev.loca.lt` in `.env`, and run `npx expo start --tunnel -c`.
+2. Sign in on your phone in Expo Go, verify **Dashboard** loads, then trigger a backend watch reload and refresh **Dashboard** without restarting the tunnel or Expo.
