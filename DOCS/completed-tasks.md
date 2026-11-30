@@ -706,3 +706,167 @@ cd ../finance-app && npx tsc --noEmit
 - **Backend tests**: Passed (7 suites, 43 assertions passed).
 - **Backend Lint/Build**: Passed (0 errors).
 - **Frontend TypeScript compilation**: Passed (0 errors).
+
+
+---
+
+## 2026-11-30 — Live Supabase Cloud Migration & Environment Configuration Update
+
+### What Was Changed
+
+- **Seed Compatibility for Hosted Supabase**: Updated `supabase/seed.sql` to qualify `extensions.crypt` / `extensions.gen_salt` for hosted Postgres 17 `search_path` compatibility and added idempotent `auth.identities` inserts so GoTrue v2 email/password authentication works cleanly.
+- **Full Live Supabase Migration**: Pushed all 22 SQL migrations (`20260531223613_initial_schema.sql` through `20260731200000_add_dynamic_account_types.sql`) and `supabase/seed.sql` to the linked live Supabase Cloud project (`your-supabase-project-ref`).
+- **Backend Environment & Key Separation**: Updated `finance-app-backend/.env` and `.env.example` with the live Supabase URL, publishable key, secret key, JWKS URL, and backwards-compatible `SUPABASE_KEY` alias. Updated `SupabaseService`, `AuthGuard`, and `createSupabaseClient` to resolve `SUPABASE_PUBLISHABLE_KEY` (for RLS-enforced request-scoped queries and JWT verification) and `SUPABASE_SECRET_KEY` (for server-level operations) with fallback to `SUPABASE_KEY`.
+- **Frontend Environment Update**: Updated `finance-app/.env` with the live public Supabase variables (`EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`, `EXPO_PUBLIC_SUPABASE_JWKS_URL`) while strictly omitting secret keys and keeping `EXPO_PUBLIC_BACKEND_URL` unchanged.
+- **Unit Tests & Architecture Docs**: Added `test/unit/supabase-env.spec.ts` covering Supabase key resolution and updated `DOCS/backend_architecture.md`.
+
+### Why It Was Changed
+
+- To transition the Finance App ecosystem from local Docker Supabase (`127.0.0.1:54321`) to the live hosted Supabase Cloud project (`https://your-supabase-project-ref.supabase.co`) with all schemas, triggers, RLS policies, and seed data intact.
+- To ensure backend request-scoped queries use the publishable key with user Bearer JWTs so PostgreSQL RLS policies remain strictly enforced under Supabase's newer publishable/secret key model.
+
+### How It Works
+
+- All 16 public tables, database triggers (`handle_new_user`, `sync_account_balance_minor`, `sync_transaction_amount_minor`, `sync_account_memberships`, `update_account_balance`, `sync_transaction_hidden_and_scope`, `prevent_duplicate_category`, `verify_transaction_allocations_total`), and RLS policies now run live on Supabase Cloud.
+- The React Native frontend continues routing all requests through the NestJS backend (`EXPO_PUBLIC_BACKEND_URL`), which authenticates users against live Supabase Auth and executes per-user RLS-enforced database queries using `SUPABASE_PUBLISHABLE_KEY` + the caller's Bearer JWT.
+
+### Files Created
+
+- `/Users/eduardobrito/Desktop/finance-app-backend/test/unit/supabase-env.spec.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/DOCS/backend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app-backend/supabase/seed.sql`
+- `/Users/eduardobrito/Desktop/finance-app-backend/.env`
+- `/Users/eduardobrito/Desktop/finance-app-backend/.env.example`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/db/supabase.service.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/auth/auth.guard.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/db/supabase.connection.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/DOCS/backend_architecture.md`
+- `/Users/eduardobrito/Desktop/finance-app/.env`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Added or Updated
+
+- `/Users/eduardobrito/Desktop/finance-app-backend/test/unit/supabase-env.spec.ts` (7 unit tests verifying publishable/secret/legacy key resolution and missing-env error handling across `createSupabaseClient`, `SupabaseService`, and `AuthGuard`).
+
+### Tests Run
+
+```bash
+# Supabase migration & seed push + sync check
+cd /Users/eduardobrito/Desktop/finance-app-backend
+supabase db push --include-seed --yes
+supabase migration list
+
+# Backend tests, lint, and build
+npm test && npm run lint && npm run build
+
+# Frontend typecheck, tests, and lint
+cd /Users/eduardobrito/Desktop/finance-app
+npx tsc --noEmit && npm test && npm run lint
+```
+
+### Verification Result
+
+- **Supabase Migrations**: All 22 migrations synced 1-to-1 between local and remote (`supabase migration list`).
+- **Live Cloud Data & Auth Verification**: Confirmed all 16 public tables exist, seeded rows are present (`profiles: 2`, `households: 1`, `household_members: 2`, `profile_shares: 2`, `accounts: 3` with `balance_minor` auto-synced, `account_members: 4` with 50/50 joint split on `Lloyds Joint Current`, `categories: 2`, `budgets: 2`, auto-seeded `expense_natures: 12`, `account_types: 12`), live `signInWithPassword` succeeded for both seeded accounts, `AuthGuard` `getUser(token)` succeeded, RLS-scoped query restricted accounts to the signed-in user's own + joint accounts only, and `SUPABASE_JWKS_URL` returned HTTP 200 with 1 active key.
+- **Backend Automated Suite**: Passed (8/8 suites, 51/51 tests), `eslint` 0 errors, `nest build` 0 errors.
+- **Frontend Automated Suite**: `tsc --noEmit` 0 errors, Jest passed (6/6 suites, 19/19 tests), `expo lint` loaded all live `EXPO_PUBLIC_*` env vars with 0 errors (5 pre-existing warnings in untouched files).
+
+### Frontend Impact
+
+- The frontend `.env` now points to the live Supabase Cloud public configuration while continuing to communicate through `EXPO_PUBLIC_BACKEND_URL`. No frontend component or screen code changes were needed.
+
+### How to Test This in the Frontend
+
+1. **Restart Both Dev Servers**:
+   - Start the NestJS backend (`cd /Users/eduardobrito/Desktop/finance-app-backend && npm run start:dev`) so it loads the updated live Supabase `.env`.
+   - Start Expo cleanly with cache cleared (`cd /Users/eduardobrito/Desktop/finance-app && npx expo start -c`) so Metro bundles the updated `.env`.
+2. **Sign In Against Live Supabase Cloud**:
+   - Open the Finance App on your device or simulator and go to the **Login** screen.
+   - Sign in with one of the seeded household accounts.
+   - Confirm loading transitions cleanly into the main **Dashboard** without any authentication error.
+3. **Verify Seeded Live Data & RLS Isolation**:
+   - On the **Dashboard** tab, confirm balances and safe-to-spend load from live Supabase.
+   - Open the **Money Hub** tab → **Accounts** segment and verify your personal account (`HSBC Main` for Eduardo or `Monzo Private` for Monica) plus the shared `Lloyds Joint Current` (£3,000) appear, while your partner's private personal account is **not** exposed.
+   - Open **Budgets** and **Categories** segments in Money Hub and confirm `Groceries` (£400) and `Dining Out` (£200), along with the 6 default **Expense Natures** and 6 default **Account Types**, are listed.
+4. **Test Live Write & Trigger Sync (Edge Case)**:
+   - Create a small test transaction on `HSBC Main` from the **Transactions** tab (or via **AI Assistant**).
+   - Pull to refresh and confirm the account balance updates automatically via the live database trigger, then delete the test transaction and confirm the balance restores.
+5. **Test Error State**:
+   - Log out and try logging in with an incorrect password. Confirm the UI displays a clear login error message without crashing or navigating into the app.
+
+### Notes / Limitations
+
+- Local Docker was stopped during this migration, so data migrated came strictly from `/Users/eduardobrito/Desktop/finance-app-backend/supabase` (all 22 migrations + `seed.sql`).
+- `supabase/config.toml` was intentionally not pushed (`supabase config push`) to avoid overwriting live Supabase Auth site/redirect URLs with `127.0.0.1`. If you want brand-new self-registered users to log in without email confirmation, disable **Confirm email** under Supabase Dashboard → Authentication → Providers → Email.
+
+
+---
+
+## 2026-11-30 — Fix Render Backend Deployment Start Entry Point (`MODULE_NOT_FOUND`)
+
+### What Was Changed
+
+- Fixed `finance-app-backend/package.json` so both `"start"` and `"start:prod"` execute `"node dist/main"`.
+- Locked `finance-app-backend/tsconfig.build.json` to `"rootDir": "./src"` and `"incremental": false` so `nest build` always emits `dist/main.js` cleanly on fresh and cached deploys.
+- Updated `finance-app-backend/src/main.ts` to listen explicitly on `'0.0.0.0'` for Render container port detection.
+
+### Why It Was Changed
+
+- Render crashed after build with `Cannot find module '/opt/render/project/src/src/main'` because `npm run start` pointed to `node src/main` (and locally `node dist/src/main`) instead of `dist/main.js`.
+
+### How It Works
+
+- `nest build` compiles all `src/` files directly into `dist/main.js`, and `npm run start` / `npm run start:prod` boots `node dist/main` bound to `0.0.0.0:${PORT ?? 3000}`.
+
+### Files Created
+
+- None
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app-backend/package.json`
+- `/Users/eduardobrito/Desktop/finance-app-backend/tsconfig.build.json`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/main.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/DOCS/backend_architecture.md`
+- `/Users/eduardobrito/Desktop/finance-app-backend/DOCS/backend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+
+### Tests Added or Updated
+
+- None required (deployment entry-point and build-config fix; verified via repeat build, production boot HTTP 200 smoke test, and existing unit tests).
+
+### Tests Run
+
+```bash
+cd /Users/eduardobrito/Desktop/finance-app-backend
+npm run build && npm run build && test -f dist/main.js
+PORT=3999 npm run start # GET http://127.0.0.1:3999/ -> HTTP 200
+npm test && npm run lint
+```
+
+### Verification Result
+
+- Repeat `npm run build` emitted `dist/main.js` consistently.
+- `PORT=3999 npm run start` booted cleanly and returned `HTTP 200: Hello World!` on `GET /`.
+- `npm test`: Passed (8/8 suites, 51/51 tests); `npm run lint`: Passed (0 errors).
+
+### Frontend Impact
+
+- No frontend code changes required; once deployed on Render, pointing `EXPO_PUBLIC_BACKEND_URL` to the Render service URL enables live cloud backend connectivity from the mobile app.
+
+### How to Test This in the Frontend
+
+1. Commit and push the backend fix to `main` and confirm the Render service status becomes **Live**.
+2. Visit the Render service root URL in a browser and confirm `Hello World!` (`HTTP 200`) loads.
+3. Update `EXPO_PUBLIC_BACKEND_URL` in `finance-app/.env` (or `eas.json`) to your Render HTTPS URL and restart Expo (`npx expo start -c`).
+4. Sign in on the **Login** screen and verify the **Dashboard**, **Money Hub** (`Accounts`, `Budgets`, `Categories`), and **Transactions** load live data from Supabase via the Render backend.
+5. Verify error handling by signing out and testing an incorrect password on **Login**, confirming a clean error message appears.
+
+### Notes / Limitations
+
+- Requires committing and pushing to `main` for Render to pick up the fix.
