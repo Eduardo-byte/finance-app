@@ -299,7 +299,7 @@ The roadmap is strictly partitioned into **5 Parts (Phases 0–9)**:
 #### 🔵 Phase 2: Canonical Household Sync, RLS Privacy Fixes & Atomic Partner Allocations
 *Goal: Make partner linking, shared permissions, and expense split allocations work atomically end-to-end.*
 
-- [ ] **Milestone 2.1: Couples RLS & Schema Migration (`transactions`, `transaction_allocations`, `account_types`, `households`)**
+- [x] **Milestone 2.1: Couples RLS & Schema Migration (`transactions`, `transaction_allocations`, `account_types`, `households`)**
   - Write a new Supabase SQL migration in `supabase/migrations/` and push to live cloud:
     - Fix `"Members can read visible transactions"` RLS on `public.transactions` to enforce `(user_id = auth.uid() OR (is_hidden = false AND scope <> 'private'))`.
     - Update `public.transaction_allocations` RLS write policy so an authenticated household member can insert/update/delete allocation rows for both partners on accessible household transactions.

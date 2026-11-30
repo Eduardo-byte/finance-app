@@ -793,3 +793,64 @@ npx tsc --noEmit && npm test && npm run lint
 ### Notes / Limitations
 
 - Completes all of **Phase 1** (`Milestones 1.1–1.3`). Next up: **Phase 2, Milestone 2.1** (Couples RLS & Schema Migration).
+
+
+
+---
+
+## 2026-11-30 — Phase 2, Milestone 2.1: Couples RLS & Household Signup Migration (Frontend Regression Check)
+
+### What Was Changed
+
+- Pushed forward Supabase migration `20261130164739_couples_rls_and_household_signup_fixes.sql` to live Supabase Cloud (`23/23` migrations synced), hardening `public.transactions` private-scope RLS on joint accounts, enabling household partner split allocation writes on `public.transaction_allocations` without circular recursion, fixing `public.account_types` partner `SELECT` visibility, and updating `handle_new_user()` to auto-provision personal households.
+- Marked Milestone 2.1 `[x]` in `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`. No frontend code changes required.
+
+### Why It Was Changed
+
+- Enforces the strict privacy shield for `scope = 'private'` items on joint accounts, allows upcoming partner split writes under RLS, and fixes partner custom account type reads.
+
+### How It Works
+
+- All mobile API requests continue passing through NestJS with user-scoped JWTs (`SupabaseService`), now protected by non-recursive PostgreSQL RLS policies verified live for both Eduardo and Monica.
+
+### Files Created
+
+- None in `finance-app` (SQL migration and unit tests added in `finance-app-backend`).
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Added or Updated
+
+- None required on frontend (database RLS migration; full frontend regression suite verified).
+
+### Tests Run
+
+```bash
+cd /Users/eduardobrito/Desktop/finance-app
+npx tsc --noEmit && npm test && npm run lint
+```
+
+### Verification Result
+
+- `npx tsc --noEmit`: Passed (0 errors).
+- `npm test`: Passed (6/6 suites, 19/19 tests).
+- `npm run lint`: Passed (0 errors, 5 pre-existing warnings in untouched files).
+
+### Frontend Impact
+
+- Zero breaking changes; partner custom account types now appear across partners and private transactions on joint accounts stay hidden from the other partner.
+
+### How to Test This in the Frontend
+
+1. Sign in as **Eduardo** in Expo Go or Android emulator and create a small `£1.00` **Private** (`scope = 'private'`) test expense on **Lloyds Joint Current**.
+2. Sign out in **Settings** and sign in as **Monica**: verify **Dashboard** and **Transactions** load cleanly with no errors and do **not** display Eduardo's private joint transaction.
+3. Add a temporary custom account type under **Money Hub → Categories & Types** on one partner's account, switch to the other partner, and confirm it is visible via RLS.
+4. Clean up the temporary test transaction and custom account type and confirm balances restore to normal.
+
+### Notes / Limitations
+
+- Next queued task in `DOCS/PRD.md`: **Phase 2, Milestone 2.2** (`HouseholdModule` & partner repository filter updates).

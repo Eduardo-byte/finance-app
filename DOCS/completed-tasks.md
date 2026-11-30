@@ -1356,3 +1356,19 @@ curl -s -m 8 -H "User-Agent: okhttp/4.12.0" -w "\nHTTP %{http_code}\n" https://l
 
 1. Open **Settings** in the app, set **Payday Day** to today's day of the month, save, and check **Dashboard** — verify **Payday countdown** shows **`0 days left`** with a full bar, then restore your real payday day.
 2. Browse **Transactions** and **Analytics** across months to verify 1st-of-month and end-of-month entries stay strictly inside their calendar month, and confirm **Dashboard** displays `Monica` when linked (or hides Couple Ledger when unlinked).
+
+
+
+---
+
+## 2026-11-30 — Phase 2, Milestone 2.1: Couples RLS & Household Signup Migration
+
+### What Was Changed
+
+- Created and pushed `finance-app-backend/supabase/migrations/20261130164739_couples_rls_and_household_signup_fixes.sql` (`23/23` migrations synced on live Supabase Cloud), enforcing `scope <> 'private'` + `is_hidden = false` on `transactions` & `transaction_allocations`, enabling partner split allocation writes via non-recursive `SECURITY DEFINER` helpers, fixing `account_types` partner `SELECT`, and updating `handle_new_user()` to create personal households on signup.
+- Verified all 5 live RLS checks against Supabase Cloud with Eduardo & Monica's real JWTs, plus backend (12/12 suites, 84/84 tests, lint, build) and frontend (6/6 suites, 19/19 tests, tsc, lint).
+
+### How to Test This in the Frontend
+
+1. Sign in as **Eduardo**, create a small `£1.00` **Private** expense on **Lloyds Joint Current**, then sign in as **Monica** and confirm it is completely hidden in **Transactions** and **Dashboard**.
+2. Create a temporary custom account type in **Money Hub → Categories & Types** on one account, switch to the partner account, confirm it is visible, then delete the temporary test entries.
