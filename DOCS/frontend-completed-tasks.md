@@ -974,3 +974,298 @@ npx tsc --noEmit && npm test && npm run lint
 ### Notes / Limitations
 
 - Completes all of **Phase 2** (`Milestones 2.1–2.3`). Next queued task: **Phase 3, Milestone 3.1** (Database Migration for Transfers & Settlement Account Links).
+
+
+
+---
+
+## 2026-12-01 — Merge Forward-Looking Financial Planning, Forecasting & Debt Management Spec Into Master `DOCS/PRD.md`
+
+### What Was Changed
+
+- Updated `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md` with the complete 10-point repository audit, gap analysis, conflict resolution, additive SQL schema, API contract proposal, strict 5-tab frontend integration plan (<500L/file), unified Phases 0–14 roadmap (preserving Phases 0–2 `[x]` and Local-First AI Phases 12–13), effort estimates, and Section 19 deterministic acceptance scenario fixtures.
+
+### Why It Was Changed
+
+- Merges all new forward-looking financial planning requirements (Payday-cycle Safe-to-Spend v2, Agreed Responsibility vs Reimbursable Splits, Financial Calendar, Debt & 0% Balance Transfer Simulator, Emergency Fund Resilience, 24-Month Forecasting, Isolated What-If Scenarios, Temporary Holiday Budgets, HSBC/Chase/Revolut Statement Imports, Factual Analytics, Calm Alerts, and Deterministic AI Planning Tools) into one unified master PRD without competing plans.
+
+### How It Works
+
+- Documentation & planning deliverable only; no frontend or backend source files modified prior to user approval.
+
+### Files Created
+
+- None
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Added or Updated
+
+- None required (documentation-only update).
+
+### Tests Run
+
+- Verified arithmetic parity of all Section 19 acceptance fixtures and confirmed all existing 5-tab navigation constraints and <500-line rules are preserved.
+
+### Verification Result
+
+- Passed (zero application code modified).
+
+### Frontend Impact
+
+- None yet (specification-only; maps every upcoming capability cleanly into the existing 5-tab navigation shell).
+
+### How to Test This in the Frontend
+
+1. Review `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md` (especially Section 2.4 Conflict Resolutions, Section 5.2 5-Tab Frontend Mapping, Section 6 Unified Roadmap, and Section 7.2 Acceptance Scenario numbers).
+2. Confirm the existing app continues working normally on your phone/emulator while awaiting confirmation to begin **Phase 3, Milestone 3.1**.
+
+### Notes / Limitations
+
+- Ready to draft the implementation plan for **Phase 3, Milestone 3.1** (Transfers, Settlements, Account Purposes & Responsibility Modes migration) once you approve this unified PRD.
+
+
+---
+
+## 2026-12-01 — Phase 3, Milestone 3.1: Backend Schema Migration for Transfers, Settlements, Account Purposes & Responsibility Modes (Frontend Compatibility Verified)
+
+### What Was Changed
+
+- Applied backend migration `20261201114500_transfers_settlements_account_purposes_responsibility.sql` adding transfer, responsibility mode, pending/posted status, account purpose, credit/overdraft limit, institution, and settlement extension columns plus upgraded balance trigger and RLS policies.
+- Disambiguated PostgREST `transactions → accounts` embeds (`accounts!account_id(name)`) on backend endpoints consumed by the Expo frontend (`GET /transactions`, `GET /dashboard/summary`), preserving existing response keys while adding `transfer_to_account`.
+- Checked off **Milestone 3.1** in `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`.
+
+### Why It Was Changed
+
+- To lay the database foundation for internal transfers, agreed-responsibility vs reimbursable-split couple expenses, pending transactions, and account classification while guaranteeing zero regression on existing mobile screens.
+
+### How It Works
+
+- All existing mobile screens continue calling the same REST endpoints with unchanged JSON shapes; the new additive fields (`account_purpose`, `responsibility_type`, `status`, `transfer_to_account_id`, `transfer_to_account`) are available immediately for Phases 10–11 UI integration.
+
+### Files Created
+
+- None in frontend repo (backend migration + unit tests created in `finance-app-backend`).
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Added or Updated
+
+- Verified existing frontend test suite (`6/6` suites, `19/19` tests) plus backend migration & transfer tests (`15/15` suites, `120/120` tests) and `7/7` live Supabase Cloud HTTP smoke tests.
+
+### Tests Run
+
+```bash
+cd /Users/eduardobrito/Desktop/finance-app && npx tsc --noEmit && npm test && npm run lint
+```
+
+### Verification Result
+
+- Frontend TypeScript (`npx tsc --noEmit`): **0 errors**.
+- Frontend Jest: **6/6 suites, 19/19 tests passed**.
+- Frontend ESLint (`expo lint`): **0 errors** (5 pre-existing warnings).
+
+### Frontend Impact
+
+- Zero breaking changes on existing Expo screens; `Dashboard`, `Transactions`, and `Money Hub → Accounts` continue loading live data cleanly after the new `transfer_to_account_id` FK was added in Supabase Cloud.
+
+### How to Test This in the Frontend
+
+1. Start the local NestJS backend (`npm run start:dev` in `finance-app-backend`) and launch the Expo Finance App logged in as **Eduardo**.
+2. Visit the **Dashboard** tab and confirm balances, Safe to Spend, and **Recent Transactions** (with account names) load immediately without errors.
+3. Visit the **Transactions** tab and confirm existing transactions show their account names and categories cleanly.
+4. Visit **Money Hub → Accounts** and confirm all accounts (`HSBC Main`, `Lloyds Joint Current`, etc.) show accurate `£` balances.
+5. Create a small test expense (e.g., `£5.00`), check that the account balance drops by `£5.00`, then delete the test expense and confirm the balance restores exactly.
+
+### Notes / Limitations
+
+- Transfer, responsibility-mode, pending-status, and account-purpose UI pickers are scheduled for **Phases 10–11** after the backend deterministic engines finish.
+
+
+---
+
+## 2026-12-01 — Phase 3, Milestone 3.2: Backend `SettlementsModule` & Agreed-Responsibility Debt Guard (Frontend Compatibility Verified)
+
+### What Was Changed
+
+- Added backend `SettlementsModule` (`GET /settlements`, `POST /settlements`, `DELETE /settlements?id=`) supporting optional verified bank balance transfers (`from_account_id → to_account_id`) and exact reversal on delete.
+- Updated `DashboardSummaryService` so ONLY `responsibility_type = 'reimbursable_split'` expenses/refunds accrue Couple Ledger debt (`Rule F3` — agreed household bills accrue `£0.00` partner debt).
+- Checked off **Milestone 3.2** in `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`.
+
+### Why It Was Changed
+
+- Guarantees couples dividing bills by agreed responsibility do not accrue false debts in the mobile Dashboard while providing the exact REST endpoints `SettleUpModal.tsx` will consume in Phase 10.
+
+### How It Works
+
+- `GET /dashboard/summary` continues returning the exact same `partnerDebt: { netOwedToMe, partnerName }` contract expected by `DashboardScreen.tsx`, now strictly honoring `responsibility_type === 'reimbursable_split'` and recorded `settlements`.
+
+### Files Created
+
+- None in frontend repo (backend vertical slice + unit tests added in `finance-app-backend`).
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Added or Updated
+
+- Verified frontend regression suite (`6/6` suites, `19/19` tests) alongside backend `settlements.service.spec.ts` + `transactions-splits.spec.ts` (`16/16` suites, `129/129` tests) and `4/4` live Supabase Cloud HTTP smoke tests.
+
+### Tests Run
+
+```bash
+cd /Users/eduardobrito/Desktop/finance-app && npx tsc --noEmit && npm test && npm run lint
+```
+
+### Verification Result
+
+- Frontend TypeScript (`npx tsc --noEmit`): **0 errors**.
+- Frontend Jest: **6/6 suites, 19/19 tests passed**.
+- Frontend ESLint (`expo lint`): **0 errors** (5 pre-existing warnings).
+
+### Frontend Impact
+
+- Zero breaking changes; **Dashboard** displays accurate `partnerDebt` immediately and existing **Transactions** and **Money Hub** screens operate normally.
+
+### How to Test This in the Frontend
+
+1. Start the NestJS backend (`npm run start:dev` in `finance-app-backend`) and launch the Expo Finance App logged in as **Eduardo**.
+2. Open the **Dashboard** tab and confirm balances, Safe to Spend, and Monica's Couple Ledger summary load cleanly with no error banner.
+3. Log a personal expense (e.g., `£10.00` on `HSBC Main`) from **Transactions**, return to **Dashboard**, confirm your partner debt figure stays unchanged (`£0.00` impact), then delete the test expense and confirm balances restore.
+4. Open **Money Hub → Accounts** and confirm all balances remain accurate.
+
+### Notes / Limitations
+
+- Interactive `SettleUpModal.tsx` and the `Responsibility Mode` toggle on `TransactionForm.tsx` will be built in **Phases 10–11**.
+
+
+---
+
+## 2026-12-01 — Phase 3, Milestone 3.3: Transfers Exclusion, Non-Spendable Account Protection & Joint Top-Up API (Frontend Compatibility Verified)
+
+### What Was Changed
+
+- Added backend Safe-to-Spend account eligibility protection (`account-eligibility.util.ts`) so `emergency_fund`, `credit_card`, `investment`, `savings`, and credit/overdraft limits are never counted as disposable cash in `GET /dashboard/summary`.
+- Verified `type = 'transfer'` and `type = 'settlement'` exclusion across Dashboard & Analytics, fixed `my_share` personal income fallback in Analytics, and exposed optional `GET /household/joint-topup` (`equal`, `percentage`, `fixed`).
+- Checked off **Milestone 3.3** (completing all of **Phase 3**) in `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`.
+
+### Why It Was Changed
+
+- Protects users from accidentally spending emergency savings or credit/overdraft limits via Safe to Spend, keeps Analytics free of transfer double-counting, and delivers the backend contract for `JointTopUpCard.tsx`.
+
+### How It Works
+
+- Existing Expo screens consume the same `GET /dashboard/summary` and `GET /analytics` endpoints with improved deterministic filtering and zero breaking schema changes.
+
+### Files Created
+
+- None in frontend repo (backend utility, service/controller additions, and unit tests added in `finance-app-backend`).
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Added or Updated
+
+- Verified frontend regression suite (`6/6` suites, `19/19` tests) alongside backend `transfers-and-joint-topup.spec.ts` (`17/17` suites, `140/140` tests) and `3/3` live Supabase Cloud smoke checks.
+
+### Tests Run
+
+```bash
+cd /Users/eduardobrito/Desktop/finance-app && npx tsc --noEmit && npm test && npm run lint
+```
+
+### Verification Result
+
+- Frontend TypeScript (`npx tsc --noEmit`): **0 errors**.
+- Frontend Jest: **6/6 suites, 19/19 tests passed**.
+- Frontend ESLint (`expo lint`): **0 errors** (5 pre-existing warnings).
+
+### Frontend Impact
+
+- Zero breaking changes; **Dashboard** Safe to Spend now strictly protects non-spending accounts (`savings`, `credit_card`, `emergency_fund`, `investment`) and **Analytics** `My Share` mode accurately displays personal income while excluding transfers.
+
+### How to Test This in the Frontend
+
+1. Start the NestJS backend (`npm run start:dev` in `finance-app-backend`) and launch the Expo Finance App logged in as **Eduardo**.
+2. Go to **Money Hub → Accounts** and add a temporary `£500.00` **savings** account.
+3. Return to the **Dashboard** tab and pull-to-refresh — confirm your overall net balance rises by `£500.00` while **Safe to Spend** stays unchanged (confirming savings are protected).
+4. Delete the temporary savings account in **Money Hub → Accounts** and verify balances restore cleanly.
+5. Open the **Analytics** tab and toggle **My Share**, **Household**, and **Combined** to confirm charts load cleanly with accurate totals.
+
+### Notes / Limitations
+
+- Optional `JointTopUpCard.tsx` and account-purpose selector pills will be wired into the mobile UI in **Phase 10**.
+
+
+---
+
+## 2026-12-01 — Phase 4, Milestone 4.1: Backend `income_sources` & UK Payday-Cycle Engine (Frontend Compatibility Verified)
+
+### What Was Changed
+
+- Applied backend migration `20261201143500_income_sources_and_payday_cycle_preferences.sql` adding `profiles.payday_weekend_adjustment`, `profiles.reporting_cycle_mode`, and `public.income_sources` with strict partner-salary privacy RLS.
+- Added deterministic UK weekend & England/Wales bank-holiday-aware `PaydayCycleUtil` wired into `DashboardSummaryService` and exposed `GET/POST/PUT/DELETE /income-sources` + `GET /income-sources/cycle` + expanded `PUT /user/profile`.
+- Checked off **Milestone 4.1** in `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`.
+
+### Why It Was Changed
+
+- Powers payday-to-payday spending cycles (`4th → 4th` with optional UK working-day shifts), multiple income sources, and strict partner-salary privacy (`Rule F4`) while keeping existing mobile screens 100% compatible.
+
+### How It Works
+
+- `DashboardScreen.tsx` and `SettingsScreen.tsx` continue calling `GET /dashboard/summary` and `GET/PUT /user/profile` seamlessly while backend payday calculations now route through `PaydayCycleUtil`.
+
+### Files Created
+
+- None in frontend repo (backend migration, util, module, and tests added in `finance-app-backend`).
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Added or Updated
+
+- Verified frontend regression suite (`6/6` suites, `19/19` tests) alongside backend `payday-cycle.util.spec.ts` + `income-sources.service.spec.ts` (`19/19` suites, `154/154` tests) and `5/5` live Supabase Cloud HTTP/RLS smoke checks.
+
+### Tests Run
+
+```bash
+cd /Users/eduardobrito/Desktop/finance-app && npx tsc --noEmit && npm test && npm run lint
+```
+
+### Verification Result
+
+- Frontend TypeScript (`npx tsc --noEmit`): **0 errors**.
+- Frontend Jest: **6/6 suites, 19/19 tests passed**.
+- Frontend ESLint (`expo lint`): **0 errors** (5 pre-existing warnings).
+
+### Frontend Impact
+
+- Zero breaking changes; **Settings** payday/buffer persistence and **Dashboard** payday countdown continue working seamlessly.
+
+### How to Test This in the Frontend
+
+1. Start the NestJS backend (`npm run start:dev` in `finance-app-backend`) and launch the Expo Finance App logged in as **Eduardo**.
+2. Open **Settings**, update your **Payday Day** (e.g., to `4`) and save — confirm the save succeeds without errors.
+3. Return to **Dashboard** and pull-to-refresh — confirm the **Days Until Payday** countdown reflects the updated payday cleanly.
+4. Restore your original payday day in **Settings** and confirm the Dashboard updates back accurately.
+
+### Notes / Limitations
+
+- Frontend pickers for weekend/bank-holiday adjustment, Payday vs Calendar cycle mode, and Income Sources management are scheduled for **Phases 10.2 & 11.1**.

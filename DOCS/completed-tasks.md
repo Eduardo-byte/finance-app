@@ -1406,3 +1406,218 @@ curl -s -m 8 -H "User-Agent: okhttp/4.12.0" -w "\nHTTP %{http_code}\n" https://l
 
 1. Sign in as **Eduardo**, add a temporary `£10.01` expense on **Lloyds Joint Current** under **Groceries**, and confirm **Dashboard** shows `£5.01` for Eduardo's share with `£0` personal Couple Ledger debt while **Analytics** shows `£5.01` (`My Share`) vs `£10.01` (`Combined`).
 2. Edit the amount to `£20.00`, confirm it saves cleanly and updates Dashboard/Analytics (`£10.00` / `£20.00`), then delete the temporary transaction to restore balances.
+
+
+
+---
+
+## 2026-12-01 — Unified Master PRD Update: Financial Planning, Forecasting, Debt Management & Repository Audit (`DOCS/PRD.md`)
+
+### What Was Changed
+
+- Audited both `finance-app` and `finance-app-backend` against all 20 sections of the forward-looking Financial Planning, Cash Flow Forecasting & Debt Management specification and merged all 10 required deliverables into `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`.
+- Unified the roadmap into **Parts A–E (Phases 0–14)** keeping completed **Phases 0–2 `[x]`** and **Local-First AI (`Pixel 11` + `Mac Ollama Gemma 4 E4B ⇄ E2B` + active Gemini/OpenAI)** intact, resolving conflicts (replacing arbitrary `Budget Health Score 0–100`, distinguishing `agreed_responsibility` vs `reimbursable_split`, supporting Payday-Cycle + Calendar-Month modes, and enforcing 100% deterministic backend math), and locking in the exact Section 19 acceptance fixtures.
+
+### How to Test This in the Frontend
+
+1. Review `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md` to confirm the merged scope, conflict resolutions, 5-tab UI placement, effort estimates, and Section 19 acceptance figures.
+2. Confirm existing app screens continue working unchanged until you approve starting **Phase 3, Milestone 3.1**.
+
+
+---
+
+## 2026-12-01 — Phase 3, Milestone 3.1: Schema Migration for Transfers, Settlements, Account Purposes & Responsibility Modes
+
+### What Was Changed
+
+- Added and verified Supabase migration `20261201114500_transfers_settlements_account_purposes_responsibility.sql` extending `accounts`, `transactions`, and `settlements`, adding `can_access_account()` RLS transfer destination guards, hardening `settlements` household INSERT + DELETE policies, and upgrading `update_account_balance()` for `type = 'transfer'`, `type = 'refund'`, and `status = 'posted'`.
+- Fixed PostgREST `PGRST201` FK disambiguation (`accounts!account_id(name)`) in `TransactionsRepository` and `DashboardService`, and added transfer/status/responsibility validation in `TransactionsService`.
+- Checked off **Milestone 3.1** in `DOCS/PRD.md`.
+
+### Why It Was Changed
+
+- Establishes the DB schema, triggers, and security rules required for Milestones 3.2–9.2 while preserving 100% compatibility with all existing frontend screens.
+
+### How It Works
+
+- Posted transfers atomically debit source `account_id` and credit `transfer_to_account_id` (reversing cleanly on update, delete, or `posted → pending`), while `TransactionsService` + PostgreSQL RLS block self-transfers and unauthorized destination accounts.
+
+### Files Created
+
+- `/Users/eduardobrito/Desktop/finance-app-backend/supabase/migrations/20261201114500_transfers_settlements_account_purposes_responsibility.sql`
+- `/Users/eduardobrito/Desktop/finance-app-backend/test/unit/transfers-schema-migration.spec.ts`
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/repositories/transactions.repository.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/services/dashboard.service.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/services/transactions.service.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/supabase/config.toml`
+- `/Users/eduardobrito/Desktop/finance-app-backend/test/unit/transactions.service.spec.ts`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`
+- `/Users/eduardobrito/Desktop/finance-app-backend/DOCS/backend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Run & Verification Result
+
+- Backend: `15/15` Jest suites (`120/120` tests in default TZ & `TZ=Europe/London`), ESLint `0` errors, `nest build` `0` errors, and `7/7` live Supabase Cloud HTTP/DB smoke checks PASS.
+- Frontend: `npx tsc --noEmit` `0` errors, `6/6` Jest suites (`19/19` tests), `expo lint` `0` errors.
+
+### How to Test This in the Frontend
+
+1. Run the NestJS backend locally and sign in as **Eduardo** in the Expo Finance App.
+2. Open **Dashboard**, **Transactions**, and **Money Hub → Accounts** and confirm all balances, account names, and recent transactions load cleanly without errors.
+3. Add and delete a small `£5.00` test expense to confirm account balances debit and restore accurately through the upgraded balance trigger.
+
+
+---
+
+## 2026-12-01 — Phase 3, Milestone 3.2: `SettlementsModule` & Agreed-Responsibility Debt Guard (`Rule F3`)
+
+### What Was Changed
+
+- Built `SettlementsModule` (`GET /settlements`, `POST /settlements`, `DELETE /settlements?id=`) with household validation, optional verified `from_account_id → to_account_id` bank balance transfer, atomic rollback on error, and balance reversal on delete.
+- Enforced `Rule F3` in `DashboardSummaryService` so ONLY `responsibility_type = 'reimbursable_split'` accrues Couple Ledger debt (`agreed_responsibility` bills and `personal` expenses accrue `£0.00` debt), with backwards-compatible split defaulting in `TransactionsService`.
+- Checked off **Milestone 3.2** in `DOCS/PRD.md`.
+
+### Why It Was Changed
+
+- Prevents false partner debts on agreed household bills (e.g., partner paying rent while user pays council tax/utilities/groceries) and delivers the complete settlements backend API.
+
+### How It Works
+
+- `SettlementsRepository` executes RLS-governed settlement CRUD via `SupabaseService` and updates verified household account balances using exact integer-pence deltas.
+
+### Files Created
+
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/repositories/settlements.repository.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/services/settlements.service.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/controllers/settlements.controller.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/module/settlements.module.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/test/unit/settlements.service.spec.ts`
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/app.module.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/services/dashboard-summary.service.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/services/transactions.service.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/test/unit/transactions-splits.spec.ts`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`
+- `/Users/eduardobrito/Desktop/finance-app-backend/DOCS/backend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Run & Verification Result
+
+- Backend: `16/16` Jest suites (`129/129` tests in default TZ & `TZ=Europe/London`), ESLint `0` errors, `nest build` `0` errors, and `4/4` live Supabase Cloud smoke checks PASS.
+- Frontend: `npx tsc --noEmit` `0` errors, `6/6` Jest suites (`19/19` tests), `expo lint` `0` errors.
+
+### How to Test This in the Frontend
+
+1. Start the local NestJS backend and sign in as **Eduardo** in the Expo Finance App.
+2. Open **Dashboard** and confirm the Couple Ledger card loads cleanly with Monica's name and no unexpected debt from personal or agreed household bills.
+3. Add and delete a small personal test expense on **Transactions** to confirm `partnerDebt` stays unaffected and balances restore cleanly.
+
+
+---
+
+## 2026-12-01 — Phase 3, Milestone 3.3: Transfers Exclusion, Non-Spendable Account Protection & Optional `GET /household/joint-topup`
+
+### What Was Changed
+
+- Added `account-eligibility.util.ts` protecting `emergency_fund`, `credit_card`, `investment`, `savings`, and credit/overdraft limits from disposable Safe-to-Spend cash across `DashboardSummaryService`, `DashboardService`, and `AccountsService`.
+- Enforced `type = 'transfer'` / `'settlement'` exclusions across Dashboard & Analytics (fixing `my_share` income fallback in `AnalyticsService`) and implemented optional `GET /household/joint-topup` (`equal`, `percentage`, `fixed`) with `Rule F6` privacy filtering.
+- Checked off **Milestone 3.3** (completing all of **Phase 3**) in `DOCS/PRD.md`.
+
+### Why It Was Changed
+
+- Ensures Safe-to-Spend never treats emergency funds, savings pots, credit limits, or overdrafts as spendable cash, prevents transfers from inflating Analytics/Dashboard totals, and gives couples an optional joint-account top-up calculator.
+
+### How It Works
+
+- All cash eligibility and joint top-up calculations run in deterministic integer pence (`bigint` minor units) via `account-eligibility.util.ts` and `HouseholdService.getJointTopUp`.
+
+### Files Created
+
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/utils/account-eligibility.util.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/test/unit/transfers-and-joint-topup.spec.ts`
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/repositories/accounts.repository.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/services/accounts.service.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/services/dashboard-summary.service.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/services/dashboard.service.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/services/analytics.service.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/repositories/household.repository.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/services/household.service.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/controllers/household.controller.ts`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`
+- `/Users/eduardobrito/Desktop/finance-app-backend/DOCS/backend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Run & Verification Result
+
+- Backend: `17/17` Jest suites (`140/140` tests in default TZ & `TZ=Europe/London`), ESLint `0` errors, `nest build` `0` errors, and `3/3` live Supabase Cloud smoke checks PASS.
+- Frontend: `npx tsc --noEmit` `0` errors, `6/6` Jest suites (`19/19` tests), `expo lint` `0` errors.
+
+### How to Test This in the Frontend
+
+1. Start the local NestJS backend and sign in as **Eduardo** in the Expo Finance App.
+2. Add a temporary `£500.00` **savings** account in **Money Hub → Accounts**, refresh **Dashboard**, and confirm **Safe to Spend** does not increase by `£500.00`, then delete the test account.
+3. Open **Analytics** and switch across **My Share**, **Household**, and **Combined** to confirm clean loading with no transfer inflation.
+
+
+---
+
+## 2026-12-01 — Phase 4, Milestone 4.1: `income_sources` Schema & UK Weekend/Bank-Holiday-Aware Payday-Cycle Calculator
+
+### What Was Changed
+
+- Applied Supabase migration `20261201143500_income_sources_and_payday_cycle_preferences.sql` extending `profiles` (`payday_weekend_adjustment`, `reporting_cycle_mode`) and creating `income_sources` with strict partner-salary privacy RLS (`is_household_visible = false` default).
+- Built deterministic `PaydayCycleUtil` with algorithmic England & Wales UK Bank Holidays, `previous_working_day` / `next_working_day` shifts, manual expected-date overrides, and dual Payday/Calendar cycle modes (`Rule F9`).
+- Created `IncomeSourcesModule` (`GET/POST/PUT/DELETE /income-sources`, `GET /income-sources/cycle`), extended `PUT /user/profile` validation, and refactored `DashboardSummaryService` payday math onto `PaydayCycleUtil`.
+- Checked off **Milestone 4.1** in `DOCS/PRD.md`.
+
+### Why It Was Changed
+
+- Delivers accurate UK payday-cycle boundaries and multi-source income tracking without exposing a partner's salary in Personal View (`Rule F4` & `Rule F9`).
+
+### How It Works
+
+- All payday and holiday calculations execute in pure UTC (`Date.UTC`) with zero DST drift, supporting both automatic working-day adjustments and manual expected-date overrides.
+
+### Files Created
+
+- `/Users/eduardobrito/Desktop/finance-app-backend/supabase/migrations/20261201143500_income_sources_and_payday_cycle_preferences.sql`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/utils/payday-cycle.util.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/repositories/income-sources.repository.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/services/income-sources.service.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/controllers/income-sources.controller.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/module/income-sources.module.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/test/unit/payday-cycle.util.spec.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/test/unit/income-sources.service.spec.ts`
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/app.module.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/repositories/user.repository.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/services/user.service.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/controllers/user.controller.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/services/dashboard-summary.service.ts`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`
+- `/Users/eduardobrito/Desktop/finance-app-backend/DOCS/backend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Run & Verification Result
+
+- Backend: `19/19` Jest suites (`154/154` tests in default TZ & `TZ=Europe/London`), ESLint `0` errors, `nest build` `0` errors, and `5/5` live Supabase Cloud HTTP/RLS smoke checks PASS.
+- Frontend: `npx tsc --noEmit` `0` errors, `6/6` Jest suites (`19/19` tests), `expo lint` `0` errors.
+
+### How to Test This in the Frontend
+
+1. Start the local NestJS backend and sign in as **Eduardo** in the Expo Finance App.
+2. Open **Settings**, update your **Payday Day** (e.g., to `4`), save, and refresh **Dashboard** to confirm the payday countdown updates accurately, then restore your original payday day.

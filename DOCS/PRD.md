@@ -1,163 +1,405 @@
-# PRD: Finance App — Couples Household Cashflow & Local-First AI Copilot
+# PRD: Finance App — Forward-Looking Financial Planning, Couples Cash Flow, Forecasting, Debt Management & Local-First AI Copilot
 
-**Status:** Active Master Roadmap / Ready for Phased Execution  
-**Updated:** 2026-11-30  
-**Author:** Eduardo Brito (Household Finance Architecture for Eduardo & Monica)  
+**Status:** Active Unified Master PRD (Audit & Merged Roadmap — Awaiting Approval Before Phase 3 Code)  
+**Updated:** 2026-12-01  
+**Author:** Eduardo Brito (Personal & Couples Financial Planning Architecture for Eduardo & Monica)  
 **Reference Docs:**
 - `DOCS/USER_SETUP_GUIDE.md` — End-user onboarding, couples splitting, and household cashflow workflows
 - `DOCS/architecture.md` — High-level full-stack architecture across `finance-app` and `finance-app-backend`
 - `DOCS/frontend_architecture.md` — React Native / Expo 55 screen, component, store, and service registry
 - `DOCS/production-deployment-guide.md` — Supabase Cloud + Render + Expo EAS deployment runbook
+- `DOCS/COMMANDS.md` — Daily developer startup, tunnel, testing, and deployment commands
 - `../finance-app-backend/DOCS/backend_architecture.md` — NestJS 11 controller, service, repository, and middleware registry
 - `../finance-app-backend/DOCS/DATABASE_SCHEMA_GUIDE.md` — PostgreSQL 17 tables, minor-unit columns, triggers, and RLS policies
 - `../finance-app-backend/DOCS/AI_ARCHITECTURE_GUIDE.md` — ReAct agent loop, tool registry, draft interception, and model routing
-- `../finance-app-backend/DOCS/keep_alive.md` — Render & Supabase Free-Tier health & keep-alive blueprint
+- `../finance-app-backend/DOCS/keep_alive.md` & `CRON_KEEP_ALIVE_SETUP.md` — Render & Supabase Free-Tier health & keep-alive setup
 - `../finance-app-backend/DOCS/Rules.md` — Mandatory Global Development Protocol & Engineering Rules
 
 ---
 
-## 1. Overview & Architecture
+## 1. Vision, Context & Core Questions Answered
 
-### 1.1 The Core Problem
-While the foundational v1 rebuild (5 bottom tabs, `MoneyHubScreen`, NestJS API, and live Supabase Cloud `your-supabase-project-ref`) is live, a full line-by-line codebase audit revealed critical gaps preventing the app from functioning as a complete daily financial driver for **Eduardo & Monica**:
+### 1.1 Objective
+Evolve our live React Native (Expo 55) + NestJS 11 + Supabase Cloud PostgreSQL 17 app beyond historical expense tracking into a **comprehensive, deterministic, forward-looking financial planning system** for individuals and couples with separate or mixed finances.
 
-1. **Broken Couples Split & Allocation Pipeline:** `DashboardSummaryService` and `AnalyticsService` compute Monthly Expenses, Remaining Reserved Budgets, Couple Debt (*"Who owes whom"*), and `My Share` / `Household` charts strictly from `public.transaction_allocations`. Yet neither manual `POST /transactions` nor AI `POST /ai/confirm-action` currently writes rows to `transaction_allocations`, `TransactionForm.tsx` lacks Payer/Split UI, and the RLS policy on `transaction_allocations` blocks inserting a partner's 50% split row.
-2. **Missing Core Couples Banking Workflows:** There is **no "Settle Up" UI or endpoint** to clear Couple Ledger debt (`public.settlements`), **no Account-to-Account Transfer** type (causing monthly `HSBC Main` / `Monzo Private` → `Lloyds Joint Current` top-ups to fake-inflate Income and Expenses), **no Monthly Payday Joint Top-Up Calculator**, **no Shared Household Budgets**, and **partner collaboration is blocked** by `.eq('user_id', userId)` filters and disconnected `profile_shares` ↔ `households` linking.
-3. **Cloud-Dependent & Retiring AI Models Instead of Local-First Hardware:** The AI engine currently defaults to cloud OpenAI first, ships retiring models in `src/types/ai.ts` (`gemini-2.5-*`, `gpt-4o-mini`, `gpt-4.1*`), drops confirmation drafts in `AppAiChatModal`, strips record UUIDs from prompt context (breaking `update_*`/`delete_*` tools), and does not leverage Eduardo's local AI hardware (**Pixel 11** with Android AICore & Google AI Edge Gallery, **Mac mini**, and **MacBook Pro** running Ollama).
+> **Core Principle:** The application should not merely tell you where your money went—it must tell you **where your finances are going**, without unnecessary anxiety, without arbitrary health scores, and without AI-generated arithmetic.
 
-### 1.2 The Solution
-We are upgrading our **existing 5-tab mobile app and NestJS backend**—without inventing unnecessary screens—into a rock-solid, mathematically deterministic **Couples Financial Cockpit** powered by a **3-Tier Local-First AI Engine**:
+### 1.2 Questions the Application Must Answer Immediately (Deterministically)
+Every answer below is calculated exclusively in deterministic backend TypeScript / SQL using integer minor units (pence), never LLM mental math:
+1. How much money do I actually have available today?
+2. How much can I safely spend before my next payday?
+3. Which bills have already been paid, and which bills are still outstanding?
+4. How much of my balance is committed to future expenses?
+5. Can I afford a holiday or a significant purchase (e.g., sofa, car, phone)?
+6. Can I save my target amount this month?
+7. How much outstanding debt do I have, and when will each commitment end?
+8. How much monthly disposable income will I recover when a loan finishes?
+9. Should I repay a debt early or retain my emergency savings?
+10. What happens if I transfer a credit card balance to another 0% interest card?
+11. What will my financial position look like in **3, 6, 12, and 24 months**?
+12. Am I genuinely experiencing financial difficulties, or do I simply have several manageable financial commitments?
 
-1. **Backend-First Couples Financial Engine (Part B):** Fix household linking, RLS policies, atomic minor-unit (`amount_minor`) partner allocations, Refunds, Settlements, Transfers, Shared Household Budgets, frequency-normalized Recurring Bills, and Keep-Alive health probes on the backend first—verified with table-driven Jest unit tests.
-2. **Modular Frontend Couples Wiring (Part C):** Wire all existing screens and `MoneyHubScreen` tabs (<500 lines per `.tsx` file) to expose Payer & Split controls, 1-tap Settle Up, Account Transfers, Joint Top-Up Calculator, `"Include in Safe-to-Spend"` toggles, Income Categories, Shared Budgets, and Shared Savings Pots.
-3. **3-Tier Local-First AI Copilot (Part D):** Route AI requests locally first—**Tier 1: Pixel 11 On-Device NPU (`Android AICore` + `Google AI Edge Gallery / LiteRT-LM` `gemma-4-e4b ⇄ gemma-4-e2b`)** $\rightarrow$ **Tier 2: Local Ollama on Mac mini / MacBook Pro (`gemma4:e4b ⇄ gemma4:e2b` + Llamas)** $\rightarrow$ **Tier 3: Live Cloud API Safety Net (`gemini-3.8-flash` $\rightarrow$ `gpt-5.4-mini`)**—with strict human-in-the-loop draft confirmation cards across every mutation.
-
-### 1.3 Target Architecture
+### 1.3 Target Full-Stack Architecture
 ```
-┌──────────────────────────────────────────────────────────────────────────────────┐
-│                   Expo 55 Mobile Client (iOS / Android / Pixel 11)               │
-│  • 5 Core Tabs: Dashboard | AI Assistant | Money Hub | Transactions | Analytics  │
-│  • Tier-1 On-Device AI (Pixel 11): Android AICore ⇄ AI Edge LiteRT (Gemma4 E2B/4B)│
-└──────────────────────┬───────────────────────────────────────────┬───────────────┘
-                       │ HTTPS REST + Bearer JWT (apiClient.ts)    │ Local LAN / Tailscale
-                       ▼                                           ▼ (Direct or via Backend)
-┌──────────────────────────────────────────────────────────┐  ┌────────────────────┐
-│          finance-app-backend (NestJS 11 / Render)        │  │  Mac mini / MBP    │
-│  • Controllers ──► Services ──► Repositories             │─▶│  Local Ollama      │
-│  • Deterministic Couples Math (Integer Pence / Minor)    │  │  • gemma4:e4b ⇄ e2b│
-│  • HealthModule (/health 6h DB heartbeat, /health/db)    │  │  • gemma4:12b      │
-│  • AiChatService (5-Turn ReAct + Mandatory Draft Cards)  │  │  • llama3.2:3b     │
-└──────────────┬───────────────────────────────────┬───────┘  └────────────────────┘
-               │ Request-Scoped Publishable Key    │ Tier-3 Cloud Fallback (API Keys)
-               │ + Caller JWT (Strict RLS)         ▼
-               ▼                        ┌──────────────────────────────────────────┐
-┌────────────────────────────────────┐  │  Live Cloud LLMs (Zero Deprecated IDs)   │
-│  Supabase Cloud PostgreSQL 17      │  │  • Gemini: 3.5-flash-lite | 3.8-flash*   │
-│  Project: your-supabase-project-ref     │  │            4-hydrogen     | 4-neon       │
-│  • households & household_members  │  │  • OpenAI: gpt-5.4-nano   | gpt-5.4-mini*│
-│  • accounts & account_members      │  │            gpt-5.4        | gpt-5.4-pro  │
-│  • transactions & allocations      │  └──────────────────────────────────────────┘
-│  • settlements & transfers         │
-│  • budgets, bills & saving_goals   │
-└────────────────────────────────────┘
+┌────────────────────────────────────────────────────────────────────────────────────────┐
+│                    Expo 55 Mobile Client (iOS / Android / Pixel 11)                    │
+│  • Preserved 5-Tab Shell: Dashboard | AI Assistant | Money Hub | Transactions | Analytics
+│  • Header: Settings (Household, Payday/Cycle, Calm Alerts, Local AI Host Manager)      │
+│  • Tier-1 On-Device AI (Pixel 11): Android AICore ⇄ AI Edge LiteRT (Gemma 4 E2B / E4B) │
+└──────────────────────────┬─────────────────────────────────────────────┬───────────────┘
+                           │ HTTPS REST + Bearer JWT (apiClient.ts)      │ LAN / Tailscale
+                           ▼                                             ▼
+┌─────────────────────────────────────────────────────────────────┐  ┌───────────────────┐
+│               finance-app-backend (NestJS 11 / Render)          │  │ Mac mini / MBP    │
+│  • Strict Layered Slices: Controller ──► Service ──► Repository │─▶│ Local Ollama      │
+│  • Deterministic Financial Engines (Integer Pence / Minor):     │  │ • gemma4:e4b ⇄ e2b│
+│    - Payday-Cycle Safe-to-Spend v2 (Expandable Breakdown)       │  │ • gemma4:12b      │
+│    - Financial Calendar & Planned-Event Reconciliation          │  │ • llama3.2:3b     │
+│    - Debt Management & 0% Balance Transfer Simulator            │  └───────────────────┘
+│    - 24-Month Cash Flow Forecast & Isolated What-If Scenarios   │
+│    - Temporary Holiday Budget Override Calculator               │  Tier-3 Cloud Safety
+│    - UK Statement Importer (HSBC / Chase / Revolut — Local Only)│          ▼
+│    - Calm Financial Alerts & Factual Analytics                  │ ┌────────────────────┐
+│  • HealthModule (/health 6h DB heartbeat, /health/db)           │ │ Active Cloud LLMs  │
+│  • AiChatService (5-Turn ReAct + Planning Tools + Draft Cards)  │ │ (Zero Deprecated)  │
+└──────────────────────────┬──────────────────────────────────────┘ │ • Gemini 3.5/3.8/4 │
+                           │ Request-Scoped Publishable Key + JWT   │ • OpenAI GPT-5.4*  │
+                           ▼ (Strict PostgreSQL RLS)                └────────────────────┘
+┌─────────────────────────────────────────────────────────────────┐
+│             Supabase Cloud PostgreSQL 17 (your-supabase-project-ref) │
+│  • Existing 16 Tables (24 Migrations Synced): households,       │
+│    accounts, account_members, transactions, allocations,        │
+│    settlements, budgets, recurring, saving_goals, categories    │
+│  • Planned Additive Tables: income_sources, planned_events,     │
+│    debts, debt_payments, temporary_budget_plans/items,          │
+│    saving_goal_contributions, financial_scenarios,              │
+│    statement_imports/rows, financial_alerts, alert_preferences  │
+└─────────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## 2. Core Goals & Scope Boundaries
+## 2. Repository Audit, Gap Analysis & PRD Conflict Resolution (Deliverables 1–3 & 10)
 
-### In Scope
-- **Couples Accounting Completeness:** Atomic `transaction_allocations` (`100% Mine`, `50/50`, `100% Partner`, `Custom £`), `paid_by_id` debt tracking, `Refund` netting, `Settlements` (`GET/POST/DELETE /settlements`), `Transfers` (`from_account_id` $\rightarrow$ `to_account_id`), and a **Monthly Payday Joint Top-Up Calculator**.
-- **Household Collaboration & Privacy:** NestJS `HouseholdModule` replacing `SettingsScreen`'s raw `/db/query` calls; syncing `profile_shares`, `households`, `household_members`, and `account_members`; enforcing strict `scope = 'private'` invisibility even on shared accounts.
-- **Money Hub Full Parity:** `"Include in Safe-to-Spend"` account toggle, Income + Expense categories, Month-filtered Shared Household Budgets, Recurring Bills with due-date picker + `"Mark Paid"` + frequency-normalized Safe-to-Spend, and Shared Savings Pots with Contribute/Withdraw.
-- **Local-First AI & Active Model Selector:** Multi-host Mac Ollama (`gemma4:e4b ⇄ gemma4:e2b` + `gemma4:12b` + `llama3.2:3b`), Pixel 11 `Android AICore` + `Google AI Edge Gallery` (`gemma-4-e2b` / `gemma-4-e4b`), 4 non-deprecated Gemini models, 4 non-deprecated OpenAI models, multimodal receipt scanning, and removal of all retiring 2026/2027 models.
-- **Free-Tier Keep-Alive & Docs Alignment:** `HealthModule` (`/health` + `/health/db`) preventing Render 15-min idle sleep and Supabase 7-day pause, plus full cleanup of `DOCS/` across both repositories.
+### 2.1 Assessment of Currently Implemented Functionality (As of 2026-12-01)
+| Domain | Current Shipped State | Verification Status |
+| :--- | :--- | :--- |
+| **Core Stack & Cloud** | Expo 55 (5 bottom tabs + Settings), NestJS 11 (`Controller → Service → Repository`), Supabase Cloud PostgreSQL 17 (`24/24` migrations), Render deployment (`0.0.0.0`) + `cron-job.org` keep-alive. | Live & Verified |
+| **Security & Observability** | `RequestLoggerMiddleware` secret redaction (`Authorization`, cookies, passwords, JWTs), stateless server Supabase clients (`persistSession: false`), `HealthModule` (`/health` 6h DB ping + `/health/db`), dead `GET /all` removed. | **Phase 1 `[x]`** |
+| **Date & Payday Math** | Shared UTC month-boundary helper (`src/utils/date.util.ts`) across transactions/analytics/dashboard, `daysUntilPayday = 0` on payday itself, `partnerName: null` when unlinked. | **Phase 1 `[x]`** |
+| **Couples RLS & Household Sync** | Non-recursive `SECURITY DEFINER` helpers, strict `scope <> 'private'` shield on `transactions` & `transaction_allocations` (including joint accounts), fixed `account_types` partner `SELECT`, `handle_new_user()` household provisioning, `HouseholdModule` (`/household` invite/accept/cancel/unlink), unlocked partner repository filters. | **Phase 2 `[x]`** |
+| **Atomic Splits & Refunds** | `replace_transaction_allocations` `SECURITY INVOKER` RPC, `created_by_id` + joint/personal `paid_by_id` defaults, `'mine' | 'equal_split' | 'partner' | 'custom'` with deterministic odd-penny assignment, `type = 'refund'` credit balance trigger + Dashboard/Analytics netting. | **Phase 2 `[x]`** (108 backend + 19 frontend tests passing) |
 
-### Scope Sequencing (Approved Baby-Steps Sequence)
-1. **Part A (Phase 0):** Core Rebuild, Couples DB Foundation & Live Supabase/Render Migration $\rightarrow$ **100% Complete & Verified!**
-2. **Part B (Phases 1–4 — Backend & Database First):** Complete security hardening, keep-alive health routes, RLS fixes, `HouseholdModule`, atomic `transaction_allocations`, `SettlementsModule`, `Transfers`, and Shared Budgets/Bills/Savings APIs with unit tests before touching UI screens.
-3. **Part C (Phases 5–6 — Frontend Couples Wiring):** Modularize >500-line screens and wire Dashboard Settle-Up, Joint Top-Up Calculator, Transaction Splits/Transfers/Refunds, and all 5 Money Hub tabs.
-4. **Part D (Phases 7–8 — Local-First AI & Pixel 11 On-Device):** Upgrade backend & frontend AI routing/models/drafts first (Phase 7), then add the native Expo Android AICore / LiteRT-LM bridge and receipt scanner for Pixel 11 (Phase 8).
-5. **Part E (Phase 9 — Documentation & E2E Audit):** Consolidate all `DOCS/` files so 100% of documentation matches shipped code.
+### 2.2 Feature Gap Analysis (Complete vs. Partial vs. Missing)
+| Capability Area | Status | What Already Exists | Exact Remaining Gap |
+| :--- | :--- | :--- | :--- |
+| **Personal vs Household Separation** | `Partial` | `households`, `account_members`, `transaction_allocations`, `scope = 'private'`, Analytics `my_share / household / combined`. | No Personal ⇄ Household toggle on Dashboard; no distinction between **Agreed Financial Responsibility** (zero partner debt) vs **Reimbursable Shared Expenses** (`responsibility_type`); personal view must strictly exclude partner's salary & partner-owned debts. |
+| **Payday-Based Planning** | `Partial` | `profiles.payday_day`, `daysUntilPayday`, `nextPaydayDate`. | Cash flow & budgets still aggregate by calendar month only; no `income_sources` (multiple incomes, expected vs received), no weekend/UK bank-holiday adjustment, no payday-cycle opening/closing balances. |
+| **Accurate Safe-to-Spend Engine** | `Partial` | Basic formula (`safeToSpendBalance - remainingReservedBudgets - totalRecurring - minimumSafeBuffer`). | Double-counts bills inside budgeted categories; doesn't normalize weekly/yearly bills or skip already-paid bills; omits debt payments, pending transactions & unfulfilled savings targets; lacks 5 separate metrics + expandable derivation breakdown. |
+| **Transfers & Settlements** | `Missing` | `public.settlements` table exists; `AnalyticsService` skips `'transfer'`. | No `transfer_to_account_id` column/trigger, no `SettlementsModule` (`GET/POST/DELETE /settlements`), no internal savings transfer / credit-repayment double-count protection. |
+| **Financial Calendar & Planned Events** | `Missing` | `recurring_transactions` list only. | No `planned_events` model (`planned | due | paid | overdue | cancelled | skipped`), no Month/Week/Timeline calendar with daily running balance, no low/negative buffer highlighting, no planned-to-posted transaction reconciliation. |
+| **Debt & Credit Management** | `Missing` | Accounts have generic `type = 'credit_card'`. | No `debts` / `debt_payments` domain differentiating revolving vs fixed-term liabilities, promo 0% APR expiry dates, required monthly payoff before promo end, loan completion date & recovered monthly disposable income, early settlement, or principal-vs-consumption accounting. |
+| **0% Balance Transfer Simulator** | `Missing` | None. | No simulator calculating transfer fee, new balance, required monthly payment before promo expiry, total cost, cash-flow/savings impact, or comparison vs paying from savings/income with explicit unconfirmed-approval warning. |
+| **Savings & Emergency Fund Resilience** | `Partial` | `saving_goals` table + CRUD + partner update RLS. | No goal categories (`emergency_fund`, `holiday`, `vehicle`, `annual_mot`, `christmas`, `house_deposit`), no `is_protected` emergency fund flag, no months-of-coverage metric, no `saving_goal_contributions` transfer log, no repeated-emergency-withdrawal warning. |
+| **24-Month Deterministic Forecast Engine** | `Missing` | None. | No 24-month daily/monthly projection engine (optimistic/expected/conservative) incorporating balances, income, bills, planned events, debt payoff stops, promo deadlines, and savings with calculation traceability. |
+| **What-If Financial Simulator** | `Missing` | None. | No isolated `financial_scenarios` simulator for sofa/car/phone/loan/credit-payoff/balance-transfer/holiday/salary-change/job-loss/repair/consolidation compared against baseline with explicit confirm-to-convert. |
+| **Holiday / Temporary Monthly Budgets** | `Missing` | Standard `budgets` table only. | No `temporary_budget_plans` / `temporary_budget_items` overrides protecting standard monthly budgets while computing safe holiday allocation. |
+| **UK Bank Statement Import (HSBC/Chase/Revolut)** | `Missing` | None. | No local CSV/PDF importer pipeline with merchant normalization, internal transfer / refund / salary / recurring / credit-repayment detection, duplicate fingerprinting, opening/closing balance reconciliation, and manual review queue. |
+| **Financial Analytics & Factual Insights** | `Partial` | Category & nature pie charts + 3 scopes. | Missing Fixed vs Variable, Essential vs Discretionary, Merchant breakdown, Monthly Debt Repayments, Actual Net Savings, Net Position trends, factual anomaly detection; currently shows an arbitrary `Budget Health Score (0–100)`. |
+| **Financial Alerts** | `Missing` | None. | No configurable calm alerts (`90/60/30/7`-day promo expiry, upcoming bills, card deadlines, loan completion, low projected balance, overdraft risk, missed savings, annual expenses). |
+| **Local-First AI Financial Copilot** | `Partial` | 5-turn ReAct loop + partial Draft Cards. | Retiring cloud models still listed; lacks Mac Ollama multi-host (`gemma4:e4b ⇄ e2b`), Pixel 11 On-Device (`AICore`/`AI Edge`), UUID context, 100% draft interception, and deterministic financial planning read tools. |
 
-### Explicit Boundaries
-- **No Unnecessary Top-Level Tabs:** Keep the clean **5-tab shell** (`Dashboard`, `AI Assistant`, `Money Hub`, `Transactions`, `Analytics` + header `Settings`). All new features integrate into existing tabs and focused modals.
-- **AI Never Computes Totals:** All financial balances, budget remainders, split shares, and debts are computed exclusively in deterministic TypeScript / SQL.
-- **Strict GBP (`£`) Standard:** Every UI label, chart, draft card, and AI system prompt uses Great British Pounds (`£`).
+### 2.3 Existing Financial Calculation Errors & Architectural Risks Identified
+1. **Bill + Budget Double Counting:** `DashboardSummaryService` subtracts both `remainingReservedBudgets` and `totalRecurring`; any recurring bill in a budgeted category is deducted twice.
+2. **Unnormalized & Already-Paid Recurring Bills:** `totalRecurring` sums raw `recurring_transactions.amount` regardless of frequency (`weekly`/`yearly`) and does not exclude bills already paid in the current cycle.
+3. **Missing Account Purpose & Credit/Overdraft Guardrails:** `accounts` relies on a single `included_in_safe_to_spend` boolean with no `account_purpose` (`spending | savings | emergency_fund | credit_card | overdraft`) or explicit exclusion of credit limits / overdraft limits / emergency savings from disposable cash.
+4. **Agreed Responsibility Treated as Partner Debt:** Any personal-account expense with a partner allocation currently adds to `Couple Ledger` debt (`expenseContributionBalanceMinor`). When one partner pays rent (`£1,200`) and the other pays bills/groceries (`£710.73` + `£600`) by mutual agreement, zero debt should be created unless explicitly marked `reimbursable_split`.
+5. **Arbitrary Financial Health Score (`0–100`):** `DashboardSummaryService` computes `budgetHealth = round((1 - spentRatio) * 100)`, which gives misleading panic/confidence signals and violates the factual, explainable insights requirement.
+6. **Calendar-Month Hardcoding:** `DashboardSummaryService` anchors monthly metrics to `YYYY-MM-01` rather than supporting the user's payday-to-payday cycle (`e.g., 4th → 4th`).
+7. **Frontend Size Cap & Legacy Direct DB Calls:** `DashboardScreen.tsx` (635 lines), `SettingsScreen.tsx` (624 lines — still calls `supabase.from("profile_shares")`), `TransactionsScreen.tsx`, `AnalyticsScreen.tsx`, and `AiChatScreen.tsx` exceed the 500-line component rule and require modular refactoring.
+8. **AI Hallucination & Privacy Risks:** Without deterministic planning tools, asking the AI *"Can I afford £800 for a holiday?"* or *"What happens when my loan ends in July?"* risks LLM math hallucinations; additionally, bank statement imports must **never** transmit raw statements to external cloud AI providers.
+
+### 2.4 Conflicts & Redundancies Resolved With the Existing PRD (Deliverable 10)
+1. **Replaced Arbitrary `Budget Health Score (0–100)`:** Removed from target Dashboard UX; replaced with deterministic **Safe-to-Spend Breakdown**, **Emergency Fund Coverage (months)**, and factual budget pacing badges.
+2. **Upgraded Couple Accounting Model (No Forced Debt or Forced Equal Pooling):** Added `responsibility_type` (`personal | agreed_responsibility | reimbursable_split`) so couples with separate salaries and divided bills never accrue unwanted partner debt; kept `JointTopUpCard` optional (supporting fixed £ or % contributions, displayed only if the couple uses a joint account).
+3. **Upgraded Calendar-Month-Only Engine to Dual Cycle (`Payday Cycle` + `Calendar Month`):** Payday-based cycle becomes a first-class mode alongside calendar-month reporting, sharing UTC date safety (`Rule F8`).
+4. **Replaced Automatic LLM Dashboard Insights:** Dashboard insights are now **100% deterministic, instant, and factual** (zero LLM dependency to load Dashboard); AI Copilot stays interactive and calls deterministic backend services for all planning calculations.
+5. **Unified Recurring Bills Into Financial Calendar:** Old Milestone 4.2 (`BillsTab` `"Mark Paid"` + frequency normalization) merges cleanly into **Phase 5 (Financial Calendar & Planned Events)** so recurring bills, income, debt repayments, and one-off future expenses share ONE reconciliation model with zero duplication.
 
 ---
 
-## 3. Mandatory Governance & Correctness Rules
+## 3. Mandatory Governance & Financial Correctness Rules
 
 ### 3.1 Global Development Protocol Rules
-1. **Never Code Without Prior Implementation Plan:** Always present an implementation plan and obtain user approval before writing or editing code.
-2. **One Task at a Time:** Implement one milestone/sub-task at a time, run tests & linters, update docs and completed-task logs, and **stop to ask for confirmation**.
-3. **Mandatory Confirmation Footer:** End every completed task response with:  
-   `Confirm if you want me to move to the next task.`
-4. **Completed Tasks Logs (Human Frontend Walkthrough Required):**
-   - Backend log: `/Users/eduardobrito/Desktop/finance-app-backend/DOCS/backend-completed-tasks.md`
-   - Frontend log: `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
-   - Master log: `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`  
-   Every entry **must** explain step-by-step how to test the change in the frontend as a human user (happy path, loading/empty states, edge cases, and error states) and **never** log secrets/keys/passwords.
-5. **Frontend Component Size Cap:** No `.tsx` file may exceed **500 lines**. Split large screens/modals into `src/components/<domain>/` and `src/hooks/`.
-6. **Backend Layering & Test Placement:** Strict `Controller ──► Service ──► Repository` in NestJS; unit tests live in `finance-app-backend/test/unit/*.spec.ts` (never inside `src/`). Both `npm run lint` and `npm run build` must pass with zero errors.
+1. **Never Code Without Prior Implementation Plan:** Always present an implementation plan and obtain explicit approval before modifying source code.
+2. **One Task at a Time (TDD for Financial Math):** Implement one milestone/sub-task at a time, write tests first for financial calculations, run tests + linters + builds, update docs & completed-tasks logs, and **stop to ask for confirmation**.
+3. **Mandatory Confirmation Footer:** End every completed task response with `Confirm if you want me to move to the next task.`
+4. **Completed Tasks Logs (Human Frontend Walkthrough Required):** Update `finance-app-backend/DOCS/backend-completed-tasks.md`, `finance-app/DOCS/frontend-completed-tasks.md`, and `finance-app/DOCS/completed-tasks.md` on every task with step-by-step frontend verification instructions and zero secrets.
+5. **Frontend Cap & Navigation:** No `.tsx` file may exceed **500 lines**. Keep the existing **5 bottom tabs** (`Dashboard`, `AI Assistant`, `Money Hub`, `Transactions`, `Analytics` + header `Settings`); do not add unnecessary top-level tabs.
+6. **Backend Layering & Test Placement:** Strict `Controller ──► Service ──► Repository` in NestJS; unit tests live in `finance-app-backend/test/unit/*.spec.ts` (never inside `src/`).
 
-### 3.2 Couples Financial & Local-First AI Technical Rules (Non-Negotiables)
-1. **Rule F1 — Integer Minor-Unit Truth (`bigint` Pence):** Store and sum all monetary math in integer pence (`balance_minor`, `amount_minor`, `settlements.amount_minor`). Convert to decimal `£` (`minor / 100`) only at presentation boundaries.
-2. **Rule F2 — Atomic Allocation Conservation:** Every `expense` or `refund` row must atomically create/update `transaction_allocations` in the same operation such that $\sum \text{allocation.amount\_minor} = \text{transaction.amount\_minor}$. Odd-penny remainders on 50/50 splits (e.g. `£10.01` $\rightarrow$ `501p` + `500p`) assign the extra `1p` deterministically to the payer/creator.
-3. **Rule F3 — Payer & Couple Debt Rule:**
-   - Personal account payment (`is_joint = false`): `paid_by_id` defaults to account owner; partner's allocated share accrues to Couple Ledger debt.
-   - Joint account payment (`is_joint = true`): `paid_by_id = null`; funded from the shared pool with zero personal debt added on 50/50 splits.
-4. **Rule F4 — Transfers & Refunds Segregation:**
-   - **Transfers** (`type = 'transfer'`) move money between two accounts (`from_account_id` $\rightarrow$ `to_account_id`) with net worth impact `£0.00` and are **strictly excluded** from Monthly Income, Monthly Expenses, and Analytics spending charts.
-   - **Refunds** (`type = 'refund'`) credit the account balance and **subtract** from the linked category's monthly spend and partner allocations rather than counting as Income.
-5. **Rule F5 — Strict `scope = 'private'` Shield:** Any transaction with `scope = 'private'` (`is_hidden = true`) must be invisible to the partner in PostgreSQL RLS (including on joint accounts), REST responses, Analytics, and partner AI context.
-6. **Rule F6 — Canonical Household Synchronization:** Inviting, accepting, or unlinking a partner must atomically update `profile_shares`, `households`, `household_members`, and joint `account_members` together—never leaving half-linked state.
-7. **Rule F7 — Frequency-Normalized Safe-to-Spend (No Double Counting):** Safe-to-Spend normalizes recurring bills to the active cycle (`weekly × 52 / 12`, `yearly / 12`) and skips bills already marked/matched as paid in the current cycle so paid bills are never subtracted twice.
-8. **Rule F8 — UTC Date Boundaries & Payday Zero:** Construct all month/cycle date filters with `Date.UTC(...)` (preventing BST `UTC+1` midnight shifts into the prior month), and return `daysUntilPayday = 0` when today is payday.
-9. **Rule F9 — 3-Tier Local-First AI Routing:** `Auto (Local-First)` always attempts **Pixel 11 On-Device (`AICore` / `AI Edge`)** $\rightarrow$ **Mac Ollama (`Mac mini` $\rightarrow$ `MacBook Pro`)** $\rightarrow$ **Cloud (`gemini-3.8-flash` $\rightarrow$ `gpt-5.4-mini`)**, using a fast `1.5s–2s` reachability probe on local Ollama hosts so offline Macs never stall chat responses.
-10. **Rule F10 — Mutual `Gemma 4 E4B ⇄ E2B` Fallback:** On both Ollama and Pixel 11 AI Edge, if `E4B` (`gemma4:e4b` / `gemma-4-e4b`) is requested and not pulled/loaded, automatically try `E2B` (`gemma4:e2b` / `gemma-4-e2b`), and vice versa before falling back to cloud.
-11. **Rule F11 — Zero Deprecated Cloud Models:** Never expose retiring models (`gemini-2.5-*` [Dec 1, 2026], `gpt-5-nano` [Dec 11, 2026], `gpt-4o-mini` / `gpt-4.1*` [Jan 14, 2027], `gemini-3.6-flash` [Jan 28, 2027], `gemini-3.1-flash-lite` [May 7, 2027]). Only active GA models are permitted.
-12. **Rule F12 — 100% Human-in-the-Loop AI Mutations:** No AI tool may directly insert, update, or delete database rows during `/ai/chat`. Every mutation tool returns a structured `Draft` (`needsConfirmation: true`) rendered as an interactive confirmation card in both `AiChatScreen` and `AppAiChatModal`, executed only via `POST /ai/confirm-action`.
-13. **Rule F13 — UUID-Complete AI Prompt Context:** `formatSystemContext` must include exact record `id` UUIDs on accounts, categories, transactions, budgets, recurring bills, and saving goals so `update_*` and `delete_*` drafts never hallucinate IDs.
-14. **Rule F14 — Zero Secret Logging & Request-Scoped RLS:** `RequestLoggerMiddleware` must redact `Authorization` headers and password fields; `SUPABASE_CLIENT` must set `persistSession: false`; all user data queries must run through `SupabaseService` (`SUPABASE_PUBLISHABLE_KEY` + user Bearer JWT).
+### 3.2 Financial, Privacy & Local-First AI Non-Negotiables (`Rule F1–F20`)
+1. **Rule F1 — Integer Minor-Unit Truth (`bigint` Pence):** Store and sum all monetary math in integer pence (`*_minor`) with explicit rounding rules; convert to `£` only at presentation boundaries.
+2. **Rule F2 — Atomic Allocation Conservation:** Every `expense` or `refund` atomically maintains `transaction_allocations` summing exactly to `amount_minor`; odd-penny remainders on 50/50 splits go deterministically to payer/creator.
+3. **Rule F3 — Four-Way Couple Accounting Distinction:** Strictly distinguish **(1) Agreed Financial Responsibility** (`agreed_responsibility`, `£0` partner debt), **(2) Actual Payment Responsibility** (`paid_by_id` personal vs `null` joint), **(3) Reimbursable Shared Expenses** (`reimbursable_split`, accrues Couple Ledger debt), and **(4) Explicit Settlements** (`public.settlements`).
+4. **Rule F4 — Strict Personal vs Household View Isolation:** Personal view **never** includes the partner's salary, partner-owned accounts, or partner-owned debts unless the user explicitly toggles **Household View**.
+5. **Rule F5 — Transfers, Savings Movements, Refunds & Debt Repayments Segregation:**
+   - Internal **Transfers** (including HSBC/Chase/Revolut movements and savings deposits/withdrawals) have `£0` income/expense impact.
+   - **Refunds** credit the account and subtract from category spend & partner allocations (never Income).
+   - **Credit Card / Loan Principal Repayments** update debt balances and cash flow without double-counting card purchases as new consumption expenditure.
+6. **Rule F6 — Strict `scope = 'private'` Shield:** Private transactions and accounts remain invisible to the partner in PostgreSQL RLS (even on joint accounts), REST APIs, Analytics, Forecasts, and AI context.
+7. **Rule F7 — Canonical Household Synchronization:** Partner invite/accept/cancel/unlink atomically syncs `profile_shares`, `households`, `household_members`, and joint `account_members`.
+8. **Rule F8 — Zero Double-Counting Safe-to-Spend & Reconciliation:** Never subtract already-paid bills, never subtract the same commitment in both a recurring/planned event and a budget reservation, never treat emergency savings / credit limits / overdraft limits / unreceived expected income as disposable cash today, and reconcile planned events to real transactions 1-to-1.
+9. **Rule F9 — UTC Date Boundaries & Payday-Cycle Precision:** Construct all calendar & payday-cycle bounds in UTC (`Date.UTC`), return `daysUntilPayday = 0` on payday itself, and support weekend/UK bank-holiday payday shifts where configured.
+10. **Rule F10 — Honest Debt & Balance Transfer Modeling:** Differentiate revolving credit from fixed-term instalments; never assume minimum card payments clear promotional balances before expiry; automatically stop fixed-term loan repayments after completion date in forecasts; explicitly flag unconfirmed credit approvals in balance transfer simulations.
+11. **Rule F11 — Isolated Scenarios & Non-Destructive Temporary Budgets:** What-If scenarios never mutate real financial tables until explicitly converted; temporary holiday monthly overrides never alter standard monthly budgets.
+12. **Rule F12 — Idempotent, Privacy-Preserving Bank Statement Imports:** Statement imports (HSBC, Chase, Revolut PDF/CSV) enforce idempotent fingerprinting, reconcile opening/closing balances, require user review before committing, flag uncertain rows as `review_required`, and **never** transmit raw bank statements to external AI providers.
+13. **Rule F13 — Factual, Non-Judgmental Insights & Calm Alerts:** Avoid arbitrary financial health scores; evaluate liquidity, interest cost, commitments, and resilience factually; having multiple 0% instalment plans does not automatically indicate distress.
+14. **Rule F14 — Deterministic Math Only (Zero AI Arithmetic):** All planning, Safe-to-Spend, debt, transfer, holiday, and 24-month forecast answers are computed in deterministic backend services; the AI Copilot retrieves them via authorized read tools, explains assumptions, distinguishes facts from projections, and never requires cloud AI for core app functionality.
+15. **Rule F15 — 3-Tier Local-First AI Routing & Mutual `Gemma 4 E4B ⇄ E2B` Fallback:** `Auto (Local-First)` routes **Pixel 11 On-Device (`AICore` / `AI Edge`)** $\rightarrow$ **Mac Ollama (`Mac mini` $\rightarrow$ `MacBook Pro`, `1.5s` reachability probe, `gemma4:e4b ⇄ gemma4:e2b`)** $\rightarrow$ **Cloud (`gemini-3.8-flash` $\rightarrow$ `gpt-5.4-mini`)**.
+16. **Rule F16 — Zero Deprecated Cloud Models:** Only active GA models are permitted (never expose retiring `gemini-2.5-*`, `gpt-5-nano`, `gpt-4o-mini`, `gpt-4.1*`, `gemini-3.6-flash`, `gemini-3.1-flash-lite`).
+17. **Rule F17 — 100% Human-in-the-Loop AI Mutations & UUID-Complete Context:** Every AI mutation tool returns a confirmation draft (`needsConfirmation: true`) executed only via `POST /ai/confirm-action`; `formatSystemContext` always includes exact UUIDs so updates/deletes never hallucinate IDs.
+18. **Rule F18 — Zero Secret Logging & Request-Scoped RLS:** `RequestLoggerMiddleware` redacts auth headers, cookies, passwords, and tokens; `SUPABASE_CLIENT` sets `persistSession: false, autoRefreshToken: false`; all user queries run through RLS-scoped `SupabaseService`; never log raw statement data.
 
 ---
 
-## 4. Database Schema Additions & Active AI Model Matrix
+## 4. Database Schema Extensions & Active AI Model Matrix (Deliverable 4)
 
-### 4.1 Planned Additive SQL Schema Upgrades (`supabase/migrations/`)
-Existing 16 tables in live project `your-supabase-project-ref` remain intact; new capabilities are added via clean forward migrations:
+### 4.1 Additive Forward SQL Schema Extensions (`supabase/migrations/`)
+All 16 existing tables and 24 synced migrations in `your-supabase-project-ref` remain intact. New domains are introduced strictly via non-destructive forward migrations with PostgreSQL RLS and `bigint` minor-unit columns:
 
 ```sql
--- 1. Support Account-to-Account Transfers & Refund Links on transactions
+-- A. Profile Payday-Cycle & Income Preferences (Phase 4)
+ALTER TABLE public.profiles
+  ADD COLUMN IF NOT EXISTS payday_weekend_adjustment TEXT NOT NULL DEFAULT 'none', -- 'none' | 'previous_working_day' | 'next_working_day'
+  ADD COLUMN IF NOT EXISTS reporting_cycle_mode TEXT NOT NULL DEFAULT 'payday';    -- 'payday' | 'calendar'
+
+-- B. Account Classification & Credit/Overdraft Guardrails (Phase 3)
+ALTER TABLE public.accounts
+  ADD COLUMN IF NOT EXISTS account_purpose TEXT NOT NULL DEFAULT 'spending',       -- 'spending' | 'savings' | 'emergency_fund' | 'credit_card' | 'investment'
+  ADD COLUMN IF NOT EXISTS credit_limit_minor BIGINT NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS overdraft_limit_minor BIGINT NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS institution TEXT;                                       -- 'hsbc' | 'chase' | 'revolut' | 'lloyds' | 'monzo' | 'other'
+
+-- C. Transactions Extensions: Transfers, Reconciliation, Responsibility & Idempotent Imports (Phases 3, 5, 6, 8)
 ALTER TABLE public.transactions
   ADD COLUMN IF NOT EXISTS transfer_to_account_id UUID REFERENCES public.accounts(id) ON DELETE SET NULL,
-  ADD COLUMN IF NOT EXISTS linked_recurring_id UUID REFERENCES public.recurring_transactions(id) ON DELETE SET NULL;
+  ADD COLUMN IF NOT EXISTS linked_recurring_id UUID REFERENCES public.recurring_transactions(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS linked_planned_event_id UUID,
+  ADD COLUMN IF NOT EXISTS linked_debt_id UUID,
+  ADD COLUMN IF NOT EXISTS responsibility_type TEXT NOT NULL DEFAULT 'personal',   -- 'personal' | 'agreed_responsibility' | 'reimbursable_split'
+  ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'posted',                  -- 'pending' | 'posted'
+  ADD COLUMN IF NOT EXISTS merchant_normalized TEXT,
+  ADD COLUMN IF NOT EXISTS import_fingerprint TEXT;                                -- UNIQUE (account_id, import_fingerprint) WHERE import_fingerprint IS NOT NULL
 
--- 2. Support Optional Account Balance Movement on Partner Settlements
+-- D. Settlements Extensions (Phase 3)
 ALTER TABLE public.settlements
   ADD COLUMN IF NOT EXISTS to_account_id UUID REFERENCES public.accounts(id) ON DELETE SET NULL,
   ADD COLUMN IF NOT EXISTS note TEXT;
 
--- 3. Support Shared Household Budgets alongside Personal Budgets
+-- E. Budgets Extensions (Phase 4)
 ALTER TABLE public.budgets
-  ADD COLUMN IF NOT EXISTS is_shared BOOLEAN NOT NULL DEFAULT false;
+  ADD COLUMN IF NOT EXISTS is_shared BOOLEAN NOT NULL DEFAULT false,
+  ADD COLUMN IF NOT EXISTS expense_kind TEXT NOT NULL DEFAULT 'variable';          -- 'fixed' | 'variable'
 
--- 4. Track Per-Partner Contributions on Shared Saving Goals
+-- F. Income Sources (Phase 4)
+CREATE TABLE IF NOT EXISTS public.income_sources (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  account_id UUID REFERENCES public.accounts(id) ON DELETE SET NULL,
+  name TEXT NOT NULL,
+  expected_amount_minor BIGINT NOT NULL CHECK (expected_amount_minor > 0),
+  frequency TEXT NOT NULL DEFAULT 'monthly',                                       -- 'weekly' | 'biweekly' | 'monthly' | 'yearly'
+  payday_day INT NOT NULL CHECK (payday_day BETWEEN 1 AND 31),
+  weekend_adjustment TEXT NOT NULL DEFAULT 'none',
+  next_expected_date DATE NOT NULL,
+  is_primary BOOLEAN NOT NULL DEFAULT false,
+  is_household_visible BOOLEAN NOT NULL DEFAULT false,
+  is_active BOOLEAN NOT NULL DEFAULT true,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
+);
+
+-- G. Financial Calendar / Planned Events (Phase 5)
+CREATE TABLE IF NOT EXISTS public.planned_events (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  account_id UUID REFERENCES public.accounts(id) ON DELETE SET NULL,
+  category_id UUID REFERENCES public.categories(id) ON DELETE SET NULL,
+  recurring_id UUID REFERENCES public.recurring_transactions(id) ON DELETE SET NULL,
+  debt_id UUID,
+  reconciled_transaction_id UUID REFERENCES public.transactions(id) ON DELETE SET NULL,
+  title TEXT NOT NULL,
+  event_type TEXT NOT NULL, -- 'income' | 'direct_debit' | 'standing_order' | 'bill' | 'credit_card_payment' | 'loan_repayment' | 'planned_shopping' | 'fuel' | 'holiday' | 'one_off' | 'savings_contribution' | 'promo_expiry' | 'loan_completion'
+  direction TEXT NOT NULL DEFAULT 'outflow',                                       -- 'inflow' | 'outflow' | 'transfer' | 'milestone'
+  amount_minor BIGINT NOT NULL DEFAULT 0 CHECK (amount_minor >= 0),
+  due_date DATE NOT NULL,
+  status TEXT NOT NULL DEFAULT 'planned',                                          -- 'planned' | 'due' | 'paid' | 'overdue' | 'cancelled' | 'skipped'
+  responsibility_type TEXT NOT NULL DEFAULT 'personal',
+  scope TEXT NOT NULL DEFAULT 'shared',
+  note TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
+);
+
+-- H. Debt & Credit Management (Phase 6)
+CREATE TABLE IF NOT EXISTS public.debts (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  linked_account_id UUID REFERENCES public.accounts(id) ON DELETE SET NULL,
+  creditor TEXT NOT NULL,
+  debt_type TEXT NOT NULL,            -- 'credit_card' | 'personal_loan' | 'vehicle_finance' | 'interest_free_instalment' | 'bnpl' | 'family_loan' | 'overdraft' | 'other'
+  repayment_structure TEXT NOT NULL,  -- 'revolving' | 'fixed_term'
+  owner_scope TEXT NOT NULL DEFAULT 'personal', -- 'personal' | 'household'
+  original_amount_minor BIGINT NOT NULL CHECK (original_amount_minor >= 0),
+  outstanding_balance_minor BIGINT NOT NULL CHECK (outstanding_balance_minor >= 0),
+  apr_bps INT NOT NULL DEFAULT 0 CHECK (apr_bps >= 0),                             -- e.g. 2490 = 24.90%
+  promo_apr_bps INT DEFAULT NULL CHECK (promo_apr_bps IS NULL OR promo_apr_bps >= 0),
+  promo_expiry_date DATE,
+  min_monthly_payment_minor BIGINT NOT NULL DEFAULT 0 CHECK (min_monthly_payment_minor >= 0),
+  agreed_monthly_payment_minor BIGINT NOT NULL DEFAULT 0 CHECK (agreed_monthly_payment_minor >= 0),
+  payment_day INT CHECK (payment_day BETWEEN 1 AND 31),
+  expected_completion_date DATE,
+  early_settlement_minor BIGINT,
+  transfer_fee_bps INT DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'active',                                           -- 'active' | 'paid_off' | 'transferred' | 'closed'
+  notes TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
+);
+
+CREATE TABLE IF NOT EXISTS public.debt_payments (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  debt_id UUID NOT NULL REFERENCES public.debts(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  transaction_id UUID REFERENCES public.transactions(id) ON DELETE SET NULL,
+  payment_date DATE NOT NULL,
+  total_minor BIGINT NOT NULL CHECK (total_minor > 0),
+  principal_minor BIGINT NOT NULL CHECK (principal_minor >= 0),
+  interest_minor BIGINT NOT NULL DEFAULT 0 CHECK (interest_minor >= 0),
+  fee_minor BIGINT NOT NULL DEFAULT 0 CHECK (fee_minor >= 0),
+  payment_kind TEXT NOT NULL DEFAULT 'scheduled',                                  -- 'scheduled' | 'overpayment' | 'partial' | 'settlement' | 'balance_transfer'
+  note TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
+);
+
+-- I. Savings Resilience & Contributions Log (Phase 7)
+ALTER TABLE public.saving_goals
+  ADD COLUMN IF NOT EXISTS goal_type TEXT NOT NULL DEFAULT 'general',              -- 'emergency_fund' | 'holiday' | 'general' | 'vehicle' | 'annual_mot' | 'christmas' | 'house_deposit' | 'custom'
+  ADD COLUMN IF NOT EXISTS monthly_contribution_minor BIGINT NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS priority INT NOT NULL DEFAULT 3,
+  ADD COLUMN IF NOT EXISTS linked_account_id UUID REFERENCES public.accounts(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS is_protected BOOLEAN NOT NULL DEFAULT false;
+
 CREATE TABLE IF NOT EXISTS public.saving_goal_contributions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   goal_id UUID NOT NULL REFERENCES public.saving_goals(id) ON DELETE CASCADE,
   user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
   account_id UUID REFERENCES public.accounts(id) ON DELETE SET NULL,
-  amount_minor BIGINT NOT NULL, -- positive = contribution, negative = withdrawal
+  transaction_id UUID REFERENCES public.transactions(id) ON DELETE SET NULL,
+  amount_minor BIGINT NOT NULL,                                                    -- positive = contribution, negative = withdrawal
+  reason_kind TEXT NOT NULL DEFAULT 'goal_transfer',                               -- 'goal_transfer' | 'emergency_use' | 'ordinary_spending_cover'
+  note TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
 );
 
--- 5. Fix RLS Policies for Couples Collaboration & Privacy Shield
--- • transactions: enforce (is_hidden = false AND scope <> 'private') for non-owners on joint accounts
--- • transaction_allocations: allow household partners to insert/update split allocations on accessible transactions
--- • account_types: fix partner SELECT policy to check household member user_ids (not household_ids)
+-- J. Temporary Holiday / Event Monthly Budget Overrides (Phase 4 & 7)
+CREATE TABLE IF NOT EXISTS public.temporary_budget_plans (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  cycle_start DATE NOT NULL,
+  cycle_end DATE NOT NULL,
+  safety_buffer_minor BIGINT NOT NULL DEFAULT 0,
+  savings_contribution_minor BIGINT NOT NULL DEFAULT 0,
+  expected_income_override_minor BIGINT,
+  is_shared BOOLEAN NOT NULL DEFAULT false,
+  status TEXT NOT NULL DEFAULT 'active',                                           -- 'draft' | 'active' | 'archived'
+  created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
+);
+
+CREATE TABLE IF NOT EXISTS public.temporary_budget_items (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  plan_id UUID NOT NULL REFERENCES public.temporary_budget_plans(id) ON DELETE CASCADE,
+  category_id UUID REFERENCES public.categories(id) ON DELETE SET NULL,
+  label TEXT NOT NULL,
+  item_kind TEXT NOT NULL DEFAULT 'override_expense',                              -- 'override_expense' | 'holiday_expense' | 'travel_fixed_bill'
+  planned_amount_minor BIGINT NOT NULL CHECK (planned_amount_minor >= 0),
+  planned_date DATE,
+  replaces_standard_category BOOLEAN NOT NULL DEFAULT false
+);
+
+-- K. Isolated What-If Financial Scenarios (Phase 7)
+CREATE TABLE IF NOT EXISTS public.financial_scenarios (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  scenario_type TEXT NOT NULL, -- 'purchase' | 'vehicle' | 'phone_finance' | 'personal_loan' | 'credit_payoff' | 'balance_transfer' | 'asset_sale' | 'savings_change' | 'holiday' | 'salary_change' | 'income_loss' | 'unexpected_repair' | 'debt_consolidation' | 'composite'
+  assumptions_mode TEXT NOT NULL DEFAULT 'expected',                               -- 'optimistic' | 'expected' | 'conservative'
+  parameters_json JSONB NOT NULL,
+  owner_scope TEXT NOT NULL DEFAULT 'personal',
+  converted_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
+);
+
+-- L. UK Bank Statement Imports (HSBC / Chase / Revolut — Phase 8)
+CREATE TABLE IF NOT EXISTS public.statement_imports (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  account_id UUID NOT NULL REFERENCES public.accounts(id) ON DELETE CASCADE,
+  institution TEXT NOT NULL,                                                       -- 'hsbc' | 'chase' | 'revolut' | 'generic_csv'
+  file_format TEXT NOT NULL,                                                       -- 'csv' | 'pdf'
+  file_hash TEXT NOT NULL,
+  opening_balance_minor BIGINT,
+  closing_balance_minor BIGINT,
+  reconciled_balance_diff_minor BIGINT,
+  status TEXT NOT NULL DEFAULT 'review',                                           -- 'review' | 'confirmed' | 'cancelled'
+  created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
+  UNIQUE (account_id, file_hash)
+);
+
+CREATE TABLE IF NOT EXISTS public.statement_import_rows (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  import_id UUID NOT NULL REFERENCES public.statement_imports(id) ON DELETE CASCADE,
+  row_index INT NOT NULL,
+  tx_date DATE NOT NULL,
+  raw_description TEXT NOT NULL,
+  merchant_normalized TEXT,
+  amount_minor BIGINT NOT NULL,
+  suggested_type TEXT NOT NULL,                                                    -- 'expense' | 'income' | 'refund' | 'transfer' | 'debt_payment'
+  suggested_category_id UUID REFERENCES public.categories(id) ON DELETE SET NULL,
+  suggested_transfer_account_id UUID REFERENCES public.accounts(id) ON DELETE SET NULL,
+  suggested_debt_id UUID REFERENCES public.debts(id) ON DELETE SET NULL,
+  confidence_score INT NOT NULL DEFAULT 0,                                         -- 0..100
+  row_status TEXT NOT NULL DEFAULT 'ready',                                        -- 'ready' | 'review_required' | 'duplicate' | 'skipped' | 'committed'
+  fingerprint TEXT NOT NULL,
+  committed_transaction_id UUID REFERENCES public.transactions(id) ON DELETE SET NULL
+);
+
+-- M. Configurable Calm Financial Alerts (Phase 9)
+CREATE TABLE IF NOT EXISTS public.alert_preferences (
+  user_id UUID PRIMARY KEY REFERENCES public.profiles(id) ON DELETE CASCADE,
+  promo_expiry_notice_days INT[] NOT NULL DEFAULT ARRAY[90, 60, 30, 7],
+  upcoming_bill_notice_days INT NOT NULL DEFAULT 3,
+  low_balance_threshold_minor BIGINT NOT NULL DEFAULT 10000,                       -- £100 default
+  notify_overdraft_risk BOOLEAN NOT NULL DEFAULT true,
+  notify_loan_completion BOOLEAN NOT NULL DEFAULT true,
+  notify_missed_savings BOOLEAN NOT NULL DEFAULT true,
+  notify_annual_expenses BOOLEAN NOT NULL DEFAULT true,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
+);
+
+CREATE TABLE IF NOT EXISTS public.financial_alerts (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  alert_type TEXT NOT NULL, -- 'upcoming_bill' | 'card_deadline' | 'promo_expiry' | 'loan_completion' | 'low_balance' | 'overdraft_risk' | 'missed_savings' | 'annual_expense'
+  dedupe_key TEXT NOT NULL,
+  severity TEXT NOT NULL DEFAULT 'info',                                           -- 'info' | 'notice' | 'action_needed'
+  title TEXT NOT NULL,
+  message TEXT NOT NULL,
+  trigger_date DATE NOT NULL,
+  metadata_json JSONB NOT NULL DEFAULT '{}'::jsonb,
+  is_dismissed BOOLEAN NOT NULL DEFAULT false,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
+  UNIQUE (user_id, dedupe_key)
+);
 ```
 
 ### 4.2 Active AI Model Matrix (Backend Defaults + Frontend Selector Chips)
@@ -183,81 +425,58 @@ CREATE TABLE IF NOT EXISTS public.saving_goal_contributions (
 
 ---
 
-## 5. Target Full-Stack Vertical Slice Layout
+## 5. API Contract Proposal & Frontend Navigation Integration (Deliverables 5 & 6)
 
-```
-finance-app-backend/
-  src/
-    controllers/
-      health.controller.ts              # (Phase 1) GET /health (6h DB ping) & GET /health/db
-      household.controller.ts           # (Phase 2) Partner invite, accept, cancel, unlink & status
-      settlements.controller.ts         # (Phase 3) GET/POST/DELETE /settlements + Joint Top-Up calc
-      accounts.controller.ts            # Existing + safe-to-spend & joint ownership visibility
-      transactions.controller.ts        # Existing + splits, transfers, refunds & recurring PUT/post
-      budgets.controller.ts             # Existing + month/year filter & shared household budgets
-      savings.controller.ts             # Existing + shared pot contributions & withdrawals
-      categories.controller.ts          # Existing + shared partner categories & income types
-      ai-chat.controller.ts             # Existing + GET /ai/models local host discovery
-    services/
-      health.service.ts                 # (Phase 1) 6h throttled Supabase heartbeat
-      household.service.ts              # (Phase 2) Atomic profile_shares + households + members sync
-      settlements.service.ts            # (Phase 3) Debt clearing + Payday Joint Top-Up calculator
-      dashboard-summary.service.ts      # Upgraded: payday=0 fix, frequency bills, transfer/refund rules
-      analytics.service.ts              # Upgraded: UTC bounds, transfer exclusion, refund netting
-      ai.service.ts                     # Upgraded: Multi-host Mac Ollama (E4B⇄E2B) -> Cloud fallback
-      ai-chat.service.ts                # Upgraded: UUID context, 100% draft interception, £ prompts
-    repositories/
-      health.repository.ts              # (Phase 1) Minimal head:true ping on households
-      household.repository.ts           # (Phase 2) Household & partner DB queries
-      settlements.repository.ts         # (Phase 3) Settlements & balance adjustments
-      transactions.repository.ts        # Upgraded: Atomic transaction + allocations + transfer writes
-  test/
-    unit/
-      health.service.spec.ts            # (Phase 1) Heartbeat throttling & 503 readiness tests
-      household.service.spec.ts         # (Phase 2) Partner invite/accept/unlink sync tests
-      transactions-splits.spec.ts       # (Phase 2) 100%, 50/50, odd-penny, partner & refund tests
-      settlements.service.spec.ts       # (Phase 3) Settle-up & Joint Top-Up calculator tests
-      ai-routing-fallback.spec.ts       # (Phase 7) Multi-host Ollama E4B⇄E2B -> Gemini -> OpenAI tests
+### 5.1 Backend REST API Surface (All Authenticated via `AuthGuard` + RLS, Except Public `/health*`)
+| Domain Slice | Endpoints | Core Deterministic Contract |
+| :--- | :--- | :--- |
+| **Health** *(Done)* | `GET /health`, `GET /health/db` | 6h throttled Supabase ping + direct DB readiness (`200`/`503`). |
+| **Household** *(Done)* | `GET /household`, `POST /household/{invite,accept,cancel}`, `DELETE /household/unlink`, *(Ph 3)* `GET /household/joint-topup` | Canonical partner sync + optional fixed/percentage joint contribution breakdown. |
+| **Settlements** *(Ph 3)* | `GET /settlements`, `POST /settlements`, `DELETE /settlements?id=` | Full/partial Couple Ledger clearing with optional bank balance transfer. |
+| **Income Sources & Dashboard v2** *(Ph 4)* | `GET/POST/PUT/DELETE /income-sources`, `GET /dashboard/summary?view=personal\|household&cycle=payday\|calendar` | Returns `availableCashToday`, `committedBeforePayday`, `safeToSpendToday`, `projectedBeforePayday`, `projectedAfterPayday`, `cycleWindow`, expandable `safeToSpendBreakdown[]`, `debtSummary`, `emergencyFundMonths`, `upcomingMilestones[]`, and `partnerDebt`. |
+| **Budgets & Holiday Overrides** *(Ph 4)* | `GET/POST/PUT/DELETE /budgets?month=&year=&cycle=`, `GET/POST/PUT/DELETE /temporary-budgets`, `GET /temporary-budgets/:id/affordability` | Standard monthly/payday budgets (personal/shared) + non-destructive temporary holiday overrides returning safe holiday budget after fixed bills, savings & safety buffer. |
+| **Financial Calendar** *(Ph 5)* | `GET/POST/PUT/DELETE /calendar/events`, `POST /calendar/events/:id/reconcile`, `GET /calendar/projection?from=&to=&view=personal\|household` | Month/week/timeline events (`planned \| due \| paid \| overdue \| cancelled \| skipped`), 1-to-1 reconciliation to posted transactions, daily projected balance curve & buffer warnings. |
+| **Debts & Balance Transfer** *(Ph 6)* | `GET/POST/PUT/DELETE /debts`, `POST /debts/:id/payments`, `POST /debts/:id/mark-paid`, `GET /debts/summary?view=personal\|household`, `POST /debts/simulate-balance-transfer` | Revolving vs fixed-term schedules, required payment to clear 0% promo before expiry, completion dates & monthly disposable recovered, and balance-transfer vs savings/income comparison with explicit unconfirmed-approval flags. |
+| **Savings Resilience** *(Ph 7)* | `GET/POST/PUT/DELETE /savings`, `POST /savings/:id/{contribute,withdraw}`, `GET /savings/resilience?view=personal\|household` | Emergency fund months coverage (vs essential monthly expenses), Protected vs Allocated vs Unallocated cash savings, net monthly savings, and repeated emergency-withdrawal alert detection. |
+| **24-Month Forecast & What-If** *(Ph 7)* | `GET /forecast?months=24&view=personal\|household&mode=optimistic\|expected\|conservative`, `GET/POST/PUT/DELETE /scenarios`, `POST /scenarios/simulate`, `POST /scenarios/:id/convert` | Daily/monthly 24-month projections with auto-stopped paid-off loans, milestone markers, per-month formula trace, isolated scenario deltas, and explicit confirmation to convert scenario into planned events. |
+| **UK Bank Imports** *(Ph 8)* | `POST /imports/parse` (CSV/PDF for `hsbc`, `chase`, `revolut`), `GET /imports/:id`, `PATCH /imports/:id/rows/:rowId`, `POST /imports/:id/confirm` | Local-only parser (zero raw statement upload to external AI), merchant normalization, internal transfer / refund / salary / recurring / credit-repayment classification, opening/closing balance check, idempotent commit. |
+| **Analytics v2 & Alerts** *(Ph 9)* | `GET /analytics?view=personal\|household\|combined&cycle=payday\|calendar`, `GET/PUT /alerts/preferences`, `GET /alerts`, `POST /alerts/:id/dismiss` | Fixed vs Variable, Essential vs Discretionary, Merchant spend, Net Savings, Cash Flow trends, factual anomaly insights, and configurable calm alerts (`90/60/30/7`-day promo expiry, low balance, loan completion). |
+| **Local-First AI Copilot** *(Ph 12–13)* | `POST /ai/chat`, `POST /ai/confirm-action`, `GET /ai/models` | Deterministic read-only planning tools + 100% draft interception + Pixel 11 / Mac Ollama / Cloud fallback. |
 
-finance-app/
-  modules/
-    expo-local-ai/                      # (Phase 8) Android AICore & AI Edge LiteRT-LM native module
-  src/
-    services/
-      household.ts                      # (Phase 5) Replaces raw supabase.from() in SettingsScreen
-      settlements.ts                    # (Phase 5) Settle-up & Joint Top-Up API client
-      localAi.ts                        # (Phase 8) On-device Pixel 11 inference & model manager
-    components/
-      dashboard/
-        CoupleLedgerCard.tsx            # (Phase 5) Extracted <500L: Who-owes-whom + SettleUpModal
-        JointTopUpCard.tsx              # (Phase 5) Extracted <500L: Payday joint transfer calculator
-      transactions/
-        TransactionForm.tsx             # (Phase 6) Refactored <500L container
-        CoupleSplitSelector.tsx         # (Phase 6) Payer + 100%/50-50/Partner/Custom £ split UI
-        TransferFields.tsx              # (Phase 6) From Account -> To Account selector
-        TransactionFilterBar.tsx        # (Phase 6) Search, account, category, payer & scope chips
-      ai/
-        ModelSelectorBar.tsx            # (Phase 7) Shared Local/Gemini/OpenAI chip bar + host badge
-        TransactionDraftCard.tsx        # (Phase 7) Upgraded with Account, Date, Payer & Split controls
-        GenericActionDraftCard.tsx      # (Phase 7) Confirmation card for budget/bill/goal/settlement
-```
+### 5.2 Frontend Integration Plan (Respecting the 5-Tab Navigation Shell — Every `.tsx` < 500 Lines)
+Zero new bottom tabs are added; every capability fits naturally into the existing navigation structure:
+- **Tab 1 — `Dashboard`:** Personal ⇄ Household pill; Safe-to-Spend Hero Card with tap-to-expand formula breakdown (`Available Cash Today`, `Committed`, `Safe to Spend Today`, `Before Payday`, `After Payday`); Quick Resilience Strip (`Emergency Fund X.X mos`, `Total Debt`, `Next Milestone`); Calm Alerts banner; `CoupleLedgerCard` (Settle Up); Upcoming Calendar Events preview; Recent Transactions.
+- **Tab 2 — `AI Assistant`:** Shared `ModelSelectorBar` + planning prompt suggestions + `TransactionDraftCard` / `GenericActionDraftCard` + receipt scanner.
+- **Tab 3 — `Money Hub`** *(horizontally scrollable capsule pills)*:
+  1. `Accounts` — Account purpose (`Spending`, `Savings`, `Emergency Fund`, `Credit Card`), Safe-to-Spend switch, Joint 50/50 badge, `"Import Bank Statement"` shortcut.
+  2. `Budgets` — Standard Monthly/Payday Budgets (Personal/Shared) + **Holiday / Temporary Month Plans** sub-section.
+  3. `Calendar & Bills` *(upgraded `BillsTab`)* — Month / Week / Chronological views with daily projected balances, low-buffer warnings, Recurring Bills, Income Sources, and `"Add Planned Event"` / `"Reconcile / Mark Paid"` actions.
+  4. `Debts` *(new Money Hub sub-tab)* — Active liabilities grouped by Revolving vs Fixed-Term, 0% Promo Expiry countdowns, Payoff Dates & Monthly Income Recovered, Record Payment / Mark Paid Off, and **0% Balance Transfer Simulator** modal.
+  5. `Savings` — Emergency Fund coverage card, Protected / Allocated / Unallocated breakdown, Contribute / Withdraw (internal transfer), and withdrawal-pattern notice.
+  6. `Categories` — Expense/Income categories, Fixed/Variable & Essential/Discretionary defaults, Account Types.
+- **Tab 4 — `Transactions`:** Modular `TransactionForm` (`Expense`, `Income`, `Transfer`, `Refund`, `Responsibility` vs `Reimbursable Split` vs `Private`, Payer/Split selector) + `TransactionFilterBar` + **`StatementImportModal`** (HSBC / Chase / Revolut upload, balance reconciliation banner, row-by-row review queue).
+- **Tab 5 — `Analytics`:** Top segmented switcher inside Analytics (`Spending & Cash Flow` | `24-Month Forecast` | `What-If Simulator`):
+  - `Spending & Cash Flow`: Personal / Household / Combined, Fixed vs Variable, Essential vs Discretionary, Top Merchants, Net Savings, Factual Insights.
+  - `24-Month Forecast`: Optimistic / Expected / Conservative selector, 3/6/12/24-month balance/savings/debt/net-worth chart, loan-completion jumps, tap-to-inspect calculation breakdown.
+  - `What-If Simulator`: Saved scenarios list, preset templates (Holiday, Sofa, Car, Loan, Credit Payoff, Balance Transfer, Salary Change, Repair Bill), baseline vs scenario diff table, explicit `"Convert to Planned Events"` button.
+- **Header `Settings`:** Household partner sync (`HouseholdService`), Payday Day & Weekend/Bank-Holiday rules, Reporting Cycle default (`Payday` vs `Calendar`), Calm Alert Preferences, Local AI Host & Pixel 11 On-Device Manager.
 
 ---
 
-## 6. Phased Milestones (Baby Steps Plan)
+## 6. Unified Phased Roadmap, Dependencies & Effort Estimates (Deliverables 8 & 9)
 
-The roadmap is strictly partitioned into **5 Parts (Phases 0–9)**:
-- **Part A (Phase 0):** Completed Foundation (`[x]`)
-- **Part B (Phases 1–4):** Backend, Database & Financial Engine Tasks *(completed & unit-tested first)*
-- **Part C (Phases 5–6):** Frontend Couples Workflows & Modular UI Wiring *(<500 lines per file)*
-- **Part D (Phases 7–8):** Local-First AI Overhaul & Pixel 11 On-Device NPU Integration
-- **Part E (Phase 9):** Documentation Consolidation & Full E2E Parity Verification
+The roadmap merges all existing and new milestones into ONE sequential execution plan (**Parts A–E, Phases 0–14**) with zero competing plans:
+- **Part A (Phases 0–2):** Completed V1 + Security + Couples Core (`[x]` **DONE**)
+- **Part B (Phases 3–9):** Backend Deterministic Financial Planning, Forecasting, Debt & Statement Import Engines *(~20–27 dev days total, TDD-first)*
+- **Part C (Phases 10–11):** Modular Frontend Integration *(<500L per file, 5-tab shell preserved, ~9–11 dev days)*
+- **Part D (Phases 12–13):** Local-First AI Financial Copilot & Pixel 11 On-Device NPU *(~6–8 dev days)*
+- **Part E (Phase 14):** Documentation Consolidation, Section 19 Full Acceptance Parity & Polish *(~1–2 dev days)*
 
 ---
 
-### PART A: COMPLETED V1 FOUNDATION (Already Live)
+### PART A: COMPLETED FOUNDATION & COUPLES CORE (Already Live)
 
-#### 🟢 Phase 0: Core Rebuild, Couples Schema Foundation & Live Cloud Deployment
+#### 🟢 Phase 0: Core Rebuild, Couples Schema Foundation & Live Cloud Deployment — *Done*
 - [x] **Milestone 0.1: Transaction Privacy Scope & Profile Settings Schema**
   - Added `transactions.scope` (`'private' | 'shared' | 'household'`), `sync_transaction_hidden_and_scope` trigger, and `profiles.payday_day` / `minimum_safe_buffer`.
 - [x] **Milestone 0.2: 5-Tab Navigation Shell & Modular `MoneyHubScreen`**
@@ -269,191 +488,222 @@ The roadmap is strictly partitioned into **5 Parts (Phases 0–9)**:
 - [x] **Milestone 0.5: Analytics Filter Modes (`my_share` | `household` | `combined`)**
   - Implemented `GET /analytics` filter modes and segmented chart controls in `AnalyticsScreen.tsx`.
 - [x] **Milestone 0.6: Live Supabase Cloud (`your-supabase-project-ref`) & Render Production Setup**
-  - Migrated all 22 SQL migrations + `seed.sql` to live Supabase Cloud, separated `SUPABASE_PUBLISHABLE_KEY` (RLS) vs `SUPABASE_SECRET_KEY`, and fixed Render `dist/main` boot on `0.0.0.0`.
+  - Migrated base SQL migrations + `seed.sql` to live Supabase Cloud, separated `SUPABASE_PUBLISHABLE_KEY` (RLS) vs `SUPABASE_SECRET_KEY`, and fixed Render `dist/main` boot on `0.0.0.0`.
+
+#### 🟢 Phase 1: Security Hardening, Keep-Alive Health System & UTC/Payday Fixes — *Done*
+- [x] **Milestone 1.1:** Redacted logged secrets (`RequestLoggerMiddleware`), stateless Supabase auth clients, removed dead `GET /all` route.
+- [x] **Milestone 1.2:** Implemented `HealthModule` (`/health` 6h DB heartbeat + `/health/db`) with Express 5 logger exclusion & `cron-job.org` setup.
+- [x] **Milestone 1.3:** Fixed UTC/BST month-boundary bugs (`date.util.ts`), `daysUntilPayday = 0` on payday itself, and `partnerName: null` when unlinked.
+
+#### 🟢 Phase 2: Canonical Household Sync, Couples RLS & Atomic Partner Allocations — *Done*
+- [x] **Milestone 2.1:** Pushed Couples RLS & signup household migration (`20261130164739`) with non-recursive `SECURITY DEFINER` helpers and strict `scope <> 'private'` shield.
+- [x] **Milestone 2.2:** Built `HouseholdModule` (`/household` invite/accept/cancel/unlink) and unlocked partner RLS filters in `Categories`, `Transactions`, and `Savings` repositories.
+- [x] **Milestone 2.3:** Pushed refund balance trigger & `replace_transaction_allocations` RPC (`20261130171406`); upgraded `TransactionsService` for `created_by_id`, payer defaults, atomic odd-penny partner splits, and `type = 'refund'` netting in Dashboard & Analytics.
 
 ---
 
-### PART B: BACKEND, DATABASE & COUPLES FINANCIAL ENGINE (Immediate Focus)
+### PART B: BACKEND DETERMINISTIC FINANCIAL PLANNING ENGINE (TDD-First)
 
-*Goal: Lock down security, keep-alive uptime, RLS policies, and 100% accurate couples backend APIs + unit tests before modifying UI screens.*
-
-#### 🔵 Phase 1: Security Hardening, Core Date/Payday Fixes & Keep-Alive Health System
-- [x] **Milestone 1.1: Redact Logged Secrets, Fix `SUPABASE_CLIENT` Session Isolation & Remove Dead Route**
-  - Mask `authorization` headers and `password` body fields in `src/middleware/request-logger.middleware.ts`.
-  - Add `auth: { persistSession: false, autoRefreshToken: false }` in `src/db/supabase.connection.ts` so `/auth/login` never contaminates the singleton server client.
-  - Remove broken template `GET /all` (`users` table) route in `src/controllers/user.controller.ts`.
-  - Add unit tests verifying secret redaction and client config.
-- [x] **Milestone 1.2: Implement `HealthModule` (`/health` & `/health/db`) per `DOCS/keep_alive.md`**
-  - Create `src/repositories/health.repository.ts`, `src/services/health.service.ts`, `src/controllers/health.controller.ts`, and `src/module/health.module.ts`.
-  - `GET /health`: returns instant `HTTP 200` liveness JSON and triggers a tiny `head: true` Supabase ping at most once every 6 hours (`HEALTH_DB_PING_INTERVAL_MS`) so a single 10–14 min daytime external monitor (`07:00–23:59 UTC`) keeps both Render and Supabase awake within free-tier quotas.
-  - `GET /health/db`: runs an immediate DB readiness probe (`200` vs `503`).
-  - Exclude `'health'` and `'health/*path'` (Express 5 syntax) from `RequestLoggerMiddleware` in `src/app.module.ts`.
-  - Add unit test suite `test/unit/health.service.spec.ts`.
-- [x] **Milestone 1.3: Fix UTC/BST Month-Boundary Bug & Payday `0`-Days Bug**
-  - Replace local-timezone `new Date(year, month - 1, 1).toISOString()` with `new Date(Date.UTC(...)).toISOString()` in `src/repositories/transactions.repository.ts` and `src/services/analytics.service.ts`.
-  - Fix `calculatePaydayMetrics` in `src/services/dashboard-summary.service.ts` so `daysUntilPayday` returns `0` (not `30`) on payday itself, and return `partnerName: null` when no partner is linked.
-  - Add unit tests in `test/unit/dashboard-summary.service.spec.ts` covering BST boundaries, payday day, and unlinked single-user state.
-
----
-
-#### 🔵 Phase 2: Canonical Household Sync, RLS Privacy Fixes & Atomic Partner Allocations
-*Goal: Make partner linking, shared permissions, and expense split allocations work atomically end-to-end.*
-
-- [x] **Milestone 2.1: Couples RLS & Schema Migration (`transactions`, `transaction_allocations`, `account_types`, `households`)**
-  - Write a new Supabase SQL migration in `supabase/migrations/` and push to live cloud:
-    - Fix `"Members can read visible transactions"` RLS on `public.transactions` to enforce `(user_id = auth.uid() OR (is_hidden = false AND scope <> 'private'))`.
-    - Update `public.transaction_allocations` RLS write policy so an authenticated household member can insert/update/delete allocation rows for both partners on accessible household transactions.
-    - Fix `public.account_types` partner `SELECT` policy to check household member `user_id`s instead of `household_id`s.
-    - Update `handle_new_user()` so new signups automatically get a personal `households` + `household_members` row.
-- [x] **Milestone 2.2: Implement NestJS `HouseholdModule` & Unlock Partner Repository Filters**
-  - Create `src/controllers/household.controller.ts`, `src/services/household.service.ts`, `src/repositories/household.repository.ts`, and `src/module/household.module.ts`:
-    - `GET /household`: returns current partner profile, pending incoming/outgoing invites, and household ID.
-    - `POST /household/invite`, `POST /household/accept`, `POST /household/cancel`, `DELETE /household/unlink`: atomically synchronizes `profile_shares`, merges/separates `households` + `household_members`, and triggers `account_members` updates on joint accounts.
-  - Remove overly restrictive `.eq('user_id', userId)` filters in `CategoriesRepository.getAll`, `TransactionsRepository.update/delete` (for joint accounts), and `SavingsRepository.update` (for `is_shared = true` goals), relying on verified RLS + household ownership checks.
-  - Add `test/unit/household.service.spec.ts`.
-- [x] **Milestone 2.3: Atomic `TransactionsService` Partner Splits, Payer Defaults & Refunds**
-  - Upgrade `POST /transactions` and `PUT /transactions` in `TransactionsService` / `TransactionsRepository`:
-    - Always populate `created_by_id = userId`.
-    - Resolve `paid_by_id`: `null` when paid from a joint account (`is_joint = true`) unless explicitly overridden; `userId` (or specified partner UUID) on personal accounts.
-    - Atomically insert/replace `public.transaction_allocations` supporting `allocation_mode: 'mine' | 'equal_split' | 'partner' | 'custom'` with deterministic odd-penny handling (`Rule F2`).
-    - Support `type = 'refund'`: credits account balance and nets off category spend & partner allocations in `DashboardSummaryService` and `AnalyticsService`.
-  - Add comprehensive unit tests in `test/unit/transactions-splits.spec.ts`.
-
----
-
-#### 🔵 Phase 3: Couples Settlements, Account-to-Account Transfers & Joint Top-Up Calculator API
-*Goal: Let partners clear Couple Ledger debt, move money between personal/joint/savings accounts without polluting spending stats, and calculate monthly payday joint contributions.*
-
-- [ ] **Milestone 3.1: Database Migration for Transfers & Settlement Account Links**
-  - Add `transfer_to_account_id` and `linked_recurring_id` to `public.transactions`, plus `to_account_id` and `note` to `public.settlements`.
-  - Update `update_account_balance()` trigger so:
-    - `type = 'transfer'` subtracts `amount` from `account_id` and adds `amount` to `transfer_to_account_id` (and reverses cleanly on `UPDATE`/`DELETE`).
-    - `type = 'refund'` adds `amount` back to `account_id`.
-- [ ] **Milestone 3.2: Implement NestJS `SettlementsModule` (`GET/POST/DELETE /settlements`)**
-  - Create `src/controllers/settlements.controller.ts`, `src/services/settlements.service.ts`, `src/repositories/settlements.repository.ts`, and `src/module/settlements.module.ts`.
-  - Support recording full or partial settlements (`from_user_id`, `to_user_id`, `amount_minor`, optional `from_account_id` & `to_account_id` to move bank balances atomically, `note`).
+#### 🟢 Phase 3: Transfers, Settlements, Responsibility Modes & Account Classification — *Done*
+- [x] **Milestone 3.1: Schema Migration for Transfers, Settlements, Account Purposes & Responsibility Modes**
+  - Add `transfer_to_account_id`, `linked_recurring_id`, `responsibility_type` (`personal | agreed_responsibility | reimbursable_split`), `status` (`pending | posted`), `merchant_normalized`, and `import_fingerprint` to `public.transactions`.
+  - Add `account_purpose`, `credit_limit_minor`, `overdraft_limit_minor`, `institution` to `public.accounts`, and `to_account_id`, `note` to `public.settlements`.
+  - Update `update_account_balance()` trigger so `type = 'transfer'` debits `account_id` and credits `transfer_to_account_id` (reversing cleanly on `UPDATE`/`DELETE`) while keeping `type = 'refund'` crediting `account_id`.
+- [x] **Milestone 3.2: `SettlementsModule` & Agreed-Responsibility Debt Guard (`Rule F3`)**
+  - Create `src/controllers/settlements.controller.ts`, `src/services/settlements.service.ts`, `src/repositories/settlements.repository.ts`, and `src/module/settlements.module.ts` (`GET/POST/DELETE /settlements` with optional `from_account_id` → `to_account_id` transfer).
+  - Update `DashboardSummaryService` so ONLY `responsibility_type = 'reimbursable_split'` accrues Couple Ledger debt (while `agreed_responsibility` bills like rent/utilities/groceries create `£0` debt!).
   - Add `test/unit/settlements.service.spec.ts`.
-- [ ] **Milestone 3.3: Transfers Filtering & Monthly Payday Joint Top-Up Calculator Endpoint**
-  - Ensure `DashboardSummaryService` and `AnalyticsService` exclude `type = 'transfer'` from Monthly Income, Monthly Expenses, and category pie charts.
-  - Expose `GET /household/joint-topup` computing total monthly joint obligations (`Joint Recurring Bills + Shared Household Budgets + Shared Saving Targets`) and each partner's required transfer into the joint account (50/50 default or custom split).
+- [x] **Milestone 3.3: Transfers Exclusion & Optional Joint Top-Up Calculator (`GET /household/joint-topup`)**
+  - Enforce `type = 'transfer'` exclusion across Dashboard & Analytics (`Rule F5`), protect `emergency_fund` / `credit_card` / `overdraft_limit_minor` from being counted as disposable spending cash, and expose optional `GET /household/joint-topup` supporting fixed £ or % contributions.
+
+#### 🔵 Phase 4: Payday-Cycle Engine, Multiple Income Sources, Safe-to-Spend v2 & Holiday Budget Overrides *(Est. 3–4 days | Depends on: Phase 3)*
+- [x] **Milestone 4.1: `income_sources` Schema & Payday-Cycle Calculator (UK Weekend/Bank-Holiday Aware)**
+  - Create `public.income_sources` + profile `payday_weekend_adjustment` & `reporting_cycle_mode` migration and `IncomeSourcesModule` (`GET/POST/PUT/DELETE /income-sources`).
+  - Build deterministic `PaydayCycleUtil` computing exact payday-to-payday cycle bounds (e.g., `4th → 4th` with optional `previous_working_day` / `next_working_day` adjustments & manual expected-date overrides) alongside calendar-month mode (`Rule F9`).
+- [ ] **Milestone 4.2: Shared Budgets & Temporary Holiday Monthly Budget Overrides (`temporary_budget_plans`)**
+  - Add `is_shared` & `expense_kind` (`fixed | variable`) to `public.budgets` + partner RLS; create `public.temporary_budget_plans` and `public.temporary_budget_items` + `TemporaryBudgetsModule`.
+  - Compute temporary month affordability (e.g., Holiday abroad month overriding standard UK groceries/fuel while preserving fixed bills, savings target & safety buffer — **never modifying standard monthly budgets**).
+- [ ] **Milestone 4.3: Accurate Safe-to-Spend v2 (`Personal` vs `Household` Views + Expandable Breakdown)**
+  - Upgrade `GET /dashboard/summary?view=personal|household&cycle=payday|calendar`:
+    - Strict Personal vs Household isolation (`Rule F4`: never include partner salary or partner bills in Personal view).
+    - Zero double-counting (`Rule F8`): skip already-paid bills, never double-count recurring bills inside budgeted categories, exclude emergency savings / credit limits / overdrafts / unreceived income from today's cash.
+    - Return 5 distinct metrics (`availableCashToday`, `committedBeforePayday`, `safeToSpendToday`, `projectedBeforePayday`, `projectedAfterPayday`) plus an expandable `safeToSpendBreakdown[]` array explaining every line item.
+    - Replace arbitrary `budgetHealth` score with factual liquidity/budget pacing metrics.
+  - Add TDD suite `test/unit/safe-to-spend-acceptance.spec.ts` passing **Section 19 Acceptance Checks 1–4 & 7–8** to the exact penny (`£866.73`, `£1,573.27`, `£873.27`, `£373.27`, `£1,213.27`, `£613.27`).
+
+#### 🔵 Phase 5: Financial Calendar & Planned Events Reconciliation Engine *(Est. 3–4 days | Depends on: Phase 4)*
+- [ ] **Milestone 5.1: `planned_events` Migration & Recurring/Income Materialization**
+  - Create `public.planned_events` table + RLS (`scope <> 'private'`, household visibility) + `linked_planned_event_id` FK on `public.transactions`.
+  - Upgrade recurring bills (`PUT /transactions/recurring`, `POST /transactions/recurring/:id/pay`) so recurring bills, expected salaries, debt payments, and one-off future expenses project cleanly into `CalendarModule`.
+- [ ] **Milestone 5.2: `CalendarModule` CRUD, Status Lifecycle & 1-to-1 Transaction Reconciliation**
+  - Expose `GET/POST/PUT/DELETE /calendar/events` supporting statuses (`planned | due | paid | overdue | cancelled | skipped`) and future planned expenses without prematurely creating posted transactions.
+  - Implement `POST /calendar/events/:id/reconcile` (links a planned event to a real posted transaction and marks it `paid` so it is never counted twice).
+- [ ] **Milestone 5.3: Daily Projected Balance Engine & Low/Negative Buffer Highlights**
+  - Expose `GET /calendar/projection?from=&to=&view=personal|household` returning day-by-day scheduled events, end-of-day projected balance, and `belowBuffer` / `isNegative` warning flags.
+  - Add `test/unit/calendar.service.spec.ts`.
+
+#### 🔵 Phase 6: Debt & Credit Management + 0% Balance Transfer Simulator *(Est. 3–4 days | Depends on: Phase 3 & 5)*
+- [ ] **Milestone 6.1: `debts` & `debt_payments` Schema Migration & RLS**
+  - Create `public.debts` and `public.debt_payments` with full support for revolving (`credit_card`, `overdraft`) vs fixed-term (`personal_loan`, `vehicle_finance`, `interest_free_instalment`, `bnpl`, `family_loan`, `other`) liabilities, personal vs household `owner_scope`, `apr_bps`, `promo_apr_bps`, `promo_expiry_date`, `min_monthly_payment_minor`, `agreed_monthly_payment_minor`, `expected_completion_date`, and `early_settlement_minor`.
+- [ ] **Milestone 6.2: `DebtsModule` Calculations, Payoff Milestones & Repayment Recording**
+  - Build `DebtsController`, `DebtsService`, `DebtsRepository`, `DebtsModule`:
+    - Calculate total outstanding liabilities, monthly debt commitments, remaining repayment months, estimated interest cost, **required monthly payment to clear 0% promotional balance before expiry** (never assuming minimum payment clears it!), upcoming promotional deadlines, and **monthly disposable income recovered when each debt finishes**.
+    - Implement `POST /debts/:id/payments` (partial, overpayment, settlement — updates `outstanding_balance_minor` and links bank cash flow without counting principal repayment as new consumption spend) and `POST /debts/:id/mark-paid` (retains full historical record).
+    - Wire debt payments due before payday into Safe-to-Spend v2 and Financial Calendar.
+- [ ] **Milestone 6.3: Deterministic 0% Balance Transfer Simulator (`POST /debts/simulate-balance-transfer`)**
+  - Calculate transfer fee, new outstanding balance, required monthly payment to clear before new promo expiry, total estimated cost, savings impact, and monthly cash-flow delta.
+  - Compare transferring vs paying off from savings or monthly income, and explicitly return `unconfirmedAssumptions[]` (never assuming credit card approval!).
+  - Add `test/unit/debts-and-transfer.spec.ts`.
+
+#### 🔵 Phase 7: Savings Resilience, 24-Month Deterministic Forecasting Engine & What-If Simulator *(Est. 3–4 days | Depends on: Phases 4, 5 & 6)*
+- [ ] **Milestone 7.1: Savings & Emergency Fund Resilience (`SavingsModule` v2)**
+  - Push migration adding `goal_type`, `monthly_contribution_minor`, `priority`, `linked_account_id`, `is_protected` on `saving_goals` + `saving_goal_contributions` table.
+  - Implement `POST /savings/:id/contribute` & `POST /savings/:id/withdraw` (logged as internal transfers — never expense/income!) and `GET /savings/resilience?view=personal|household` computing **Emergency Fund Coverage (months)** vs essential monthly expenses, Protected vs Allocated vs Unallocated savings, planned vs actual net monthly savings, and repeated emergency-withdrawal detection.
+- [ ] **Milestone 7.2: 24-Month Deterministic Cash Flow Forecasting Engine (`ForecastModule`)**
+  - Build `ForecastService` supporting daily & monthly projections for **at least 24 months** (`optimistic | expected | conservative` explicit assumption modes, `personal | household` views).
+  - Incorporate current balances, expected income, recurring & planned expenses, variable spending baselines, savings contributions, debt repayments, promo expiry dates, and **automatically stop fixed-term loan repayments after completion date**.
+  - Return per-month projected balances, savings, debt, net financial position, monthly disposable income, potential cash shortages, significant milestones, and an inspectable `derivation` breakdown per month.
+  - Add TDD suite `test/unit/forecast.service.spec.ts` verifying **Section 19 Acceptance Checks 5 & 6** (Aug 2027 disposable income `+£127.23` in Personal view vs `+£227.23` in Household view!).
+- [ ] **Milestone 7.3: Isolated What-If Scenario Simulator (`ScenariosModule`)**
+  - Create `public.financial_scenarios` migration + `ScenariosModule` (`GET/POST/PUT/DELETE /scenarios`, `POST /scenarios/simulate`, `POST /scenarios/:id/convert`).
+  - Support all 13 scenario types (sofa/purchase, vehicle, mobile finance, personal loan, credit payoff, balance transfer, asset sale, savings adjustment, holiday, salary increase, income loss, unexpected repair, debt consolidation) compared side-by-side against the baseline 24-month forecast without mutating real records until explicit conversion confirmation.
+  - Add `test/unit/scenarios.service.spec.ts`.
+
+#### 🔵 Phase 8: UK Bank Statement Import & Reconciliation (`HSBC`, `Chase`, `Revolut` PDF/CSV) *(Est. 4–5 days | Depends on: Phases 3, 5 & 6)*
+- [ ] **Milestone 8.1: `statement_imports` & `statement_import_rows` Schema + Extensible Parser Registry**
+  - Create migration with `UNIQUE (account_id, file_hash)` and `transactions.import_fingerprint` for 100% idempotency (`Rule F12`).
+  - Build an extensible `StatementParserRegistry` with concrete adapters for **HSBC UK**, **Chase UK**, and **Revolut UK** (CSV + PDF text extraction locally in Node — **zero raw statement upload to external AI**).
+- [ ] **Milestone 8.2: Deterministic Classifier, Transfer/Debt Deduplication & Reconciliation Engine**
+  - Normalize merchant names, suggest categories, detect salaries/income, refunds, recurring bills, **internal transfers across HSBC/Chase/Revolut** (preventing fake income/expense inflation), **credit card repayments** (preventing card statement + checking repayment double-counting), and duplicate fingerprints.
+  - Reconcile statement opening vs closing balances and flag low-confidence rows as `review_required`.
+- [ ] **Milestone 8.3: Review Queue & Idempotent Confirmation API (`ImportsModule`)**
+  - Expose `POST /imports/parse`, `GET /imports/:id`, `PATCH /imports/:id/rows/:rowId`, and `POST /imports/:id/confirm` (atomically commits approved rows and reconciles matching planned events).
+  - Add `test/unit/statement-imports.spec.ts` with anonymized HSBC/Chase/Revolut CSV & PDF fixtures.
+
+#### 🔵 Phase 9: Financial Analytics v2 & Calm Configurable Financial Alerts *(Est. 2–3 days | Depends on: Phases 4, 6 & 7)*
+- [ ] **Milestone 9.1: Upgrade `AnalyticsService` With Cash-Flow Breakdowns & Factual Insights**
+  - Add Fixed vs Variable, Essential vs Discretionary, Top Merchants, Average Monthly Spend, Monthly Debt Repayments, Actual Net Savings, Net Cash Flow, Net Financial Position, and Recurring Expense change trends.
+  - Generate factual, explainable, non-judgmental insights (`Rule F13`): frequent pre-payday low balance, overdraft usage, repeated emergency-savings withdrawals, rising recurring commitments, upcoming 0% promo expiries, category spikes above historical average, and savings-target shortfall risk.
+- [ ] **Milestone 9.2: Configurable Calm `AlertsModule` (`alert_preferences` & `financial_alerts`)**
+  - Push migration and build `AlertsModule` (`GET/PUT /alerts/preferences`, `GET /alerts`, `POST /alerts/:id/dismiss`).
+  - Deterministically evaluate upcoming bills, card payment deadlines, configurable **90 / 60 / 30 / 7-day 0% promo expiry** notices, loan completions, low/negative projected balances, overdraft risk, missed savings, and annual expenses with deduplicated `dedupe_key`.
+  - Add `test/unit/alerts.service.spec.ts`.
 
 ---
 
-#### 🔵 Phase 4: Shared Household Budgets, Recurring Bills Engine & Collaborative Savings APIs
-*Goal: Upgrade Money Hub backend domains so budgets, recurring bills, and savings goals work natively across a two-person household.*
+### PART C: MODULAR FRONTEND INTEGRATION (<500 Lines Per File, 5-Tab Shell Preserved)
 
-- [ ] **Milestone 4.1: Shared Household Budgets & Month/Year Filtering (`BudgetsModule`)**
-  - Add `is_shared boolean DEFAULT false` to `public.budgets` + partner RLS `SELECT/UPDATE` policy when `is_shared = true`.
-  - Upgrade `GET /budgets?month=&year=` to filter by cycle and return computed `spent_minor` + pacing status (`on_track | warning | over_budget`) using unified allocation math matching `DashboardSummaryService`.
-- [ ] **Milestone 4.2: Recurring Bills `PUT`, `"Mark Paid"` & Frequency-Normalized Safe-to-Spend**
-  - Add `PUT /transactions/recurring` and `POST /transactions/recurring/:id/pay` (creates the linked transaction with `linked_recurring_id` and advances `next_run_date` by `daily | weekly | monthly | yearly`), plus partner RLS visibility for bills on joint accounts.
-  - Upgrade `DashboardSummaryService` to normalize non-monthly bill frequencies (`Rule F7`) and skip bills already paid in the current cycle.
-- [ ] **Milestone 4.3: Collaborative Savings Contributions & Withdrawals (`SavingsModule`)**
-  - Create `public.saving_goal_contributions` table + RLS for shared goals.
-  - Add `POST /savings/:id/contribute` and `POST /savings/:id/withdraw` (optionally linked to a bank `account_id` transfer) and return per-partner contribution totals (`Eduardo £X · Monica £Y`) + monthly required saving pace from `target_date`.
+#### 🟣 Phase 10: Dashboard Cockpit v2, Settings & Money Hub Core Wiring *(Est. 4–5 days | Depends on: Phases 3, 4, 7 & 9)*
+- [ ] **Milestone 10.1: Modular `DashboardScreen.tsx` (<500 Lines) With Safe-to-Spend Breakdown & Personal/Household Views**
+  - Extract components into `src/components/dashboard/`: `SafeToSpendHeroCard.tsx` (5 separate metrics + expandable derivation breakdown), `ResilienceSummaryRow.tsx` (Total Debt, Emergency Fund months, Upcoming Milestones), `CoupleLedgerCard.tsx` (+ `SettleUpModal.tsx`), `CalmAlertsBanner.tsx`, and optional `JointTopUpCard.tsx`.
+  - Add **Personal ⇄ Household** view switcher, remove arbitrary `Budget Health Score (0–100)`, add error/retry state, and fix greeting truncation.
+- [ ] **Milestone 10.2: Refactor `SettingsScreen.tsx` (<500 Lines) Onto `HouseholdService`, Payday & Calm Alerts**
+  - Replace all direct `supabase.from()` calls with `src/services/household.ts` (`Rule 8`), add Payday Day + Weekend/UK Bank-Holiday adjustment + Reporting Cycle Mode (`Payday` vs `Calendar`), add Calm Alert Preferences (`90/60/30/7`-day promo notices), and fix duplicate `"Settings Cog"` header.
+- [ ] **Milestone 10.3: Upgrade `AccountsTab.tsx` & `CategoriesTab.tsx`**
+  - `AccountsTab`: Account purpose selector (`Spending`, `Savings`, `Emergency Fund`, `Credit Card`, `Investment`), Safe-to-Spend switch, credit/overdraft limit fields, institution selector (`HSBC`, `Chase`, `Revolut`, `Lloyds`, `Monzo`), Joint `50/50` badge, and Liquid Spendable vs Total Net Worth header.
+  - `CategoriesTab`: Income/Expense toggle, Fixed/Variable & Essential/Discretionary defaults, shared partner categories visibility, and style spread fix.
+- [ ] **Milestone 10.4: Upgrade `BudgetsTab.tsx` With Payday/Month Switcher, Shared Budgets & Holiday Override Planner**
+  - Add Payday/Month switcher, Personal vs Shared toggle, unified allocation progress bars, and **Holiday / Temporary Monthly Budget Plan** creator/editor (dated groceries, airport parking, travel, fuel, accommodation, car rental, holiday spending money, bills still paid while away, and calculated safe holiday allocation without altering standard budgets).
+- [ ] **Milestone 10.5: Upgrade `SavingsTab.tsx` With Emergency Fund Coverage & Resilience Breakdown**
+  - Add **Emergency Fund Coverage (months)** card, Protected vs Allocated vs Unallocated savings breakdown, goal type (`Emergency`, `Holiday`, `Vehicle`, `Annual MOT`, `Christmas`, `House Deposit`, `Custom`), priority & monthly contribution target, Contribute/Withdraw internal-transfer modals, and repeated-withdrawal warning banner.
 
----
-
-### PART C: FRONTEND COUPLES WORKFLOWS & MODULAR UI WIRING (<500 Lines Per File)
-
-*Goal: Wire all Part B backend capabilities into clean, component-driven Expo screens with zero files over 500 lines.*
-
-#### 🟣 Phase 5: Dashboard Cockpit, Couple Settle-Up, Joint Top-Up & Partner Settings Wiring
-- [ ] **Milestone 5.1: Refactor `DashboardScreen.tsx` (<500 Lines) + Error/Retry State & Greeting Fix**
-  - Extract hero and widget sections into `src/components/dashboard/` so `DashboardScreen.tsx` stays well under 500 lines.
-  - Add proper error state + **Retry** button on API failure (eliminating the infinite `"Connecting to secure vault..."` spinner) and fix the 5-character name truncation (`"Hello, Eduardo"`).
-- [ ] **Milestone 5.2: Couple Ledger `"Settle Up"` Modal & History Drawer (`CoupleLedgerCard.tsx`)**
-  - Hide Couple Ledger card when unlinked; when linked, add a **"Settle Up"** button opening `SettleUpModal` (pre-filled with exact amount owed, optional From/To accounts, and settlement history list) wired to `src/services/settlements.ts`.
-- [ ] **Milestone 5.3: Monthly Payday Joint Top-Up Calculator Card (`JointTopUpCard.tsx`)**
-  - Display monthly joint obligation breakdown on Dashboard / Money Hub and allow logging each partner's personal $\rightarrow$ joint transfer in 1 tap.
-- [ ] **Milestone 5.4: Refactor `SettingsScreen.tsx` (<500 Lines) Onto `HouseholdService`**
-  - Replace all direct `supabase.from("profile_shares" | "profiles")` calls in `SettingsScreen.tsx` with `src/services/household.ts` (`Rule 8` compliance), add `"Cancel Invite"` on pending invites, prevent self/duplicate invites, and fix the duplicate `"Settings Cog"` header.
-
----
-
-#### 🟣 Phase 6: Modular Transactions (Splits / Transfers / Refunds) & Money Hub Full Parity
-- [ ] **Milestone 6.1: Modularize `TransactionForm.tsx` & `TransactionsScreen.tsx` (<500 Lines) With Splits, Transfers & Refunds**
-  - Split `TransactionForm.tsx` into `CoupleSplitSelector.tsx`, `TransferFields.tsx`, and `AccountCategoryPickers.tsx` (replacing `$` with `£` and fixing iOS `DateTimePicker` behavior).
-  - Add 4 entry tabs (`Expense`, `Income`, `Transfer`, `Refund`), **Payer Selector** (`Me`, `Partner`, `Joint`), **Split Mode** (`100% Mine`, `50/50`, `100% Partner`, `Custom £`), and **3-Way Privacy Scope** (`Shared`, `Household`, `Private`).
-  - Add `TransactionFilterBar.tsx` (text search + account, category, payer, scope, and type filter chips) to `TransactionsScreen.tsx`, and fix the misleading `"Shared"` badge on personal accounts.
-- [ ] **Milestone 6.2: Upgrade `AccountsTab.tsx` & `CategoriesTab.tsx`**
-  - `AccountsTab.tsx`: add **"Include in Safe-to-Spend"** switch (for ISAs/Savings), `"Joint 50/50"` badge on joint accounts, and Liquid Cash vs Total Net Worth header.
-  - `CategoriesTab.tsx`: add **Expense / Income** type toggle on create/edit (`Salary`, `Bonus`), display shared partner categories, and fix `{ ...radius }` style spread bug.
-- [ ] **Milestone 6.3: Upgrade `BudgetsTab.tsx` With Month Selector & Shared Household Budgets**
-  - Add Month/Year switcher, **Personal vs Shared Household Budget** toggle, unified allocation progress bars matching Dashboard, and pacing status badges (`On Track`, `Watch`, `Over Budget`).
-- [ ] **Milestone 6.4: Upgrade `BillsTab.tsx` With Due-Date Picker, Edit & `"Mark Paid"`**
-  - Add billing date picker, frequency selector (`weekly`, `monthly`, `yearly`), Edit modal, due-date & account badges on each row, and **"Mark Paid"** button wired to `POST /transactions/recurring/:id/pay`.
-- [ ] **Milestone 6.5: Upgrade `SavingsTab.tsx` With Shared Pots, Target Date & Contribute/Withdraw**
-  - Add **"Shared with Partner"** switch, `target_date` picker + monthly saving target hint, **Withdraw** modal alongside **Contribute** (with optional bank account transfer), and per-partner contribution badges.
+#### 🟣 Phase 11: Financial Calendar, Debts, Balance Transfer Simulator, Imports & Forecast/What-If UI *(Est. 5–6 days | Depends on: Phases 5, 6, 7 & 8)*
+- [ ] **Milestone 11.1: Financial Calendar & Recurring Bills (`BillsAndCalendarTab.tsx` <500 Lines)**
+  - Upgrade `BillsTab` into **Monthly / Weekly / Chronological** Financial Calendar showing all 13 event types, daily end-of-day projected balances, low-buffer / negative balance date highlights, Income Sources manager, Recurring Bills editor, `"Add Planned Event"` modal (without creating premature posted transactions), and 1-tap `"Reconcile / Mark Paid"`.
+- [ ] **Milestone 11.2: Debt Management & 0% Balance Transfer Simulator (`DebtsTab.tsx` + `BalanceTransferModal.tsx`)**
+  - Add `Debts` sub-tab in `MoneyHubScreen`: Revolving vs Fixed-Term list, 0% Promo Expiry countdown badges & required monthly payoff before expiry, payoff completion dates & monthly disposable income recovered, `"Record Payment"` (partial/overpayment/settlement) & `"Mark Paid Off"`, and interactive **0% Balance Transfer Simulator** comparing transfer vs savings/income payoff with explicit unconfirmed-assumption callouts.
+- [ ] **Milestone 11.3: Modular `TransactionForm.tsx` & `TransactionsScreen.tsx` (<500 Lines) With Splits, Transfers, Refunds & Responsibilities**
+  - Split `TransactionForm` into `CoupleSplitSelector.tsx`, `TransferFields.tsx`, and `AccountCategoryPickers.tsx`: support `Expense | Income | Transfer | Refund`, **Responsibility Mode** (`Personal | Agreed Responsibility | Reimbursable Split`), Payer (`Me | Partner | Joint`), Split Mode (`100% Mine | 50/50 | 100% Partner | Custom £`), pending/posted status, and 3-way privacy scope (`Shared | Household | Private`), plus `TransactionFilterBar.tsx`.
+- [ ] **Milestone 11.4: UK Bank Statement Import & Reconciliation Modal (`StatementImportModal.tsx`)**
+  - Add CSV/PDF statement upload entry point in `TransactionsScreen` & `AccountsTab` supporting **HSBC**, **Chase**, and **Revolut**; show opening/closing balance reconciliation banner, duplicate badges, `review_required` filter, manual row-by-row type/category/transfer/debt editor, and idempotent confirm button.
+- [ ] **Milestone 11.5: Upgrade `AnalyticsScreen.tsx` Spending & Factual Insights View (`SpendingAnalyticsView.tsx` <500 Lines)**
+  - Refactor `AnalyticsScreen.tsx` into a 3-mode top switcher (`Spending & Cash Flow` | `24-Month Forecast` | `What-If Simulator`) and wire `SpendingAnalyticsView.tsx`: Personal/Household/Combined, Payday vs Calendar cycle, Fixed vs Variable, Essential vs Discretionary, Top Merchants, Monthly Debt Repayments, Actual Net Savings, Cash Flow trends, and factual explainable anomaly cards.
+- [ ] **Milestone 11.6: 24-Month Cash Flow Forecast & What-If Simulator Views (`ForecastView.tsx` & `WhatIfSimulatorView.tsx` <500 Lines)**
+  - `ForecastView.tsx`: 3/6/12/24-month Optimistic / Expected / Conservative selector, Personal vs Household toggle, Balance / Savings / Debt / Net Worth trajectory, loan-completion disposable jumps, potential shortage badges, and tap-to-inspect per-month derivation sheet.
+  - `WhatIfSimulatorView.tsx`: Saved scenarios list, comparison view against baseline, preset templates (Sofa, Vehicle, Phone Finance, Personal Loan, Credit Payoff, Balance Transfer, Asset Sale, Savings Change, Holiday, Salary Increase, Income Loss, Unexpected Repair, Debt Consolidation), and explicit `"Convert to Planned Events"` confirmation dialog.
 
 ---
 
-### PART D: LOCAL-FIRST AI ENGINE & PIXEL 11 ON-DEVICE NPU
+### PART D: LOCAL-FIRST AI FINANCIAL PLANNING COPILOT & PIXEL 11 ON-DEVICE NPU
 
-*Goal: Prioritize free, private local inference across Pixel 11, Mac mini, and MacBook Pro (`Gemma 4 E4B ⇄ E2B` + Llamas), backed by active non-deprecated Gemini & OpenAI cloud models.*
-
-#### 🟠 Phase 7: Multi-Host Local Ollama (`gemma4:e4b ⇄ e2b`), 4+4 Active Cloud Models & AI Safety Overhaul
-- [ ] **Milestone 7.1: Multi-Host Ollama Probing, `E4B ⇄ E2B` Mutual Fallback & Active Cloud Defaults (`AiService`)**
-  - Update `src/services/ai/models.ts` defaults: Ollama `gemma4:e4b` (fallback `gemma4:e2b`), Gemini `gemini-3.8-flash`, OpenAI `gpt-5.4-mini`.
-  - Upgrade `OllamaProviderService` to probe configured local endpoints (`OLLAMA_MAC_MINI_URL` $\rightarrow$ `OLLAMA_MBP_URL` $\rightarrow$ `OLLAMA_URL`) with a fast `1.5s` health check, use `/api/chat`, automatically cross-fallback `gemma4:e4b ⇄ gemma4:e2b` if one tag isn't pulled, and expose `GET /ai/models` listing live reachable local Gemma/Llama tags.
-  - Upgrade `AiService` so `Auto (Local-First)` runs **Local Ollama (`E4B ⇄ E2B`) $\rightarrow$ `gemini-3.8-flash` $\rightarrow$ `gpt-5.4-mini`**, and graceful fallback triggers if a directly selected local host is offline.
+#### 🟠 Phase 12: Multi-Host Local Ollama (`gemma4:e4b ⇄ e2b`), 4+4 Active Cloud Models & Planning Copilot Tools *(Est. 3–4 days | Depends on: Phases 4, 6 & 7)*
+- [ ] **Milestone 12.1: Multi-Host Ollama Probing, `E4B ⇄ E2B` Fallback & Active Cloud Defaults (`AiService`)**
+  - Update `src/services/ai/models.ts`: Ollama `gemma4:e4b ⇄ gemma4:e2b`, Gemini `gemini-3.8-flash`, OpenAI `gpt-5.4-mini`; add `1.5s` reachability probe (`OLLAMA_MAC_MINI_URL` → `OLLAMA_MBP_URL` → `OLLAMA_URL`) and `GET /ai/models`.
   - Add `test/unit/ai-routing-fallback.spec.ts`.
-- [ ] **Milestone 7.2: Fix AI Context UUIDs, GBP Prompts & 100% Draft Interception (`AiChatService`)**
-  - Include exact record `id` UUIDs in `formatSystemContext` (`Rule F13`) so `update_*` and `delete_*` actions never hallucinate IDs.
-  - Convert all 14+ mutation tools (including new `create_transfer`, `create_settlement`, `create_recurring_transaction` with `account_id`/`type`, `update_*`, `delete_*`) to return confirmation drafts (`Rule F12`) instead of mutating Supabase directly.
-  - Fix `confirmTransactionDraft` to preserve `date`, keep `paid_by_id = null` on joint accounts, and atomically write `transaction_allocations` (`Rule F2`).
-  - Enforce **`£` GBP** across `src/services/ai/prompts.ts` (`Rule F8`) and fix multi-turn `role` mapping in Gemini/OpenAI/Ollama providers.
-- [ ] **Milestone 7.3: Update Frontend Model Selector (Remove Deprecated Models + Persist Selection)**
-  - Update `src/types/ai.ts` (`Rule F11`): remove all retiring models (`gemini-2.5-*`, `gpt-4o-mini`, `gpt-4.1*`, `gpt-5-nano`) and configure the active chips from Section 4.2 (`Auto Local-First`, Pixel On-Device chips, Mac Ollama `Gemma 4 E2B`, `Gemma 4 E4B`, `Gemma 4 12B`, `Llama 3.2 3B`, 4 Gemini GA chips, and 4 OpenAI GA chips).
-  - Persist selected default model and custom Mac mini / MBP Ollama URLs in `useSettingsStore.ts` + `SettingsScreen.tsx`.
-- [ ] **Milestone 7.4: Modularize `AiChatScreen.tsx` & `AppAiChatModal.tsx` (<500 Lines) + Full Draft Cards**
-  - Extract shared chat UI & `ModelSelectorBar.tsx` so both `AiChatScreen.tsx` and `AppAiChatModal.tsx` are under 500 lines and **both** render `TransactionDraftCard`, `AccountDraftCard`, `GenericActionDraftCard`, and `choices`.
-  - Upgrade `TransactionDraftCard.tsx` with Account, Date, Payer, and Split (`100%` / `50/50` / `Partner`) controls, and fix the confirmation receipt `type` bug so green receipts always render.
+- [ ] **Milestone 12.2: Deterministic Financial Planning AI Tools, UUID Context & 100% Draft Interception (`AiChatService`)**
+  - Add read-only AI tools backed strictly by deterministic backend services (`Rule F14`): `get_safe_to_spend_breakdown`, `get_outstanding_bills`, `get_debt_milestones`, `simulate_balance_transfer`, `get_forecast_summary`, `simulate_what_if`, `get_holiday_affordability`, and `get_spending_drivers`.
+  - Enforce UUID-complete system context (`Rule F17`), 100% draft interception on every mutation tool, GBP (`£`) prompts, explicit facts-vs-projections separation, and Personal/Household RLS boundary adherence.
+- [ ] **Milestone 12.3: Active Frontend Model Selector & Settings Persistence (`src/types/ai.ts`, `useSettingsStore.ts`)**
+  - Remove all deprecated cloud models from `src/types/ai.ts` (`Rule F16`), add all Section 4.2 chips (`Auto Local-First`, Pixel On-Device, Mac Ollama Gemma 4 E2B/E4B/12B + Llama 3.2 3B, 4 Gemini GA, 4 OpenAI GA), and persist default model & custom Mac mini / MBP Ollama host URLs in `useSettingsStore.ts` + `SettingsScreen.tsx`.
+- [ ] **Milestone 12.4: Modular `AiChatScreen.tsx` & `AppAiChatModal.tsx` (<500 Lines) With Full Draft Cards**
+  - Extract shared `ModelSelectorBar.tsx` and `GenericActionDraftCard.tsx` so both `AiChatScreen.tsx` and `AppAiChatModal.tsx` stay `<500` lines and render `TransactionDraftCard`, `AccountDraftCard`, `GenericActionDraftCard`, and interactive choices; upgrade `TransactionDraftCard.tsx` with Account, Date, Payer, Responsibility & Split controls and fix green confirmation receipts.
 
----
-
-#### 🟠 Phase 8: Pixel 11 On-Device AI (`Android AICore` + `Google AI Edge Gallery / LiteRT-LM`) & Receipt Vision
-*Goal: Run Gemma 4 E2B/E4B & system Nano directly on the Pixel 11's Tensor NPU for zero-latency, offline-capable AI logging and receipt scanning.*
-
-- [ ] **Milestone 8.1: Create Expo Native Local AI Module (`modules/expo-local-ai`)**
+#### 🟠 Phase 13: Pixel 11 On-Device AI (`Android AICore` + `Google AI Edge Gallery / LiteRT-LM`) & Receipt Vision *(Est. 3–4 days | Depends on: Phase 12)*
+- [ ] **Milestone 13.1: Create Expo Native Local AI Module (`modules/expo-local-ai`)**
   - Build a clean Kotlin Expo Module wrapping **Android AICore** and **Google AI Edge / LiteRT-LM** (`.litertlm` / MediaPipe GenAI runtime) with safe no-op fallbacks on iOS, Web, and Expo Go.
-- [ ] **Milestone 8.2: Pixel 11 AI Edge Gallery Model Discovery & Settings Manager**
-  - Add on-device status & model file picker/verifier in `SettingsScreen` detecting `AICore` availability and downloaded **AI Edge Gallery** models (`gemma-4-e4b` and `gemma-4-e2b`) on Pixel 11, enforcing `E4B ⇄ E2B` mutual fallback (`Rule F10`).
-- [ ] **Milestone 8.3: Wire Tier-1 On-Device Inference Into `AiChatService` (`src/services/localAi.ts`)**
-  - Fetch privacy-safe user financial context from NestJS, execute the JSON ReAct prompt locally on Pixel 11 NPU when `Auto (Local-First)` or an On-Device chip is active, display resulting Draft Confirmation Cards, and commit confirmed actions via `POST /ai/confirm-action` (seamlessly falling back to Mac Ollama $\rightarrow$ Cloud if on-device inference is unavailable).
-- [ ] **Milestone 8.4: Multimodal Receipt Photo Scanner (`AiChatScreen` & `TransactionsScreen`)**
+- [ ] **Milestone 13.2: Pixel 11 AI Edge Gallery Model Discovery & Settings Manager**
+  - Add on-device status & model file picker/verifier in `SettingsScreen` detecting `AICore` availability and downloaded **AI Edge Gallery** models (`gemma-4-e4b` and `gemma-4-e2b`) on Pixel 11, enforcing `E4B ⇄ E2B` mutual fallback (`Rule F15`).
+- [ ] **Milestone 13.3: Wire Tier-1 On-Device Inference Into `AiChatService` (`src/services/localAi.ts`)**
+  - Fetch privacy-safe user financial context & deterministic tool results from NestJS, execute prompts locally on Pixel 11 NPU when `Auto (Local-First)` or an On-Device chip is active, display editable Draft Confirmation Cards, and commit confirmed actions via `POST /ai/confirm-action` (seamlessly falling back to Mac Ollama → Cloud when unavailable).
+- [ ] **Milestone 13.4: Multimodal Receipt Photo Scanner (`AiChatScreen` & `TransactionsScreen`)**
   - Add camera/gallery receipt capture extracting merchant, date, `£` total, suggested category, and couple split via Gemma 4 E2B/E4B / Gemini 3.8 Flash vision straight into an editable `TransactionDraftCard`.
 
 ---
 
-### PART E: DOCUMENTATION CONSOLIDATION & FINAL PARITY AUDIT
+### PART E: DOCUMENTATION CONSOLIDATION, ACCEPTANCE PARITY & POLISH
 
-#### 🟡 Phase 9: Clean Up Obsolete Docs, Sync Architecture Guides & Full E2E Verification
-- [ ] **Milestone 9.1: Delete Foreign/Obsolete Docs & Merge Duplicate AI Guides**
-  - Delete foreign `finance-app-backend/DOCS/JWT_MASTER_GUIDE.md` and obsolete `finance-app/DOCS/supabase_migrations.md` & `EXPO_CLEAN_SLATE_SETUP_GUIDE.md`; archive `rebuild_map.md` & `APP_CONCEPT_AND_ARCHITECTURE_MAP.md`; merge `AI-overview-logic.md` into `AI_ARCHITECTURE_GUIDE.md`.
-- [ ] **Milestone 9.2: Sync All Living Architecture, Schema, Deployment & User Guides**
-  - Update `DATABASE_SCHEMA_GUIDE.md` (all tables, columns, triggers, RLS), `backend_architecture.md`, `frontend_architecture.md`, `architecture.md`, `production-deployment-guide.md`, `USER_SETUP_GUIDE.md`, and `Rules.md` to 100% match shipped code.
-- [ ] **Milestone 9.3: Final UI Polish, Dead-Code Cleanup & Full-Stack Regression Suite**
-  - Remove dead frontend files (`AiFloatingButton.tsx`, duplicate `dashboard/StatCard.tsx`, legacy `Button.tsx`), persist Dark Mode in `useThemeStore.ts`, fix remaining double headers, verify every `.tsx` file is <500 lines, and pass 100% of backend + frontend test, lint, and build checks.
+#### 🟡 Phase 14: Docs Cleanup, Full Section 19 Acceptance Suite & Production Polish *(Est. 1–2 days | Depends on: Phases 10–13)*
+- [ ] **Milestone 14.1:** Delete obsolete/foreign docs (`JWT_MASTER_GUIDE.md`, `supabase_migrations.md`, `EXPO_CLEAN_SLATE_SETUP_GUIDE.md`), archive legacy maps, merge `AI-overview-logic.md` into `AI_ARCHITECTURE_GUIDE.md`.
+- [ ] **Milestone 14.2:** Sync `DATABASE_SCHEMA_GUIDE.md`, `backend_architecture.md`, `frontend_architecture.md`, `architecture.md`, `production-deployment-guide.md`, `USER_SETUP_GUIDE.md`, and `Rules.md` to 100% match shipped code.
+- [ ] **Milestone 14.3:** Dead-code cleanup, dark-mode persistence, verify every `.tsx` file is `<500` lines, and pass 100% of unit, integration, and Section 19 acceptance suites across both repos.
 
 ---
 
-## 7. Verification & Mathematical Parity Testing Protocol
+## 7. Testing Strategy & Mandatory Financial Acceptance Fixtures (Deliverable 7)
 
-For every baby-step milestone:
-1. **Minor-Unit Conservation Check:** Verify $\sum \text{transaction\_allocations.amount\_minor} = \text{transactions.amount\_minor}$ across `100% Mine`, `50/50` (including odd-penny amounts like `£10.01`), `100% Partner`, and `Custom £` splits.
-2. **Couple Debt & Settlement Parity:** Verify paying `£50.00` split `50/50` from `HSBC Main` increases `netOwedToMe` by `+£25.00`, paying from `Lloyds Joint Current` adds `£0.00` debt, and logging a `£25.00` Settlement resets `netOwedToMe` to `£0.00`.
-3. **Transfer & Refund Isolation:** Confirm transferring `£700.00` from `HSBC Main` $\rightarrow$ `Lloyds Joint Current` updates both balances by `±£700.00` while changing Monthly Income and Monthly Expenses by `£0.00`.
-4. **Privacy Shield Verification:** Confirm a `scope = 'private'` transaction created by Eduardo never appears in Monica's `/transactions`, `/dashboard/summary`, `/analytics`, or AI prompt context—even on a joint account.
-5. **Local-First Failover Benchmark:** Verify that when Mac mini / MBP Ollama is unreachable, the `1.5s` probe fails over cleanly to `gemini-3.8-flash` / `gpt-5.4-mini` without throwing `HTTP 500`.
-6. **Zero Regression Gate:** Run `npm test && npm run lint && npm run build` on `finance-app-backend` and `npx tsc --noEmit && npm test && npm run lint` on `finance-app` before marking any checkbox `[x]`.
+### 7.1 Test Pyramid & TDD Policy
+- **Unit Tests (`finance-app-backend/test/unit/*.spec.ts`):** Pure TDD coverage for integer-pence math, Safe-to-Spend double-count prevention, payday-cycle weekend adjustments, debt amortization & 0% promo deadlines, balance transfer comparisons, 24-month forecasts, isolated What-If deltas, HSBC/Chase/Revolut parsers, and alert deduplication.
+- **RLS & Integration Tests:** Verify cross-user isolation (Eduardo vs Monica), `scope = 'private'` invisibility, Personal vs Household view boundary (partner salary & partner debt excluded in Personal view), idempotent statement import re-runs, and atomic RPC rollbacks.
+- **Frontend Regression & Component Tests (`finance-app/src/tests/`):** Verify loading, empty, error/retry, offline, and accessibility states for every new view & modal.
+- **Zero Regression Gate Before Checking Any Milestone `[x]`:**
+  - Backend: `npm test && TZ=Europe/London npm test && npm run lint && npm run build`
+  - Frontend: `npx tsc --noEmit && npm test && npm run lint`
+
+### 7.2 Mandatory Deterministic Acceptance Scenario (Test Fixtures Only — Never Hardcode in Production)
+All values below live strictly in `test/unit/` fixtures to prove end-to-end correctness of **Phases 4, 6 & 7**:
+
+| Fixture Input | Value | Minor Units |
+| :--- | :--- | :--- |
+| Personal monthly income | `£2,440.00` | `244,000p` |
+| Monthly household bills paid by user (`agreed_responsibility`, `£0` partner debt) | `£710.73` | `71,073p` |
+| Personal recurring commitments (includes personal loan `£127.23/mo` ending July 2027) | `£156.00` | `15,600p` |
+| Partner-paid rent (`agreed_responsibility`, excluded from Personal view) | `£1,200.00` | `120,000p` |
+| Current savings / Monthly savings target | `£3,800.00` / `£500.00` | `380,000p` / `50,000p` |
+| Standard monthly groceries / Standard monthly fuel | `£600.00` / `£100.00` | `60,000p` / `10,000p` |
+| Separate partner-owned credit ending July 2027 | `£100.00/mo` | `10,000p` |
+
+**Mandatory Expected Outputs (Exact Penny Assertions):**
+1. **Standard Month — Personal View:**
+   - Total personal fixed commitments = **`£866.73`** (`86,673p`)
+   - Disposable income before groceries & fuel = **`£1,573.27`** (`157,327p`)
+   - Available after standard groceries (`£600`) & fuel (`£100`) = **`£873.27`** (`87,327p`)
+   - Available after monthly savings target (`£500`) = **`£373.27`** (`37,327p`)
+   - Partner debt accrued from partner's `£1,200` rent or user's `£710.73` agreed household bills = **`£0.00`**
+2. **24-Month Forecast — Post-Loan Completion (August 2027):**
+   - **Personal View:** Monthly disposable income increases by exactly **`+£127.23`** (`+12,723p`) — excludes partner's `£100` credit!
+   - **Household View:** Monthly disposable income increases by exactly **`+£227.23`** (`+22,723p`) — reflects both commitments finishing!
+3. **Temporary Holiday Month Override (Standard Monthly Budgets Unchanged):**
+   - Temporary inputs: Groceries & nappies `£270.00`, Fuel `£40.00`, Other planned expenses `£50.00`, Fixed commitments `£866.73`, Savings contribution `£500.00`, Safety buffer `£100.00` (no other outstanding expenses).
+   - Available before savings & holiday expenditure = **`£1,213.27`** (`121,327p`).
+   - Available holiday budget after `£500` savings & `£100` safety buffer = **`£613.27`** (`61,327p`).
 
 ---
 
 ## 8. Edge Cases & Resilience
 
-- **Mac mini & MacBook Pro Powered Off / Away from Home:** Fast `1.5s` AbortController probe on Ollama endpoints prevents hanging requests and transparently routes to Pixel 11 On-Device NPU or Cloud (`gemini-3.8-flash` $\rightarrow$ `gpt-5.4-mini`).
-- **Missing One Gemma 4 Edge Variant (`E4B` vs `E2B`):** Both Ollama and Pixel 11 AI Edge check model availability and automatically swap `E4B ⇄ E2B` before escalating to cloud APIs.
-- **Odd-Penny Couple Splits (`£0.01` Rounding):** Deterministic integer division (`Math.floor(amountMinor / 2)` + remainder `amountMinor % 2` assigned to payer/creator) prevents constraint trigger `verify_transaction_allocations_total` failures.
-- **UK Summer Time (`BST` / `UTC+1`) Month Transitions:** All month/cycle start & end timestamps use `Date.UTC` so transactions on the 1st of the month at `00:15 BST` never leak into the previous month's totals.
-- **Render & Supabase Free-Tier Idle Limits:** Daytime `GET /health` pings (`07:00–23:59 UTC`, ~527 Render hrs/mo < 750 limit) keep Render warm while the 6-hour throttled `head: true` DB heartbeat keeps Supabase well inside its 7-day auto-pause window.
+- **Internal Transfers & Card Repayments:** Moving money between HSBC, Chase, Revolut, or Savings accounts never inflates income/expenses; paying a credit card bill from a checking account reduces debt & checking cash without double-counting the underlying card transactions as new consumption spend.
+- **Repeated Emergency Savings Withdrawals:** Moving cash from an `emergency_fund` account back to a spending account is not income; repeated withdrawals tagged or detected as covering ordinary monthly shortfalls surface a factual resilience alert.
+- **0% Promotional Expiry Cliffs:** Revolving credit cards never assume minimum payments clear balances before promo expiry; `DebtsService` explicitly computes the required monthly payoff before `promo_expiry_date` and schedules `90 / 60 / 30 / 7`-day advance alerts.
+- **Unconfirmed Assumptions in Simulators:** Balance transfer and What-If scenarios always label unconfirmed assumptions (e.g., future credit card approval, estimated variable spend) and never touch real tables unless explicitly confirmed.
+- **UK BST/DST & Payday Weekend Shifts:** All calendar/payday bounds compute in `Date.UTC` (`Rule F9`); `payday_day = 31` clamps cleanly to Feb 28/29 and optional weekend/bank-holiday adjustment shifts expected payday dates deterministically.
+- **Offline / Away-from-Home Local AI & Free-Tier Hosting:** Fast `1.5s` Ollama probe fails over transparently to Pixel 11 On-Device or active Cloud LLMs without blocking core deterministic screens; `cron-job.org` daytime `/health` pings (`07:00–23:59` UK) keep Render and Supabase awake within free-tier quotas.
