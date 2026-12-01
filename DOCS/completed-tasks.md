@@ -1621,3 +1621,54 @@ curl -s -m 8 -H "User-Agent: okhttp/4.12.0" -w "\nHTTP %{http_code}\n" https://l
 
 1. Start the local NestJS backend and sign in as **Eduardo** in the Expo Finance App.
 2. Open **Settings**, update your **Payday Day** (e.g., to `4`), save, and refresh **Dashboard** to confirm the payday countdown updates accurately, then restore your original payday day.
+
+
+---
+
+## 2026-12-01 — Phase 4, Milestone 4.2: Shared Budgets & Temporary Holiday Monthly Budget Overrides (`temporary_budget_plans`)
+
+### What Was Changed
+
+- Applied Supabase migration `20261201163500_shared_budgets_and_temporary_budget_plans.sql` extending `budgets` (`is_shared`, `expense_kind` + household partner RLS) and creating `temporary_budget_plans` & `temporary_budget_items` with non-recursive RLS.
+- Upgraded `BudgetsModule` for shared budgets and optional month/year filters, and built `TemporaryBudgetsModule` + `temporary-budget.util.ts` (`GET/POST/PUT/DELETE /temporary-budgets`, `GET /temporary-budgets/:id/affordability`).
+- Verified **Section 19 Exact-Penny Holiday Acceptance Checks 7 & 8** (`£1,213.27` before savings/holiday and `£613.27` available holiday budget) both in Jest and live against Supabase Cloud with zero mutations to standard `public.budgets` (`Rule F11`).
+- Checked off **Milestone 4.2** in `DOCS/PRD.md`.
+
+### Why It Was Changed
+
+- Delivers shared couple budgets and non-destructive holiday/abnormal-month budget overrides with explainable exact-penny affordability math.
+
+### How It Works
+
+- `calculateTemporaryBudgetAffordability()` evaluates expected income, fixed commitments, unreplaced standard variable budgets, temporary overrides, savings target, safety buffer, and planned holiday expenses in integer pence without touching standard monthly budgets.
+
+### Files Created
+
+- `/Users/eduardobrito/Desktop/finance-app-backend/supabase/migrations/20261201163500_shared_budgets_and_temporary_budget_plans.sql`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/utils/temporary-budget.util.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/repositories/temporary-budgets.repository.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/services/temporary-budgets.service.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/controllers/temporary-budgets.controller.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/module/temporary-budgets.module.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/test/unit/temporary-budgets.service.spec.ts`
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/app.module.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/repositories/budgets.repository.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/services/budgets.service.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/controllers/budgets.controller.ts`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`
+- `/Users/eduardobrito/Desktop/finance-app-backend/DOCS/backend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Run & Verification Result
+
+- Backend: `20/20` Jest suites (`162/162` tests in default TZ & `TZ=Europe/London`), ESLint `0` errors, `nest build` `0` errors, and `4/4` live Supabase Cloud HTTP/RLS smoke checks PASS.
+- Frontend: `npx tsc --noEmit` `0` errors, `6/6` Jest suites (`19/19` tests), `expo lint` `0` errors.
+
+### How to Test This in the Frontend
+
+1. Start the local NestJS backend and sign in as **Eduardo** in the Expo Finance App.
+2. Open **Money Hub → Budgets**, confirm existing monthly budgets load cleanly, temporarily edit and restore a budget amount, and verify Monica does not see personal (`is_shared = false`) budgets.

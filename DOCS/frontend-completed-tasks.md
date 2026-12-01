@@ -1269,3 +1269,63 @@ cd /Users/eduardobrito/Desktop/finance-app && npx tsc --noEmit && npm test && np
 ### Notes / Limitations
 
 - Frontend pickers for weekend/bank-holiday adjustment, Payday vs Calendar cycle mode, and Income Sources management are scheduled for **Phases 10.2 & 11.1**.
+
+
+---
+
+## 2026-12-01 — Phase 4, Milestone 4.2: Backend Shared Budgets & Temporary Holiday Budget Overrides (Frontend Compatibility Verified)
+
+### What Was Changed
+
+- Applied backend migration `20261201163500_shared_budgets_and_temporary_budget_plans.sql` adding `is_shared` & `expense_kind` + partner RLS to `public.budgets` and creating `public.temporary_budget_plans` + `public.temporary_budget_items`.
+- Upgraded `BudgetsModule` (`GET/POST/PUT /budgets`) for shared couple budgets and built `TemporaryBudgetsModule` (`GET/POST/PUT/DELETE /temporary-budgets`, `GET /temporary-budgets/:id/affordability`) passing Section 19 exact-penny holiday checks (`£1,213.27` & `£613.27`) without modifying standard monthly budgets (`Rule F11`).
+- Checked off **Milestone 4.2** in `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`.
+
+### Why It Was Changed
+
+- Enables shared couple budgets and non-destructive holiday month affordability planning while preserving 100% compatibility with the current `BudgetsTab.tsx` screen.
+
+### How It Works
+
+- Existing mobile `BudgetsService` calls hit the upgraded NestJS `/budgets` endpoints seamlessly; Phase 10, Milestone 10.4 will add the Shared toggle and Holiday Override Planner UI on top of `/temporary-budgets`.
+
+### Files Created
+
+- None in frontend repo (backend migration, util, module, and tests added in `finance-app-backend`).
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Added or Updated
+
+- Verified frontend regression suite (`6/6` suites, `19/19` tests) alongside backend `temporary-budgets.service.spec.ts` (`20/20` suites, `162/162` tests) and `4/4` live Supabase Cloud HTTP/RLS smoke checks.
+
+### Tests Run
+
+```bash
+cd /Users/eduardobrito/Desktop/finance-app && npx tsc --noEmit && npm test && npm run lint
+```
+
+### Verification Result
+
+- Frontend TypeScript (`npx tsc --noEmit`): **0 errors**.
+- Frontend Jest: **6/6 suites, 19/19 tests passed**.
+- Frontend ESLint (`expo lint`): **0 errors** (5 pre-existing warnings).
+
+### Frontend Impact
+
+- Zero breaking changes; **Money Hub → Budgets** loads and updates standard monthly budgets cleanly while respecting shared vs personal RLS boundaries.
+
+### How to Test This in the Frontend
+
+1. Start the NestJS backend (`npm run start:dev` in `finance-app-backend`) and launch the Expo Finance App logged in as **Eduardo**.
+2. Open **Money Hub → Budgets** and confirm existing budgets load cleanly without error banners.
+3. Edit a budget amount temporarily, verify the updated value persists after pull-to-refresh, and restore the original amount.
+4. Sign in as **Monica** and open **Money Hub → Budgets** to verify personal budgets (`is_shared = false`) remain hidden while shared budgets appear cleanly.
+
+### Notes / Limitations
+
+- Interactive UI for Shared budget toggling and the Holiday / Temporary Month Override Planner is scheduled for **Phase 10, Milestone 10.4**.
