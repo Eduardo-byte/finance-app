@@ -1672,3 +1672,47 @@ curl -s -m 8 -H "User-Agent: okhttp/4.12.0" -w "\nHTTP %{http_code}\n" https://l
 
 1. Start the local NestJS backend and sign in as **Eduardo** in the Expo Finance App.
 2. Open **Money Hub → Budgets**, confirm existing monthly budgets load cleanly, temporarily edit and restore a budget amount, and verify Monica does not see personal (`is_shared = false`) budgets.
+
+
+---
+
+## 2026-12-01 — Phase 4, Milestone 4.3: Accurate Safe-to-Spend v2 (`Personal` vs `Household` Views + Expandable Breakdown + Section 19 Acceptance Suite)
+
+### What Was Changed
+
+- Created `src/utils/safe-to-spend.util.ts` and upgraded `DashboardController`, `DashboardModule`, and `DashboardSummaryService` (`GET /dashboard/summary?view=personal|household&cycle=payday|calendar`) with 5 distinct metrics (`availableCashToday`, `committedBeforePayday`, `safeToSpendToday`, `projectedBeforePayday`, `projectedAfterPayday`), expandable `safeToSpendBreakdown[]`, strict Personal vs Household isolation (`Rule F4`), zero double-counting (`Rule F8`), and factual `liquidityMetrics` replacing arbitrary `budgetHealth`.
+- Added `test/unit/safe-to-spend-acceptance.spec.ts` verifying **Section 19 Checks 1–4 & 7–8** (`£866.73`, `£1,573.27`, `£873.27`, `£373.27`, `£1,213.27`, `£613.27`) to the exact penny, and checked off **Milestone 4.3** (completing all of **Phase 4**) in `DOCS/PRD.md`.
+
+### Why It Was Changed
+
+- Delivers honest, explainable Safe-to-Spend calculations that never double-count paid bills or overlapping budgets, never expose partner finances in Personal view, and load instantly with calm deterministic insights.
+
+### How It Works
+
+- `calculateSafeToSpendV2()` computes cash today (less pending outflows), unpaid pre-payday bills, deduplicated remaining budgets, unfulfilled savings, buffer, and projected before/after payday balances strictly in integer pence.
+
+### Files Created
+
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/utils/safe-to-spend.util.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/test/unit/safe-to-spend-acceptance.spec.ts`
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/controllers/dashboard.controller.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/module/dashboard.module.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/services/dashboard-summary.service.ts`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`
+- `/Users/eduardobrito/Desktop/finance-app-backend/DOCS/backend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Run & Verification Result
+
+- Backend: `21/21` Jest suites (`167/167` tests in default TZ & `TZ=Europe/London`), ESLint `0` errors, `nest build` `0` errors, and `5/5` live Supabase Cloud smoke checks PASS.
+- Frontend: `npx tsc --noEmit` `0` errors, `6/6` Jest suites (`19/19` tests), `expo lint` `0` errors.
+
+### How to Test This in the Frontend
+
+1. Start the local NestJS backend and sign in as **Eduardo** in the Expo Finance App.
+2. Pull-to-refresh **Dashboard** and verify instant loading, accurate Safe to Spend, and calm emoji-free insights.
+3. Add and delete a small `£10.00` test expense on **Transactions** to confirm Safe to Spend updates and restores accurately.

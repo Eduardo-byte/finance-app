@@ -1329,3 +1329,61 @@ cd /Users/eduardobrito/Desktop/finance-app && npx tsc --noEmit && npm test && np
 ### Notes / Limitations
 
 - Interactive UI for Shared budget toggling and the Holiday / Temporary Month Override Planner is scheduled for **Phase 10, Milestone 10.4**.
+
+
+---
+
+## 2026-12-01 — Phase 4, Milestone 4.3: Backend Safe-to-Spend v2 Engine & Section 19 Acceptance Parity (Frontend Compatibility Verified)
+
+### What Was Changed
+
+- Upgraded backend `GET /dashboard/summary?view=personal|household&cycle=payday|calendar` with deterministic Safe-to-Spend v2 (`safe-to-spend.util.ts`): 5 distinct metrics (`availableCashToday`, `committedBeforePayday`, `safeToSpendToday`, `projectedBeforePayday`, `projectedAfterPayday`), expandable `safeToSpendBreakdown[]`, strict Personal vs Household isolation (`Rule F4`), zero double-counting (`Rule F8`), and factual `liquidityMetrics` + calm deterministic insights replacing the arbitrary `budgetHealth` score.
+- Verified **Section 19 Exact-Penny Acceptance Checks 1–4 & 7–8** (`£866.73`, `£1,573.27`, `£873.27`, `£373.27`, `£1,213.27`, `£613.27`) and checked off **Milestone 4.3** (completing all of **Phase 4**) in `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`.
+
+### Why It Was Changed
+
+- Delivers accurate, explainable Safe-to-Spend math for both Personal and Household views while eliminating slow blocking LLM calls on Dashboard load.
+
+### How It Works
+
+- Existing `DashboardScreen.tsx` continues consuming `GET /dashboard/summary` with 100% backwards-compatible fields (`safeToSpend`, `totalBalance`, `safeToSpendBalance`, `monthlyIncome`, `monthlyExpenses`, `insights`, `partnerDebt`), while all v2 fields are ready for **Phase 10, Milestone 10.1**.
+
+### Files Created
+
+- None in frontend repo (backend engine, service/controller upgrades, and TDD acceptance suite added in `finance-app-backend`).
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Added or Updated
+
+- Verified frontend regression suite (`6/6` suites, `19/19` tests) alongside backend `safe-to-spend-acceptance.spec.ts` (`21/21` suites, `167/167` tests) and `5/5` live Supabase Cloud smoke checks.
+
+### Tests Run
+
+```bash
+cd /Users/eduardobrito/Desktop/finance-app && npx tsc --noEmit && npm test && npm run lint
+```
+
+### Verification Result
+
+- Frontend TypeScript (`npx tsc --noEmit`): **0 errors**.
+- Frontend Jest: **6/6 suites, 19/19 tests passed**.
+- Frontend ESLint (`expo lint`): **0 errors** (5 pre-existing warnings).
+
+### Frontend Impact
+
+- Zero breaking changes; **Dashboard** loads faster with calm, factual deterministic insights and accurate deduplicated Safe-to-Spend calculations.
+
+### How to Test This in the Frontend
+
+1. Start the NestJS backend (`npm run start:dev` in `finance-app-backend`) and launch the Expo Finance App logged in as **Eduardo**.
+2. Open **Dashboard** and pull-to-refresh — verify fast loading, accurate **Safe to Spend**, **Total Balance**, and **Days Until Payday**, and calm emoji-free **Insights** cards.
+3. Add a small test expense on **Transactions**, return to **Dashboard**, confirm **Safe to Spend** updates accurately, then delete the test expense and confirm full restoration.
+
+### Notes / Limitations
+
+- Interactive `Personal ⇄ Household` toggle and tap-to-expand Safe-to-Spend derivation UI will be added in **Phase 10, Milestone 10.1**.

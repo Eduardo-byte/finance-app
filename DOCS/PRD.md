@@ -516,14 +516,14 @@ The roadmap merges all existing and new milestones into ONE sequential execution
 - [x] **Milestone 3.3: Transfers Exclusion & Optional Joint Top-Up Calculator (`GET /household/joint-topup`)**
   - Enforce `type = 'transfer'` exclusion across Dashboard & Analytics (`Rule F5`), protect `emergency_fund` / `credit_card` / `overdraft_limit_minor` from being counted as disposable spending cash, and expose optional `GET /household/joint-topup` supporting fixed £ or % contributions.
 
-#### 🔵 Phase 4: Payday-Cycle Engine, Multiple Income Sources, Safe-to-Spend v2 & Holiday Budget Overrides *(Est. 3–4 days | Depends on: Phase 3)*
+#### 🟢 Phase 4: Payday-Cycle Engine, Multiple Income Sources, Safe-to-Spend v2 & Holiday Budget Overrides — *Done*
 - [x] **Milestone 4.1: `income_sources` Schema & Payday-Cycle Calculator (UK Weekend/Bank-Holiday Aware)**
   - Create `public.income_sources` + profile `payday_weekend_adjustment` & `reporting_cycle_mode` migration and `IncomeSourcesModule` (`GET/POST/PUT/DELETE /income-sources`).
   - Build deterministic `PaydayCycleUtil` computing exact payday-to-payday cycle bounds (e.g., `4th → 4th` with optional `previous_working_day` / `next_working_day` adjustments & manual expected-date overrides) alongside calendar-month mode (`Rule F9`).
 - [x] **Milestone 4.2: Shared Budgets & Temporary Holiday Monthly Budget Overrides (`temporary_budget_plans`)**
   - Add `is_shared` & `expense_kind` (`fixed | variable`) to `public.budgets` + partner RLS; create `public.temporary_budget_plans` and `public.temporary_budget_items` + `TemporaryBudgetsModule`.
   - Compute temporary month affordability (e.g., Holiday abroad month overriding standard UK groceries/fuel while preserving fixed bills, savings target & safety buffer — **never modifying standard monthly budgets**).
-- [ ] **Milestone 4.3: Accurate Safe-to-Spend v2 (`Personal` vs `Household` Views + Expandable Breakdown)**
+- [x] **Milestone 4.3: Accurate Safe-to-Spend v2 (`Personal` vs `Household` Views + Expandable Breakdown)**
   - Upgrade `GET /dashboard/summary?view=personal|household&cycle=payday|calendar`:
     - Strict Personal vs Household isolation (`Rule F4`: never include partner salary or partner bills in Personal view).
     - Zero double-counting (`Rule F8`): skip already-paid bills, never double-count recurring bills inside budgeted categories, exclude emergency savings / credit limits / overdrafts / unreceived income from today's cash.
