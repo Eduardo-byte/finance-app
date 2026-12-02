@@ -1845,3 +1845,136 @@ curl -s -m 8 -H "User-Agent: okhttp/4.12.0" -w "\nHTTP %{http_code}\n" https://l
 2. Optionally set `EXPO_PUBLIC_APP_NAME=Your Custom Name` in `.env` (or in `expo.dev` preview env vars) to verify dynamic renaming without editing code.
 3. Run one fresh `eas build --platform android --profile preview` and install the `.apk` on your phone to see the new **Cadence** icon and name on your Android home screen.
 4. Push both repos to GitHub and inspect the rendered `README.md` landing pages (icon, badges, Mermaid diagrams, tables).
+
+
+---
+
+## 2026-12-02 — Phase 5, Milestone 5.1: `planned_events` Migration, UTC Materialization Engine & Recurring Bill Update/Pay Endpoints
+
+### What Was Changed
+
+- Applied Supabase Cloud migration `20261202114500_planned_events_and_recurring_sharing.sql` creating `public.planned_events` (all 13 event types, unique partial idempotency indexes, `scope <> 'private'` household RLS), adding `transactions.linked_planned_event_id`, and extending `recurring_transactions` with household sharing (`is_shared`, `responsibility_type`, `event_type` + partner RLS).
+- Built `src/utils/calendar-materialization.util.ts` (`advanceRecurringDate`, `resolveEffectiveEventStatus`, `materializeRecurringBillsInRange`, `materializeIncomeSourcesInRange`) and added `PUT /transactions/recurring` + `POST /transactions/recurring/:id/pay` (linked posted transaction, `next_run_date` advance with rollback, 1-to-1 `planned_events` reconciliation).
+- Added `test/unit/calendar-materialization.spec.ts` (13 tests) and checked off **Milestone 5.1** in `DOCS/PRD.md`.
+
+### Why It Was Changed
+
+- Delivers the database foundation, UTC materialization engine, and zero-double-counting bill payment reconciliation required by **Phase 5 (`CalendarModule`)**.
+
+### How It Works
+
+- Paying a recurring bill posts the linked transaction, advances `next_run_date` atomically (with rollback on error), reconciles any matching `planned_events` row to `paid`, and prevents Safe-to-Spend from double-counting the paid occurrence.
+
+### Files Created
+
+- `/Users/eduardobrito/Desktop/finance-app-backend/supabase/migrations/20261202114500_planned_events_and_recurring_sharing.sql`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/utils/calendar-materialization.util.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/test/unit/calendar-materialization.spec.ts`
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/repositories/transactions.repository.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/services/transactions.service.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/controllers/transactions.controller.ts`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`
+- `/Users/eduardobrito/Desktop/finance-app-backend/DOCS/backend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Run & Verification Result
+
+- Backend: `22/22` Jest suites (`180/180` tests in default TZ & `TZ=Europe/London`), ESLint `0` errors, `nest build` `0` errors, and `5/5` live Supabase Cloud HTTP/RLS smoke checks PASS.
+- Frontend: `npx tsc --noEmit` `0` errors, `8/8` Jest suites (`29/29` tests), `expo lint` `0` errors.
+
+### How to Test This in the Frontend
+
+1. Open **Cadence** signed into your account and navigate to **Money Hub → Bills** — confirm recurring bills load ordered by upcoming due date with zero errors.
+2. Temporarily add and delete a small `£5.00` recurring bill and pull-to-refresh **Dashboard** to confirm Safe-to-Spend reflects and restores cleanly.
+3. Verify in your partner's session that private (`is_shared = false`) bills stay hidden.
+
+
+---
+
+## 2026-12-02 — Phase 5, Milestone 5.2: `CalendarModule` CRUD, Status Lifecycle & 1-to-1 Transaction Reconciliation
+
+### What Was Changed
+
+- Built `CalendarModule` (`CalendarRepository`, `CalendarService`, `CalendarController`, `CalendarModule`, registered in `AppModule`) exposing `GET/POST/PUT/DELETE /calendar/events` (with merged deduplicated virtual recurring/income materialization and Personal vs Household isolation) and `POST /calendar/events/:id/reconcile` (strict 1-to-1 reconciliation via existing posted `transaction_id` or `create_transaction: true` with rollback protection).
+- Added `test/unit/calendar-events.spec.ts` (10 tests) and checked off **Milestone 5.2** in `DOCS/PRD.md`.
+
+### Why It Was Changed
+
+- Enables tracking future planned expenses, income, and milestones without prematurely altering balances and guarantees 1-to-1 reconciliation with posted transactions (`Rule F8`).
+
+### How It Works
+
+- `CalendarService` merges persisted `planned_events` with UTC-materialized recurring bills and income occurrences (skipping any persisted `(recurring_id, due_date)` or `(income_source_id, due_date)`), dynamically resolves `due`/`overdue` statuses, and enforces 1-to-1 bidirectional linking (`reconciled_transaction_id` ↔ `linked_planned_event_id`).
+
+### Files Created
+
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/repositories/calendar.repository.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/services/calendar.service.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/controllers/calendar.controller.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/module/calendar.module.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/test/unit/calendar-events.spec.ts`
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/app.module.ts`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`
+- `/Users/eduardobrito/Desktop/finance-app-backend/DOCS/backend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Run & Verification Result
+
+- Backend: `23/23` Jest suites (`190/190` tests in default TZ & `TZ=Europe/London`), ESLint `0` errors, `nest build` `0` errors, and `5/5` live Supabase Cloud HTTP/RLS smoke checks PASS.
+- Frontend: `npx tsc --noEmit` `0` errors, `8/8` Jest suites (`29/29` tests), `expo lint` `0` errors.
+
+### How to Test This in the Frontend
+
+1. Open **Cadence** signed into your account and browse **Dashboard**, **Money Hub → Bills**, and **Transactions** to confirm zero regressions.
+2. Add and delete a small `£5.00` test expense on **Transactions** and pull-to-refresh **Dashboard** to confirm balances update and restore cleanly.
+
+
+---
+
+## 2026-12-02 — Phase 5, Milestone 5.3: Daily Projected Balance Engine & Low/Negative Buffer Highlights (Completes Phase 5)
+
+### What Was Changed
+
+- Extracted shared `computeAvailableSpendableCashMinor()` in `safe-to-spend.util.ts`, built `src/utils/calendar-projection.util.ts` (`calculateDailyCalendarProjection`), wired `GET /calendar/projection?from=&to=&view=personal|household` into `CalendarModule`, `CalendarService`, and `CalendarController`, added `test/unit/calendar.service.spec.ts`, and checked off **Milestone 5.3** (completing all of **Phase 5**) in `DOCS/PRD.md`.
+
+### Why It Was Changed
+
+- Surfaces day-by-day projected balances, lowest-balance dates, and `belowBuffer`/`isNegative` warning flags in exact integer pence anchored to live spendable cash.
+
+### How It Works
+
+- Combines exact spendable starting cash (excluding emergency/savings/credit accounts and deducting pending outflows) with persisted & materialized calendar events across `[from, to]` (carrying forward `[today, from)`), ignoring paid/skipped/cancelled/milestone/transfer cash deltas (`Rule F8`).
+
+### Files Created
+
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/utils/calendar-projection.util.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/test/unit/calendar.service.spec.ts`
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/utils/safe-to-spend.util.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/module/calendar.module.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/services/calendar.service.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/controllers/calendar.controller.ts`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`
+- `/Users/eduardobrito/Desktop/finance-app-backend/DOCS/backend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Run & Verification Result
+
+- Backend: `24/24` Jest suites (`194/194` tests in default TZ & `TZ=Europe/London`), ESLint `0` errors, `nest build` `0` errors, and `4/4` live Supabase Cloud HTTP smoke checks PASS (exact-penny parity with Dashboard `availableCashToday`).
+- Frontend: `npx tsc --noEmit` `0` errors, `8/8` Jest suites (`29/29` tests), `expo lint` `0` errors.
+
+### How to Test This in the Frontend
+
+1. Open **Cadence** signed into your account, pull-to-refresh **Dashboard**, and confirm **Safe to Spend** and **Total Balance** load accurately with zero errors.
+2. Open **Money Hub → Accounts** and **Money Hub → Bills** to verify accounts and recurring bills render cleanly.

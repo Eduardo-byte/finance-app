@@ -1609,3 +1609,180 @@ npm run lint
 ### Notes / Limitations
 
 - Android's launcher icon and home-screen name are baked natively into the `.apk`, so changing `EXPO_PUBLIC_APP_NAME` or icon files requires one `eas build --platform android --profile preview` to update the launcher (whereas the Sign In screen header updates instantly via OTA).
+
+
+---
+
+## 2026-12-02 — Phase 5, Milestone 5.1 Frontend Compatibility Check (`planned_events`, Shared Recurring Bills & Pay Endpoint)
+
+### What Was Changed
+
+- Verified full frontend compatibility after backend **Phase 5, Milestone 5.1** added `public.planned_events`, `transactions.linked_planned_event_id`, shared recurring bill RLS (`is_shared`, `responsibility_type`, `event_type`), `PUT /transactions/recurring`, and `POST /transactions/recurring/:id/pay`.
+- Confirmed zero breaking contract changes in `BillsTab.tsx` or any existing mobile service/store.
+
+### Why It Was Changed
+
+- Guarantees existing recurring bill management in the live mobile app stays 100% compatible while backend Calendar & Reconciliation endpoints roll out ahead of **Phase 11, Milestone 11.1** (`BillsAndCalendarTab.tsx`).
+
+### How It Works
+
+- `GET /transactions/recurring` continues returning the same recurring bill array shape (now ordered by `next_run_date` and automatically including shared household bills via PostgreSQL RLS), while new `PUT /transactions/recurring` and `POST /transactions/recurring/:id/pay` endpoints are ready for Milestone 11.1 UI integration.
+
+### Files Created
+
+- None (backend-only milestone)
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Added or Updated
+
+- Re-ran the full frontend TypeScript, Jest, and ESLint suites alongside backend tests.
+
+### Tests Run
+
+```bash
+cd /Users/eduardobrito/Desktop/finance-app
+npx tsc --noEmit && npm test && npm run lint
+```
+
+### Verification Result
+
+- `npx tsc --noEmit`: **0 errors**.
+- Frontend Jest: **8/8 suites, 29/29 tests passed**.
+- `expo lint`: **0 errors** (5 pre-existing warnings).
+
+### Frontend Impact
+
+- Zero regressions; existing **Money Hub → Bills** tab works cleanly against the upgraded backend and shows recurring bills sorted by upcoming due date.
+
+### How to Test This in the Frontend
+
+1. Launch **Cadence** signed into your account and open **Money Hub → Bills**.
+2. Verify all recurring bills load cleanly ordered by due date with no blank states or API error alerts.
+3. Add and remove a small temporary recurring bill (e.g., `£5.00`) and pull-to-refresh **Dashboard** to confirm Safe-to-Spend reflects and restores cleanly.
+4. Confirm in your partner's session that private recurring bills remain hidden.
+
+### Notes / Limitations
+
+- Interactive **Edit Bill**, **Share with Partner**, and one-tap **Mark Paid** controls will be wired into **Money Hub → Bills & Calendar** during **Phase 11, Milestone 11.1**.
+
+
+---
+
+## 2026-12-02 — Phase 5, Milestone 5.2 Frontend Compatibility Check (`CalendarModule` Events & Reconciliation API)
+
+### What Was Changed
+
+- Verified full frontend compatibility after backend **Phase 5, Milestone 5.2** introduced `CalendarModule` (`GET/POST/PUT/DELETE /calendar/events` and `POST /calendar/events/:id/reconcile`).
+- Confirmed zero breaking changes to existing mobile services, stores, or screens.
+
+### Why It Was Changed
+
+- Ensures the live **Cadence** mobile app stays 100% green as Phase 5 calendar endpoints ship ahead of **Phase 11, Milestone 11.1** (`BillsAndCalendarTab.tsx`).
+
+### How It Works
+
+- All new routes are strictly additive under `/calendar/*`; existing `/dashboard/*`, `/transactions/*`, `/accounts/*`, and `/budgets/*` contracts remain completely unchanged.
+
+### Files Created
+
+- None (backend-only milestone)
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Added or Updated
+
+- Re-ran the full frontend TypeScript, Jest, and ESLint verification gates.
+
+### Tests Run
+
+```bash
+cd /Users/eduardobrito/Desktop/finance-app
+npx tsc --noEmit && npm test && npm run lint
+```
+
+### Verification Result
+
+- `npx tsc --noEmit`: **0 errors**.
+- Frontend Jest: **8/8 suites, 29/29 tests passed**.
+- `expo lint`: **0 errors** (5 pre-existing warnings).
+
+### Frontend Impact
+
+- Zero regressions; ready for **Phase 11, Milestone 11.1** (`BillsAndCalendarTab.tsx`) to wire into `/calendar/events` and `/calendar/events/:id/reconcile`.
+
+### How to Test This in the Frontend
+
+1. Launch **Cadence** signed into your account and navigate across **Dashboard**, **Money Hub → Bills**, and **Transactions**.
+2. Confirm balances, recurring bills, and recent transactions load cleanly with zero error banners.
+3. Add and delete a small `£5.00` test expense on **Transactions**, pull-to-refresh **Dashboard**, and confirm Safe-to-Spend updates and restores cleanly.
+
+### Notes / Limitations
+
+- Interactive calendar views and one-tap event reconciliation UI will be built in **Phase 11, Milestone 11.1**.
+
+
+---
+
+## 2026-12-02 — Phase 5, Milestone 5.3 Frontend Compatibility Check (`GET /calendar/projection` Daily Balance Engine)
+
+### What Was Changed
+
+- Verified full frontend compatibility after backend **Phase 5, Milestone 5.3** added `GET /calendar/projection?from=&to=&view=personal|household` and extracted shared spendable-cash calculation in `safe-to-spend.util.ts`.
+- Confirmed zero breaking changes to existing screens or mobile API clients.
+
+### Why It Was Changed
+
+- Ensures the live **Cadence** mobile app remains regression-free upon completing **Phase 5** ahead of **Phase 11, Milestone 11.1** (`BillsAndCalendarTab.tsx`).
+
+### How It Works
+
+- All existing Dashboard, Accounts, Bills, and Transactions API payloads remain 100% backwards compatible, while `/calendar/projection` is now live and parity-verified with Dashboard `availableCashToday`.
+
+### Files Created
+
+- None (backend-only milestone)
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Added or Updated
+
+- Re-ran the full frontend TypeScript, Jest, and ESLint verification suite.
+
+### Tests Run
+
+```bash
+cd /Users/eduardobrito/Desktop/finance-app
+npx tsc --noEmit && npm test && npm run lint
+```
+
+### Verification Result
+
+- `npx tsc --noEmit`: **0 errors**.
+- Frontend Jest: **8/8 suites, 29/29 tests passed**.
+- `expo lint`: **0 errors** (5 pre-existing warnings).
+
+### Frontend Impact
+
+- Zero regressions; ready for **Phase 11, Milestone 11.1** to display daily projected balances and low-buffer/negative warnings.
+
+### How to Test This in the Frontend
+
+1. Launch **Cadence** signed into your account and pull-to-refresh **Dashboard** — verify **Safe to Spend** and **Total Balance** load accurately with zero error banners.
+2. Browse **Money Hub → Accounts** and **Money Hub → Bills** to verify accounts and recurring bills remain intact.
+
+### Notes / Limitations
+
+- Interactive Calendar daily balance timeline UI will be built in **Phase 11, Milestone 11.1**.

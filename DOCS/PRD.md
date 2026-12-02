@@ -532,13 +532,13 @@ The roadmap merges all existing and new milestones into ONE sequential execution
   - Add TDD suite `test/unit/safe-to-spend-acceptance.spec.ts` passing **Section 19 Acceptance Checks 1–4 & 7–8** to the exact penny (`£866.73`, `£1,573.27`, `£873.27`, `£373.27`, `£1,213.27`, `£613.27`).
 
 #### 🔵 Phase 5: Financial Calendar & Planned Events Reconciliation Engine *(Est. 3–4 days | Depends on: Phase 4)*
-- [ ] **Milestone 5.1: `planned_events` Migration & Recurring/Income Materialization**
+- [x] **Milestone 5.1: `planned_events` Migration & Recurring/Income Materialization**
   - Create `public.planned_events` table + RLS (`scope <> 'private'`, household visibility) + `linked_planned_event_id` FK on `public.transactions`.
   - Upgrade recurring bills (`PUT /transactions/recurring`, `POST /transactions/recurring/:id/pay`) so recurring bills, expected salaries, debt payments, and one-off future expenses project cleanly into `CalendarModule`.
-- [ ] **Milestone 5.2: `CalendarModule` CRUD, Status Lifecycle & 1-to-1 Transaction Reconciliation**
+- [x] **Milestone 5.2: `CalendarModule` CRUD, Status Lifecycle & 1-to-1 Transaction Reconciliation**
   - Expose `GET/POST/PUT/DELETE /calendar/events` supporting statuses (`planned | due | paid | overdue | cancelled | skipped`) and future planned expenses without prematurely creating posted transactions.
   - Implement `POST /calendar/events/:id/reconcile` (links a planned event to a real posted transaction and marks it `paid` so it is never counted twice).
-- [ ] **Milestone 5.3: Daily Projected Balance Engine & Low/Negative Buffer Highlights**
+- [x] **Milestone 5.3: Daily Projected Balance Engine & Low/Negative Buffer Highlights**
   - Expose `GET /calendar/projection?from=&to=&view=personal|household` returning day-by-day scheduled events, end-of-day projected balance, and `belowBuffer` / `isNegative` warning flags.
   - Add `test/unit/calendar.service.spec.ts`.
 
