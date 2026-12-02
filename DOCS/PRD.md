@@ -543,7 +543,7 @@ The roadmap merges all existing and new milestones into ONE sequential execution
   - Add `test/unit/calendar.service.spec.ts`.
 
 #### 🔵 Phase 6: Debt & Credit Management + 0% Balance Transfer Simulator *(Est. 3–4 days | Depends on: Phase 3 & 5)*
-- [ ] **Milestone 6.1: `debts` & `debt_payments` Schema Migration & RLS**
+- [x] **Milestone 6.1: `debts` & `debt_payments` Schema Migration & RLS**
   - Create `public.debts` and `public.debt_payments` with full support for revolving (`credit_card`, `overdraft`) vs fixed-term (`personal_loan`, `vehicle_finance`, `interest_free_instalment`, `bnpl`, `family_loan`, `other`) liabilities, personal vs household `owner_scope`, `apr_bps`, `promo_apr_bps`, `promo_expiry_date`, `min_monthly_payment_minor`, `agreed_monthly_payment_minor`, `expected_completion_date`, and `early_settlement_minor`.
 - [ ] **Milestone 6.2: `DebtsModule` Calculations, Payoff Milestones & Repayment Recording**
   - Build `DebtsController`, `DebtsService`, `DebtsRepository`, `DebtsModule`:

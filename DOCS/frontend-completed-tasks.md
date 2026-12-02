@@ -1786,3 +1786,61 @@ npx tsc --noEmit && npm test && npm run lint
 ### Notes / Limitations
 
 - Interactive Calendar daily balance timeline UI will be built in **Phase 11, Milestone 11.1**.
+
+
+---
+
+## 2026-12-02 — Phase 6, Milestone 6.1 Frontend Compatibility Check (`debts` & `debt_payments` Schema Migration)
+
+### What Was Changed
+
+- Verified full frontend compatibility after applying backend **Phase 6, Milestone 6.1** migration (`public.debts`, `public.debt_payments`, `can_access_debt()`, and `planned_events.debt_id` FK) on Supabase Cloud.
+- Confirmed zero breaking changes to any existing mobile service, store, or screen.
+
+### Why It Was Changed
+
+- Ensures the live **Cadence** mobile app continues operating without regressions as Phase 6 Debt & Credit tables roll out ahead of **Phase 11, Milestone 11.2** (`DebtsTab.tsx`).
+
+### How It Works
+
+- All new tables and constraints are additive; existing tables and REST contracts remain completely unchanged.
+
+### Files Created
+
+- None (backend schema milestone)
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Added or Updated
+
+- Re-ran full frontend TypeScript, Jest, and ESLint verification gates.
+
+### Tests Run
+
+```bash
+cd /Users/eduardobrito/Desktop/finance-app
+npx tsc --noEmit && npm test && npm run lint
+```
+
+### Verification Result
+
+- `npx tsc --noEmit`: **0 errors**.
+- Frontend Jest: **8/8 suites, 29/29 tests passed**.
+- `expo lint`: **0 errors** (5 pre-existing warnings).
+
+### Frontend Impact
+
+- Zero regressions; ready for **Phase 6, Milestones 6.2–6.3** (`DebtsModule` & 0% Balance Transfer Simulator) and **Phase 11, Milestone 11.2** (`DebtsTab.tsx`).
+
+### How to Test This in the Frontend
+
+1. Launch **Cadence** signed into your account and browse **Dashboard**, **Money Hub → Accounts**, and **Transactions**.
+2. Pull-to-refresh **Dashboard** and confirm balances and Safe-to-Spend load cleanly with zero error banners after the live database migration.
+
+### Notes / Limitations
+
+- Interactive Debt & Credit UI (`DebtsTab.tsx` and 0% Balance Transfer simulator modal) will be built in **Phase 11, Milestone 11.2**.

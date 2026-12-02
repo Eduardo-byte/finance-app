@@ -1978,3 +1978,43 @@ curl -s -m 8 -H "User-Agent: okhttp/4.12.0" -w "\nHTTP %{http_code}\n" https://l
 
 1. Open **Cadence** signed into your account, pull-to-refresh **Dashboard**, and confirm **Safe to Spend** and **Total Balance** load accurately with zero errors.
 2. Open **Money Hub → Accounts** and **Money Hub → Bills** to verify accounts and recurring bills render cleanly.
+
+
+---
+
+## 2026-12-02 — Phase 6, Milestone 6.1: `debts` & `debt_payments` Schema Migration & RLS
+
+### What Was Changed
+
+- Created and applied Supabase Cloud migration `20261202143000_debts_and_debt_payments.sql` (`public.debts`, `public.debt_payments`, `can_access_debt()`, strict personal vs household RLS, exact-penny payment breakdown CHECK constraint, and deferred `planned_events.debt_id` FK).
+- Added `src/utils/debt-schema.util.ts` and `test/unit/debts-schema-migration.spec.ts`, and checked off **Milestone 6.1** in `DOCS/PRD.md`.
+
+### Why It Was Changed
+
+- Provides the RLS-protected, integer-pence debt and repayment persistence foundation for **Milestones 6.2 & 6.3** (`DebtsModule` & 0% Balance Transfer Simulator).
+
+### How It Works
+
+- Personal liabilities (`owner_scope = 'personal'`) remain strictly isolated from partners while `owner_scope = 'household'` debts are shared; `debt_payments` enforces `principal_minor + interest_minor + fee_minor = total_minor` in PostgreSQL.
+
+### Files Created
+
+- `/Users/eduardobrito/Desktop/finance-app-backend/supabase/migrations/20261202143000_debts_and_debt_payments.sql`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/utils/debt-schema.util.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/test/unit/debts-schema-migration.spec.ts`
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`
+- `/Users/eduardobrito/Desktop/finance-app-backend/DOCS/backend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Run & Verification Result
+
+- Backend: `25/25` Jest suites (`198/198` tests in default TZ & `TZ=Europe/London`), ESLint `0` errors, `nest build` `0` errors, and `5/5` live Supabase Cloud RLS & constraint checks PASS.
+- Frontend: `npx tsc --noEmit` `0` errors, `8/8` Jest suites (`29/29` tests), `expo lint` `0` errors.
+
+### How to Test This in the Frontend
+
+1. Launch **Cadence** signed into your account and pull-to-refresh **Dashboard**, **Money Hub → Accounts**, and **Transactions** to confirm zero regressions after applying the new `debts` migration live on Supabase Cloud.
