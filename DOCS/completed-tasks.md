@@ -1756,3 +1756,35 @@ curl -s -m 8 -H "User-Agent: okhttp/4.12.0" -w "\nHTTP %{http_code}\n" https://l
 1. Confirm `EXPO_PUBLIC_BACKEND_URL` (`https://your-backend.onrender.com`) and `EXPO_PUBLIC_SUPABASE_*` exist in the **`preview`** environment on `expo.dev` with **`Plain text`** visibility.
 2. Push `finance-app-backend` and `finance-app` to `main`, then run `eas build --platform android --profile preview` once and install the `.apk` on your phone.
 3. Open the app on mobile data, confirm live Dashboard/Transactions load, and verify future pushes to `main` auto-update the installed app via GitHub Actions without reinstalling.
+
+
+---
+
+## 2026-12-02 — Fix `finance-app` `npm ci` Peer Dependency Conflict for EAS Build & GitHub Actions
+
+### What Was Changed
+
+- Aligned `react-test-renderer` to `19.2.0` (matching `react@19.2.0`), removed duplicate `jest`/`jest-expo` from `dependencies` into `devDependencies` in `package.json`, and regenerated `package-lock.json`.
+
+### Why It Was Changed
+
+- Resolved `ERESOLVE` failure during `npm ci --include=dev` on EAS Build (`4e80a739`) and GitHub Actions.
+
+### How It Works
+
+- Strict lockfile installs now succeed cleanly on Expo EAS Build and GitHub Actions runners.
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app/package.json`
+- `/Users/eduardobrito/Desktop/finance-app/package-lock.json`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Run & Verification Result
+
+- `npm ci --include=dev` PASS (`0`), `npx tsc --noEmit` `0` errors, Jest `7/7` suites (`24/24` tests), `expo lint` `0` errors.
+
+### How to Test This in the Frontend
+
+1. Commit & push `package.json` and `package-lock.json` to `main`, confirm GitHub Actions **EAS OTA Update (Preview)** turns green, and re-run `eas build --platform android --profile preview` to download and install the `.apk` on your phone.

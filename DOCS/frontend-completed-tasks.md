@@ -1455,3 +1455,69 @@ eas config --profile preview --platform android --non-interactive
 ### Notes / Limitations
 
 - Native module additions (such as Phase 13's Pixel 11 Kotlin local AI module) or `app.json` version bumps require running a fresh `eas build --platform android --profile preview` once to update the native APK shell.
+
+
+---
+
+## 2026-12-02 — Fix `finance-app` `npm ci` Peer Dependency Conflict for EAS Build & GitHub Actions
+
+### What Was Changed
+
+- Pinned `devDependencies["react-test-renderer"]` from `^19.2.7` to `19.2.0` in `/Users/eduardobrito/Desktop/finance-app/package.json` to match Expo SDK 55's pinned `react@19.2.0`.
+- Removed duplicate test-only `jest` and `jest-expo` entries from runtime `dependencies`, keeping single clean entries (`"jest": "~29.7.0"`, `"jest-expo": "~55.0.19"`) in `devDependencies`.
+- Regenerated `/Users/eduardobrito/Desktop/finance-app/package-lock.json` cleanly and verified the exact EAS Build command `npm ci --include=dev` exits with code `0`.
+
+### Why It Was Changed
+
+- EAS Build (`4e80a739`) and GitHub Actions run strict `npm ci --include=dev`, which failed with `ERESOLVE` because `react-test-renderer@^19.2.7` requires `peer react@"^19.2.7"` while the app uses `react@19.2.0`.
+
+### How It Works
+
+- All runtime and dev peer dependencies now resolve cleanly under strict `npm ci --include=dev` on both EAS Build cloud workers and GitHub Actions `ubuntu-latest` runners.
+
+### Files Created
+
+- None
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app/package.json`
+- `/Users/eduardobrito/Desktop/finance-app/package-lock.json`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Added or Updated
+
+- Verified all existing frontend unit tests (`7/7` suites, `24/24` tests) continue passing after lockfile regeneration.
+
+### Tests Run
+
+```bash
+cd /Users/eduardobrito/Desktop/finance-app
+npm ci --include=dev
+npx tsc --noEmit
+npm test
+npm run lint
+```
+
+### Verification Result
+
+- `npm ci --include=dev`: **PASS (exit code 0, zero ERESOLVE conflicts)**.
+- `npx tsc --noEmit`: **0 errors**.
+- Jest: **7/7 suites, 24/24 tests passed**.
+- `expo lint`: **0 errors** (5 pre-existing warnings).
+
+### Frontend Impact
+
+- Unblocks EAS Build Android `.apk` creation and GitHub Actions automatic Over-the-Air updates; zero runtime UI changes.
+
+### How to Test This in the Frontend
+
+1. Commit and push `package.json` and `package-lock.json` in `finance-app` to `main`.
+2. Open your **GitHub → Actions** tab and confirm **EAS OTA Update (Preview)** passes the `Install dependencies` (`npm ci`) and `Publish OTA update` steps cleanly with a green checkmark.
+3. Run `eas build --platform android --profile preview` in `/Users/eduardobrito/Desktop/finance-app` and verify the `Install dependencies` phase succeeds and produces a downloadable Android `.apk` link/QR code on `expo.dev`.
+4. Install the `.apk` on your phone, open the app, sign in as **Eduardo**, and verify **Dashboard**, **Transactions**, and **Money Hub** load live data from Render + Supabase Cloud cleanly.
+
+### Notes / Limitations
+
+- Remember to commit both `package.json` and `package-lock.json` before running `eas build` so EAS uploads the fixed lockfile.
