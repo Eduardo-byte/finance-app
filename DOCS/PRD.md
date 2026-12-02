@@ -538,7 +538,7 @@ The roadmap merges all existing and new milestones into ONE sequential execution
 - [x] **Milestone 5.2: `CalendarModule` CRUD, Status Lifecycle & 1-to-1 Transaction Reconciliation**
   - Expose `GET/POST/PUT/DELETE /calendar/events` supporting statuses (`planned | due | paid | overdue | cancelled | skipped`) and future planned expenses without prematurely creating posted transactions.
   - Implement `POST /calendar/events/:id/reconcile` (links a planned event to a real posted transaction and marks it `paid` so it is never counted twice).
-- [x] **Milestone 5.3: Daily Projected Balance Engine & Low/Negative Buffer Highlights**
+- [x] **Milestone 5.3: Daily  Projected Balance Engine & Low/Negative Buffer Highlights**
   - Expose `GET /calendar/projection?from=&to=&view=personal|household` returning day-by-day scheduled events, end-of-day projected balance, and `belowBuffer` / `isNegative` warning flags.
   - Add `test/unit/calendar.service.spec.ts`.
 
