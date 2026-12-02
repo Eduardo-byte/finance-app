@@ -1788,3 +1788,60 @@ curl -s -m 8 -H "User-Agent: okhttp/4.12.0" -w "\nHTTP %{http_code}\n" https://l
 ### How to Test This in the Frontend
 
 1. Commit & push `package.json` and `package-lock.json` to `main`, confirm GitHub Actions **EAS OTA Update (Preview)** turns green, and re-run `eas build --platform android --profile preview` to download and install the `.apk` on your phone.
+
+
+---
+
+## 2026-12-02 — Brand Identity (`Cadence`), Custom Generated App Icon Set, Dynamic `.env` Expo Config & Senior-Grade GitHub READMEs (Both Repos)
+
+### What Was Changed
+
+- Branded the product **`Cadence`** with a custom generated obsidian-and-emerald geometric icon set across all 6 platform PNG assets (`icon.png`, Android adaptive foreground/background/monochrome, `splash-icon.png`, `favicon.png`).
+- Added dynamic Expo config (`app.config.js`) reading `EXPO_PUBLIC_APP_NAME` and optional icon/color overrides from `.env` or EAS Environment Variables while preserving `slug`, `android.package`, and EAS Update identity.
+- Added `src/utils/appBranding.ts`, wired the Cadence logo badge & dynamic name into `LoginScreen.tsx`, and added `src/tests/appBranding.spec.ts` (5 unit tests).
+- Authored senior-engineer `README.md` files for both `finance-app` (new) and `finance-app-backend` (replacing NestJS starter boilerplate) with Mermaid architecture diagrams, engineering highlights, setup guides, and zero personal data or secrets.
+
+### Why It Was Changed
+
+- Delivers a polished, configurable mobile brand identity and portfolio-grade GitHub presentation across both repositories.
+
+### How It Works
+
+- `app.config.js` evaluates build-time env branding overrides cleanly on local Expo and EAS cloud builds, while `appBranding.ts` safely resolves runtime brand name and optional HTTPS logo URLs for the Sign In UI.
+
+### Files Created
+
+- `/Users/eduardobrito/Desktop/finance-app/app.config.js`
+- `/Users/eduardobrito/Desktop/finance-app/src/utils/appBranding.ts`
+- `/Users/eduardobrito/Desktop/finance-app/src/tests/appBranding.spec.ts`
+- `/Users/eduardobrito/Desktop/finance-app/README.md`
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app/app.json`
+- `/Users/eduardobrito/Desktop/finance-app/.env.example`
+- `/Users/eduardobrito/Desktop/finance-app/src/screens/LoginScreen.tsx`
+- `/Users/eduardobrito/Desktop/finance-app/assets/icon.png`
+- `/Users/eduardobrito/Desktop/finance-app/assets/android-icon-foreground.png`
+- `/Users/eduardobrito/Desktop/finance-app/assets/android-icon-background.png`
+- `/Users/eduardobrito/Desktop/finance-app/assets/android-icon-monochrome.png`
+- `/Users/eduardobrito/Desktop/finance-app/assets/splash-icon.png`
+- `/Users/eduardobrito/Desktop/finance-app/assets/favicon.png`
+- `/Users/eduardobrito/Desktop/finance-app-backend/README.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app-backend/DOCS/backend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Run & Verification Result
+
+- Expo dynamic config: default `name = "Cadence"`, env-overridden `name = "Cadence Family"`, EAS identity preserved.
+- Privacy/secret scan: **CLEAN** across both READMEs and branding config.
+- Frontend: `npx tsc --noEmit` **0 errors**, Jest **8/8 suites (29/29 tests passed)**, `expo lint` **0 errors** (0 new warnings).
+- Backend: Jest **21/21 suites (167/167 tests passed)** in default TZ & `TZ=Europe/London`, ESLint **0 errors**, `nest build` **0 errors**.
+
+### How to Test This in the Frontend
+
+1. Open the app (locally via `npx expo start` or after pushing to `main` for OTA) and view the **Sign In** screen to verify the new obsidian-and-emerald **Cadence** icon badge and title appear cleanly in both dark and light modes.
+2. Optionally set `EXPO_PUBLIC_APP_NAME=Your Custom Name` in `.env` (or in `expo.dev` preview env vars) to verify dynamic renaming without editing code.
+3. Run one fresh `eas build --platform android --profile preview` and install the `.apk` on your phone to see the new **Cadence** icon and name on your Android home screen.
+4. Push both repos to GitHub and inspect the rendered `README.md` landing pages (icon, badges, Mermaid diagrams, tables).

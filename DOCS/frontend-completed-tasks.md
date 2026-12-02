@@ -1521,3 +1521,91 @@ npm run lint
 ### Notes / Limitations
 
 - Remember to commit both `package.json` and `package-lock.json` before running `eas build` so EAS uploads the fixed lockfile.
+
+
+---
+
+## 2026-12-02 — Brand Identity (`Cadence`), Custom Generated App Icon Set, Dynamic `.env` Expo Config & Portfolio-Grade GitHub `README.md`
+
+### What Was Changed
+
+- Generated a custom obsidian-and-emerald minimalist geometric **`Cadence`** icon set across all 6 platform assets in `assets/` (`icon.png` 1024x1024 RGB, `android-icon-foreground.png` 1024x1024 alpha-matted RGBA centered in Android's safe zone, `android-icon-background.png` 1024x1024 `#091119` RGB, `android-icon-monochrome.png` 432x432 white silhouette RGBA, `splash-icon.png` 1024x1024, and `favicon.png` 48x48).
+- Created `/Users/eduardobrito/Desktop/finance-app/app.config.js` wrapping `app.json` so `EXPO_PUBLIC_APP_NAME`, `EXPO_PUBLIC_APP_ICON`, `EXPO_PUBLIC_ANDROID_ICON_FOREGROUND`, `EXPO_PUBLIC_ANDROID_ICON_BACKGROUND`, `EXPO_PUBLIC_ANDROID_ICON_MONOCHROME`, and `EXPO_PUBLIC_ICON_BG_COLOR` can be overridden via `.env` locally or EAS Environment Variables at build time while preserving `slug: "finance-app"`, `android.package: "com.edbrito.financeapp"`, `extra.eas.projectId`, and `updates.url`.
+- Updated `app.json` defaults (`"name": "Cadence"`, `"backgroundColor": "#091119"`) and documented all branding variables in `.env.example`.
+- Added `/Users/eduardobrito/Desktop/finance-app/src/utils/appBranding.ts` (`getAppName`, `getRemoteBrandIconUrl` with strict `https:` validation) and updated `/Users/eduardobrito/Desktop/finance-app/src/screens/LoginScreen.tsx` (185 lines) to display the Cadence logo badge and configured brand name above `"Welcome Back"`.
+- Added `/Users/eduardobrito/Desktop/finance-app/src/tests/appBranding.spec.ts` (5 unit tests covering default fallback, env override, HTTPS URI validation, dynamic `app.config.js` resolution, and invalid hex color guards).
+- Authored a senior-engineer, portfolio-ready `/Users/eduardobrito/Desktop/finance-app/README.md` with centered app icon header, tech badges, Mermaid architecture diagram, OTA workflow overview, setup instructions, and zero personal data or secrets.
+
+### Why It Was Changed
+
+- Replaces the stock Expo placeholder icon and generic `finance-app` label with a polished, recognizable product identity (`Cadence`) that can be renamed or re-themed via `.env` / EAS Environment Variables, and prepares both GitHub repositories with professional senior-developer documentation.
+
+### How It Works
+
+- Expo CLI and EAS Build automatically execute `app.config.js` with `app.json` as base config and inject any `EXPO_PUBLIC_APP_*` overrides from `.env` or EAS cloud environments. At runtime inside the mobile bundle, `getAppName()` and `getRemoteBrandIconUrl()` use static `process.env.EXPO_PUBLIC_*` defaults so Metro reliably inlines overrides into OTA and APK bundles.
+
+### Files Created
+
+- `/Users/eduardobrito/Desktop/finance-app/app.config.js`
+- `/Users/eduardobrito/Desktop/finance-app/src/utils/appBranding.ts`
+- `/Users/eduardobrito/Desktop/finance-app/src/tests/appBranding.spec.ts`
+- `/Users/eduardobrito/Desktop/finance-app/README.md`
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app/app.json`
+- `/Users/eduardobrito/Desktop/finance-app/.env.example`
+- `/Users/eduardobrito/Desktop/finance-app/src/screens/LoginScreen.tsx`
+- `/Users/eduardobrito/Desktop/finance-app/assets/icon.png`
+- `/Users/eduardobrito/Desktop/finance-app/assets/android-icon-foreground.png`
+- `/Users/eduardobrito/Desktop/finance-app/assets/android-icon-background.png`
+- `/Users/eduardobrito/Desktop/finance-app/assets/android-icon-monochrome.png`
+- `/Users/eduardobrito/Desktop/finance-app/assets/splash-icon.png`
+- `/Users/eduardobrito/Desktop/finance-app/assets/favicon.png`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Added or Updated
+
+- Added `src/tests/appBranding.spec.ts` (5 tests verifying `getAppName`, strict `https:` checking in `getRemoteBrandIconUrl`, dynamic `app.config.js` defaults/overrides, invalid hex rejection, and EAS identity preservation).
+
+### Tests Run
+
+```bash
+cd /Users/eduardobrito/Desktop/finance-app
+npx expo config --type public --json
+EXPO_PUBLIC_APP_NAME="Cadence Family" npx expo config --type public --json
+npx tsc --noEmit
+npm test
+npm run lint
+```
+
+### Verification Result
+
+- Expo dynamic config: Default resolves `"name": "Cadence"`, `"backgroundColor": "#091119"`, all 4 Android adaptive icon layers, `"slug": "finance-app"`, and `"package": "com.edbrito.financeapp"`; env override resolves `"name": "Cadence Family"`.
+- Privacy/secret scan across READMEs and config: **CLEAN** (zero personal names, live project refs, or secrets).
+- `npx tsc --noEmit`: **0 errors**.
+- Frontend Jest: **8/8 suites, 29/29 tests passed**.
+- `expo lint`: **0 errors**, **0 new warnings** (5 pre-existing warnings).
+
+### Frontend Impact
+
+- Sign In screen immediately shows the new **Cadence** emerald-on-obsidian icon and dynamic app name (delivers via OTA on push to `main`). Home-screen icon and Android launcher app label update after running one fresh `eas build --platform android --profile preview`.
+
+### How to Test This in the Frontend
+
+1. **Test inside the running app immediately (local or via OTA):**
+   - Run `npx expo start` in `finance-app` (or push to `main` and reopen your installed preview app after the GitHub Action completes).
+   - Sign out from **Settings** (or open on a fresh launch) to view the **Sign In** screen.
+   - Verify the new dark obsidian-and-emerald **`C`** Cadence logo badge and **"Cadence"** title appear cleanly above **"Welcome Back"** in both dark and light modes (tap the sun/moon toggle top-right to verify contrast in both themes).
+2. **Test `.env` name customization:**
+   - Add `EXPO_PUBLIC_APP_NAME=My Finance` to your local `.env` (or in **expo.dev → Environment variables → `preview`** with `Plain text` visibility) and restart `npx expo start -c` — confirm the Sign In screen title updates to **"My Finance"** automatically without editing code. Remove the line to revert to **`Cadence`**.
+3. **Test the new Android home-screen icon & launcher label:**
+   - Commit your changes in `finance-app`, run `eas build --platform android --profile preview` once, and install the resulting `.apk` on your Android phone.
+   - Confirm the home-screen app icon shows the crisp emerald **`C`** mark centered cleanly inside Android's circle/rounded-square icon mask with no clipping, and the label underneath reads **`Cadence`** (or whatever `EXPO_PUBLIC_APP_NAME` you set in `expo.dev`).
+4. **Test the GitHub presentation:**
+   - Push both repos to GitHub and open `finance-app` and `finance-app-backend` in your browser — confirm the centered Cadence icon, tech badges, rendered Mermaid architecture diagrams, and setup tables display cleanly with zero personal details.
+
+### Notes / Limitations
+
+- Android's launcher icon and home-screen name are baked natively into the `.apk`, so changing `EXPO_PUBLIC_APP_NAME` or icon files requires one `eas build --platform android --profile preview` to update the launcher (whereas the Sign In screen header updates instantly via OTA).
