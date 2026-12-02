@@ -1716,3 +1716,43 @@ curl -s -m 8 -H "User-Agent: okhttp/4.12.0" -w "\nHTTP %{http_code}\n" https://l
 1. Start the local NestJS backend and sign in as **Eduardo** in the Expo Finance App.
 2. Pull-to-refresh **Dashboard** and verify instant loading, accurate Safe to Spend, and calm emoji-free insights.
 3. Add and delete a small `£10.00` test expense on **Transactions** to confirm Safe to Spend updates and restores accurately.
+
+
+---
+
+## 2026-12-02 — Configure Expo EAS Live Deployment & Automatic OTA Update Pipeline
+
+### What Was Changed
+
+- Bound `"environment": "development" | "preview" | "production"` in `eas.json`, added `.github/workflows/eas-update.yml` to publish Over-the-Air updates to the `preview` channel on every push to `main` using `secrets.EXPO_TOKEN`, and added safe startup OTA update helper `src/utils/checkOtaUpdate.ts` wired into `App.tsx`.
+
+### Why It Was Changed
+
+- Keeps the installed Android preview app automatically synchronized with every push to `main` while talking to live Render + Supabase Cloud.
+
+### How It Works
+
+- GitHub Actions runs `eas update --branch preview --environment preview --auto --non-interactive` on every push to `main`, and installed apps run `checkAndApplyOtaUpdate()` safely on startup (no-op in `__DEV__`, web, or offline).
+
+### Files Created
+
+- `/Users/eduardobrito/Desktop/finance-app/.github/workflows/eas-update.yml`
+- `/Users/eduardobrito/Desktop/finance-app/src/utils/checkOtaUpdate.ts`
+- `/Users/eduardobrito/Desktop/finance-app/src/tests/otaUpdate.spec.ts`
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app/eas.json`
+- `/Users/eduardobrito/Desktop/finance-app/App.tsx`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Run & Verification Result
+
+- Frontend: `npx tsc --noEmit` `0` errors, `7/7` Jest suites (`24/24` tests passed), `expo lint` `0` errors, `eas config --profile preview` valid.
+
+### How to Test This in the Frontend
+
+1. Confirm `EXPO_PUBLIC_BACKEND_URL` (`https://your-backend.onrender.com`) and `EXPO_PUBLIC_SUPABASE_*` exist in the **`preview`** environment on `expo.dev` with **`Plain text`** visibility.
+2. Push `finance-app-backend` and `finance-app` to `main`, then run `eas build --platform android --profile preview` once and install the `.apk` on your phone.
+3. Open the app on mobile data, confirm live Dashboard/Transactions load, and verify future pushes to `main` auto-update the installed app via GitHub Actions without reinstalling.

@@ -4,6 +4,7 @@ import { useAuthStore } from "./src/store/useAuthStore";
 import { useSettingsStore } from "./src/store/useSettingsStore";
 import { RootNavigator } from "./src/navigation/RootNavigator";
 import { StatusBar } from "expo-status-bar";
+import { checkAndApplyOtaUpdate } from "./src/utils/checkOtaUpdate";
 
 export default function App() {
   const loadPersistedSession = useAuthStore(
@@ -15,6 +16,7 @@ export default function App() {
     // Load local secure-store persisted session and settings on mount
     loadPersistedSession();
     loadSettings();
+    void checkAndApplyOtaUpdate();
   }, [loadPersistedSession, loadSettings]);
 
   return (

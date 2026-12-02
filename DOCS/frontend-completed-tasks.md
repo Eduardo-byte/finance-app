@@ -1387,3 +1387,71 @@ cd /Users/eduardobrito/Desktop/finance-app && npx tsc --noEmit && npm test && np
 ### Notes / Limitations
 
 - Interactive `Personal ⇄ Household` toggle and tap-to-expand Safe-to-Spend derivation UI will be added in **Phase 10, Milestone 10.1**.
+
+
+---
+
+## 2026-12-02 — Configure Expo EAS Live Deployment & Automatic OTA Update Pipeline
+
+### What Was Changed
+
+- Updated `/Users/eduardobrito/Desktop/finance-app/eas.json` to bind explicit `"environment"` targets (`development`, `preview`, `production`) to each EAS build profile so cloud builds and Over-the-Air updates always inject the matching `expo.dev` environment variables.
+- Created `/Users/eduardobrito/Desktop/finance-app/.github/workflows/eas-update.yml` so every push to `main` (and optional manual `workflow_dispatch`) automatically publishes an Over-the-Air update via `eas update --branch preview --environment preview --auto --non-interactive` using the `EXPO_TOKEN` repository secret.
+- Created `/Users/eduardobrito/Desktop/finance-app/src/utils/checkOtaUpdate.ts` (`checkAndApplyOtaUpdate`) and called it safely on startup in `/Users/eduardobrito/Desktop/finance-app/App.tsx` so installed preview/production apps automatically fetch and reload new OTA updates without ever blocking offline launches or dev mode.
+- Added `/Users/eduardobrito/Desktop/finance-app/src/tests/otaUpdate.spec.ts` (5 unit tests).
+
+### Why It Was Changed
+
+- Enables the Expo mobile app to run live against Render + Supabase Cloud on physical phones and stay automatically up to date on every push to `main` without reinstalling `.apk` files for JS/UI changes.
+
+### How It Works
+
+- Once the Android `.apk` (`eas build --platform android --profile preview`) is installed once on a phone, it listens to the `preview` EAS channel. Every push to `main` triggers GitHub Actions to bundle and upload the new JS bundle to `expo.dev`, and `checkAndApplyOtaUpdate()` applies it on the next app launch.
+
+### Files Created
+
+- `/Users/eduardobrito/Desktop/finance-app/.github/workflows/eas-update.yml`
+- `/Users/eduardobrito/Desktop/finance-app/src/utils/checkOtaUpdate.ts`
+- `/Users/eduardobrito/Desktop/finance-app/src/tests/otaUpdate.spec.ts`
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app/eas.json`
+- `/Users/eduardobrito/Desktop/finance-app/App.tsx`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Added or Updated
+
+- Added `src/tests/otaUpdate.spec.ts` verifying dev/disabled skip guards, no-op when up to date, immediate fetch + reload when an update is available, graceful offline error handling, and `eas.json` / GitHub Actions workflow configuration.
+
+### Tests Run
+
+```bash
+cd /Users/eduardobrito/Desktop/finance-app && npx tsc --noEmit && npm test && npm run lint
+eas config --profile preview --platform android --non-interactive
+```
+
+### Verification Result
+
+- Frontend TypeScript (`npx tsc --noEmit`): **0 errors**.
+- Frontend Jest: **7/7 suites, 24/24 tests passed**.
+- Frontend ESLint (`expo lint`): **0 errors** (5 pre-existing warnings).
+- `eas config --profile preview` validated `eas.json` & `app.json` cleanly (and flagged that `preview` cloud env vars need `Plain text` visibility on `expo.dev`).
+
+### Frontend Impact
+
+- Zero change in local development behavior (`__DEV__` skips OTA checks). Installed preview/production builds now automatically pull live OTA updates pushed to `main`.
+
+### How to Test This in the Frontend
+
+1. On **expo.dev → finance-app → Environment variables**, ensure your `EXPO_PUBLIC_BACKEND_URL` (`https://your-backend.onrender.com`) and `EXPO_PUBLIC_SUPABASE_*` variables have **`preview`** ticked and **Visibility = `Plain text`**.
+2. Commit and push both `finance-app-backend` (to update Render) and `finance-app` (to trigger the first GitHub Actions **EAS OTA Update (Preview)** workflow) to `main`.
+3. Run `eas build --platform android --profile preview` once inside `/Users/eduardobrito/Desktop/finance-app`, scan the resulting QR code on your Android phone, and install the `.apk`.
+4. Open the installed app, sign in as **Eduardo**, and verify **Dashboard**, **Transactions**, and **Money Hub** load live data from Render + Supabase Cloud even on mobile data (off home Wi-Fi).
+5. To test automatic OTA updates: make a tiny visible copy change in `finance-app`, push to `main`, wait ~1 minute for the GitHub Action to turn green, reopen the installed app on your phone, and confirm it automatically reloads with your new change — no `.apk` reinstall needed.
+6. Test an offline edge case: turn on Airplane Mode and open the installed app to confirm `checkAndApplyOtaUpdate()` fails silently and never blocks app startup.
+
+### Notes / Limitations
+
+- Native module additions (such as Phase 13's Pixel 11 Kotlin local AI module) or `app.json` version bumps require running a fresh `eas build --platform android --profile preview` once to update the native APK shell.
