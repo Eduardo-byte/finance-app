@@ -556,7 +556,7 @@ The roadmap merges all existing and new milestones into ONE sequential execution
   - Add `test/unit/debts-and-transfer.spec.ts`.
 
 #### 🔵 Phase 7: Savings Resilience, 24-Month Deterministic Forecasting Engine & What-If Simulator *(Est. 3–4 days | Depends on: Phases 4, 5 & 6)*
-- [ ] **Milestone 7.1: Savings & Emergency Fund Resilience (`SavingsModule` v2)**
+- [x] **Milestone 7.1: Savings & Emergency Fund Resilience (`SavingsModule` v2)**
   - Push migration adding `goal_type`, `monthly_contribution_minor`, `priority`, `linked_account_id`, `is_protected` on `saving_goals` + `saving_goal_contributions` table.
   - Implement `POST /savings/:id/contribute` & `POST /savings/:id/withdraw` (logged as internal transfers — never expense/income!) and `GET /savings/resilience?view=personal|household` computing **Emergency Fund Coverage (months)** vs essential monthly expenses, Protected vs Allocated vs Unallocated savings, planned vs actual net monthly savings, and repeated emergency-withdrawal detection.
 - [ ] **Milestone 7.2: 24-Month Deterministic Cash Flow Forecasting Engine (`ForecastModule`)**

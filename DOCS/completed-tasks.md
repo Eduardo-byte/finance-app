@@ -2108,3 +2108,51 @@ curl -s -m 8 -H "User-Agent: okhttp/4.12.0" -w "\nHTTP %{http_code}\n" https://l
 ### How to Test This in the Frontend
 
 1. Launch **Cadence** signed into your account and pull-to-refresh **Dashboard**, **Money Hub → Accounts**, **Money Hub → Bills**, and **Transactions** to confirm zero regressions.
+
+
+
+---
+
+## 2026-12-03 — Phase 7, Milestone 7.1: Savings & Emergency Fund Resilience (`SavingsModule` v2)
+
+### What Was Changed
+
+- Created and applied Supabase migration `20261203191500_savings_resilience_and_contributions.sql` extending `public.saving_goals` (`goal_type`, `monthly_contribution_minor`, `priority`, `linked_account_id`, `is_protected`) and creating `public.saving_goal_contributions` with non-recursive `can_access_saving_goal()` RLS.
+- Built pure UTC integer-pence `src/utils/savings-resilience.util.ts` (`calculateSavingsResilience`), upgraded `SavingsModule` (`POST /savings/:id/contribute`, `POST /savings/:id/withdraw` as internal `type: 'transfer'` movements with rollback, `GET /savings/resilience?view=personal|household`, `GET /savings/:id/contributions`), wired `emergencyFundMonths` + `savingsResilienceSummary` into `DashboardSummaryService`, added `test/unit/savings-resilience.spec.ts`, and checked off **Milestone 7.1** in `DOCS/PRD.md`.
+
+### Why It Was Changed
+
+- Tracks Emergency Fund coverage in months of essential expenses, cleanly partitions Protected vs Allocated vs Unallocated savings across Personal and Household views, logs savings contributions/withdrawals without distorting consumption or income figures, and flags repeated 90-day emergency/ordinary-cover withdrawals calmly and factually.
+
+### How It Works
+
+- Contributions and withdrawals create internal `type: 'transfer'` transactions when accounts are linked/specified, write signed `saving_goal_contributions` rows, and update `saving_goals.current_amount` with compensating rollback on failure. `calculateSavingsResilience()` computes exact-penny 3-bucket totals, monthly coverage runway, planned vs actual net monthly savings, and 90-day repeated withdrawal alerts.
+
+### Files Created
+
+- `/Users/eduardobrito/Desktop/finance-app-backend/supabase/migrations/20261203191500_savings_resilience_and_contributions.sql`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/utils/savings-resilience.util.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/test/unit/savings-resilience.spec.ts`
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/repositories/savings.repository.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/services/savings.service.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/controllers/savings.controller.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/module/savings.module.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/module/dashboard.module.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/services/dashboard-summary.service.ts`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`
+- `/Users/eduardobrito/Desktop/finance-app-backend/DOCS/backend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Run & Verification Result
+
+- Backend: `28/28` Jest suites (`215/215` tests in default TZ & `TZ=Europe/London`), ESLint `0` errors / `0` warnings, `nest build` `0` errors, and `5/5` live Supabase Cloud HTTP/RLS smoke checks PASS (exact `0.00` penny drift on teardown).
+- Frontend: `npx tsc --noEmit` `0` errors, `8/8` Jest suites (`29/29` tests), `expo lint` `0` errors.
+
+### How to Test This in the Frontend
+
+1. Launch **Cadence** signed into your account and pull-to-refresh **Dashboard** — verify balances, **Safe to Spend**, **Monthly Expenses**, and **Monthly Income** load cleanly with zero errors.
+2. Open **Money Hub → Savings** — confirm existing saving goals display cleanly, create a temporary goal, edit its amount, and delete it to verify full compatibility with the live v2 schema.
