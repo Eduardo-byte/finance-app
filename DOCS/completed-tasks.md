@@ -2018,3 +2018,52 @@ curl -s -m 8 -H "User-Agent: okhttp/4.12.0" -w "\nHTTP %{http_code}\n" https://l
 ### How to Test This in the Frontend
 
 1. Launch **Cadence** signed into your account and pull-to-refresh **Dashboard**, **Money Hub → Accounts**, and **Transactions** to confirm zero regressions after applying the new `debts` migration live on Supabase Cloud.
+
+
+---
+
+## 2026-12-03 — Phase 6, Milestone 6.2: `DebtsModule` Calculations, Payoff Milestones & Repayment Recording
+
+### What Was Changed
+
+- Built `src/utils/debt-calculations.util.ts` (0% promo expiry payoff requirements, amortization simulator, Personal vs Household payoff recovery, Safe-to-Spend unpaid debt calculation, and Calendar debt/promo/completion materialization) and `DebtsModule` (`DebtsRepository`, `DebtsService`, `DebtsController`, `DebtsModule`) exposing `GET/POST/PUT/DELETE /debts`, `GET /debts/summary`, `GET /debts/:id`, `POST /debts/:id/payments` (non-consumption bank transfer link + rollback), and `POST /debts/:id/mark-paid` (preserving full history).
+- Wired `DebtsModule` into `AppModule`, `DashboardModule` / `DashboardSummaryService`, and `CalendarModule` / `CalendarService`, added `test/unit/debts.service.spec.ts`, and checked off **Milestone 6.2** in `DOCS/PRD.md`.
+
+### Why It Was Changed
+
+- Delivers deterministic liability tracking, honest 0% promo cliff warnings, exact monthly disposable income recovered upon loan completion, and non-consumption repayment recording integrated across Safe-to-Spend and Financial Calendar.
+
+### How It Works
+
+- Bank-linked debt repayments post `type: 'transfer'` transactions so checking cash decreases without inflating consumption spending; active unpaid debts due before next payday feed into Safe-to-Spend v2 and project into Financial Calendar up to each loan's completion date.
+
+### Files Created
+
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/utils/debt-calculations.util.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/repositories/debts.repository.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/services/debts.service.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/controllers/debts.controller.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/module/debts.module.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/test/unit/debts.service.spec.ts`
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/app.module.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/module/dashboard.module.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/services/dashboard-summary.service.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/module/calendar.module.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/services/calendar.service.ts`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`
+- `/Users/eduardobrito/Desktop/finance-app-backend/DOCS/backend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Run & Verification Result
+
+- Backend: `26/26` Jest suites (`206/206` tests in default TZ & `TZ=Europe/London`), ESLint `0` errors, `nest build` `0` errors, and `5/5` live Supabase Cloud HTTP/RLS smoke checks PASS.
+- Frontend: `npx tsc --noEmit` `0` errors, `8/8` Jest suites (`29/29` tests), `expo lint` `0` errors.
+
+### How to Test This in the Frontend
+
+1. Launch **Cadence** signed into your account, pull-to-refresh **Dashboard**, and confirm balances, **Safe to Spend**, and **Monthly Expenses** load cleanly with zero error banners.
+2. Browse **Money Hub → Accounts**, **Money Hub → Bills**, and **Transactions** to confirm zero regressions.

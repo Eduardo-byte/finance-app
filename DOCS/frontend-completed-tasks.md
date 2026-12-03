@@ -1844,3 +1844,61 @@ npx tsc --noEmit && npm test && npm run lint
 ### Notes / Limitations
 
 - Interactive Debt & Credit UI (`DebtsTab.tsx` and 0% Balance Transfer simulator modal) will be built in **Phase 11, Milestone 11.2**.
+
+
+---
+
+## 2026-12-03 — Phase 6, Milestone 6.2 Frontend Compatibility Check (`DebtsModule` & Safe-to-Spend / Calendar Wiring)
+
+### What Was Changed
+
+- Verified full frontend compatibility after backend **Phase 6, Milestone 6.2** added `DebtsModule` (`/debts/*`), wired unpaid pre-payday debt commitments and `debtSummary` into `DashboardSummaryService`, and wired debt repayments/promo/completion milestones into `CalendarService`.
+- Confirmed zero breaking changes to existing mobile services, stores, or screens.
+
+### Why It Was Changed
+
+- Guarantees the live **Cadence** mobile app continues operating cleanly while backend debt calculation endpoints roll out ahead of **Phase 11, Milestone 11.2** (`DebtsTab.tsx`).
+
+### How It Works
+
+- All new `/debts/*` endpoints and the `debtSummary` object on `/dashboard/summary` are strictly additive, leaving existing screen payloads intact.
+
+### Files Created
+
+- None (backend-only milestone)
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Added or Updated
+
+- Re-ran the full frontend TypeScript, Jest, and ESLint verification gates.
+
+### Tests Run
+
+```bash
+cd /Users/eduardobrito/Desktop/finance-app
+npx tsc --noEmit && npm test && npm run lint
+```
+
+### Verification Result
+
+- `npx tsc --noEmit`: **0 errors**.
+- Frontend Jest: **8/8 suites, 29/29 tests passed**.
+- `expo lint`: **0 errors** (5 pre-existing warnings).
+
+### Frontend Impact
+
+- Zero regressions; ready for **Phase 11, Milestone 11.2** (`DebtsTab.tsx`) and **Phase 10, Milestone 10.1** (Dashboard quick resilience strip displaying `debtSummary`).
+
+### How to Test This in the Frontend
+
+1. Launch **Cadence** signed into your account and pull-to-refresh **Dashboard** — verify balances, **Safe to Spend**, and **Monthly Expenses** render accurately with zero error banners.
+2. Navigate through **Money Hub → Accounts**, **Money Hub → Bills**, and **Transactions** to confirm smooth operation with zero regressions.
+
+### Notes / Limitations
+
+- Dedicated **Debts** sub-tab UI (`DebtsTab.tsx`) and payment modal will be implemented in **Phase 11, Milestone 11.2**.

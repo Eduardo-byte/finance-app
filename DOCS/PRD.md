@@ -545,7 +545,7 @@ The roadmap merges all existing and new milestones into ONE sequential execution
 #### 🔵 Phase 6: Debt & Credit Management + 0% Balance Transfer Simulator *(Est. 3–4 days | Depends on: Phase 3 & 5)*
 - [x] **Milestone 6.1: `debts` & `debt_payments` Schema Migration & RLS**
   - Create `public.debts` and `public.debt_payments` with full support for revolving (`credit_card`, `overdraft`) vs fixed-term (`personal_loan`, `vehicle_finance`, `interest_free_instalment`, `bnpl`, `family_loan`, `other`) liabilities, personal vs household `owner_scope`, `apr_bps`, `promo_apr_bps`, `promo_expiry_date`, `min_monthly_payment_minor`, `agreed_monthly_payment_minor`, `expected_completion_date`, and `early_settlement_minor`.
-- [ ] **Milestone 6.2: `DebtsModule` Calculations, Payoff Milestones & Repayment Recording**
+- [x] **Milestone 6.2: `DebtsModule` Calculations, Payoff Milestones & Repayment Recording**
   - Build `DebtsController`, `DebtsService`, `DebtsRepository`, `DebtsModule`:
     - Calculate total outstanding liabilities, monthly debt commitments, remaining repayment months, estimated interest cost, **required monthly payment to clear 0% promotional balance before expiry** (never assuming minimum payment clears it!), upcoming promotional deadlines, and **monthly disposable income recovered when each debt finishes**.
     - Implement `POST /debts/:id/payments` (partial, overpayment, settlement — updates `outstanding_balance_minor` and links bank cash flow without counting principal repayment as new consumption spend) and `POST /debts/:id/mark-paid` (retains full historical record).
