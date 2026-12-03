@@ -550,7 +550,7 @@ The roadmap merges all existing and new milestones into ONE sequential execution
     - Calculate total outstanding liabilities, monthly debt commitments, remaining repayment months, estimated interest cost, **required monthly payment to clear 0% promotional balance before expiry** (never assuming minimum payment clears it!), upcoming promotional deadlines, and **monthly disposable income recovered when each debt finishes**.
     - Implement `POST /debts/:id/payments` (partial, overpayment, settlement — updates `outstanding_balance_minor` and links bank cash flow without counting principal repayment as new consumption spend) and `POST /debts/:id/mark-paid` (retains full historical record).
     - Wire debt payments due before payday into Safe-to-Spend v2 and Financial Calendar.
-- [ ] **Milestone 6.3: Deterministic 0% Balance Transfer Simulator (`POST /debts/simulate-balance-transfer`)**
+- [x] **Milestone 6.3: Deterministic 0% Balance Transfer Simulator (`POST /debts/simulate-balance-transfer`)**
   - Calculate transfer fee, new outstanding balance, required monthly payment to clear before new promo expiry, total estimated cost, savings impact, and monthly cash-flow delta.
   - Compare transferring vs paying off from savings or monthly income, and explicitly return `unconfirmedAssumptions[]` (never assuming credit card approval!).
   - Add `test/unit/debts-and-transfer.spec.ts`.

@@ -2067,3 +2067,44 @@ curl -s -m 8 -H "User-Agent: okhttp/4.12.0" -w "\nHTTP %{http_code}\n" https://l
 
 1. Launch **Cadence** signed into your account, pull-to-refresh **Dashboard**, and confirm balances, **Safe to Spend**, and **Monthly Expenses** load cleanly with zero error banners.
 2. Browse **Money Hub → Accounts**, **Money Hub → Bills**, and **Transactions** to confirm zero regressions.
+
+
+---
+
+## 2026-12-03 — Phase 6, Milestone 6.3: Deterministic 0% Balance Transfer Simulator (`POST /debts/simulate-balance-transfer`) (Completes Phase 6)
+
+### What Was Changed
+
+- Built `src/utils/balance-transfer-simulator.util.ts` (`simulateBalanceTransfer`), wired `POST /debts/simulate-balance-transfer` into `DebtsModule`, `DebtsService`, and `DebtsController`, added `test/unit/debts-and-transfer.spec.ts`, and checked off **Milestone 6.3** (completing all of **Phase 6**) in `DOCS/PRD.md`.
+
+### Why It Was Changed
+
+- Gives users a read-only, exact-penny comparison of 0% balance transfers vs current path, paying off from savings (flagging emergency-fund erosion), or paying from monthly income, with explicit `unconfirmedAssumptions[]`.
+
+### How It Works
+
+- Hydrates an RLS-accessible debt and live savings snapshot (or accepts standalone inputs) without mutating any DB table (`mutatedRealData: false`), computing transfer fee, new balance, required monthly payoff, post-promo cliff exposure, and 4-way cost/cashflow deltas.
+
+### Files Created
+
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/utils/balance-transfer-simulator.util.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/test/unit/debts-and-transfer.spec.ts`
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/module/debts.module.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/services/debts.service.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/controllers/debts.controller.ts`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`
+- `/Users/eduardobrito/Desktop/finance-app-backend/DOCS/backend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Run & Verification Result
+
+- Backend: `27/27` Jest suites (`210/210` tests in default TZ & `TZ=Europe/London`), ESLint `0` errors, `nest build` `0` errors, and `4/4` live Supabase Cloud HTTP/RLS smoke checks PASS.
+- Frontend: `npx tsc --noEmit` `0` errors, `8/8` Jest suites (`29/29` tests), `expo lint` `0` errors.
+
+### How to Test This in the Frontend
+
+1. Launch **Cadence** signed into your account and pull-to-refresh **Dashboard**, **Money Hub → Accounts**, **Money Hub → Bills**, and **Transactions** to confirm zero regressions.
