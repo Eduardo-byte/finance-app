@@ -2020,3 +2020,239 @@ npx tsc --noEmit && npm test && npm run lint
 ### Notes / Limitations
 
 - Dedicated **Savings Resilience** cards (Emergency Fund months coverage, Protected/Allocated/Unallocated bars, and Contribute/Withdraw transfer sheet) are scheduled in **Phase 11, Milestone 11.1**.
+
+
+
+---
+
+## 2026-12-04 — Phase 7, Milestone 7.2 Frontend Compatibility Check (`ForecastModule` 24-Month Deterministic Cash Flow Engine)
+
+### What Was Changed
+
+- Verified full frontend compatibility after backend **Phase 7, Milestone 7.2** added `ForecastModule` (`GET /forecast?months=24&view=personal|household&mode=optimistic|expected|conservative&include_daily=true|false`) and verified **PRD Section 19 Acceptance Checks 5 & 6** both in unit tests and live against Supabase Cloud.
+- Confirmed zero breaking changes to any existing mobile screen, service, or store.
+
+### Why It Was Changed
+
+- Keeps **Cadence** 100% regression-free as the deterministic forecasting engine lands ahead of **Phase 11, Milestone 11.6** (`ForecastView.tsx` inside `AnalyticsScreen.tsx`).
+
+### How It Works
+
+- `GET /forecast` is a brand-new, read-only, strictly additive endpoint; all existing routes and response shapes remain untouched.
+
+### Files Created
+
+- None (backend forecasting engine milestone)
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Added or Updated
+
+- Re-ran the full frontend TypeScript, Jest, and Expo ESLint regression gates.
+
+### Tests Run
+
+```bash
+cd /Users/eduardobrito/Desktop/finance-app
+npx tsc --noEmit && npm test && npm run lint
+```
+
+### Verification Result
+
+- `npx tsc --noEmit`: **0 errors**.
+- Frontend Jest: **8/8 suites, 29/29 tests passed**.
+- `expo lint`: **0 errors** (5 pre-existing warnings).
+
+### Frontend Impact
+
+- Zero regressions across **Dashboard**, **Money Hub**, **Transactions**, and **Analytics**. The interactive 3/6/12/24-month forecast view (`ForecastView.tsx`) with Optimistic / Expected / Conservative toggles and tap-to-inspect monthly derivations will be built in **Phase 11, Milestone 11.6**.
+
+### How to Test This in the Frontend
+
+1. Launch **Cadence** signed into your account and pull-to-refresh **Dashboard**, **Money Hub** (`Accounts`, `Budgets`, `Bills`, `Savings`), **Transactions**, and **Analytics**.
+2. Confirm every tab loads cleanly with your live balances and zero API errors or layout issues.
+
+### Notes / Limitations
+
+- Visual **24-Month Forecast** charts and derivation inspection sheets are scheduled in **Phase 11, Milestone 11.6**.
+
+
+
+---
+
+## 2026-12-04 — Phase 7, Milestone 7.3 Frontend Compatibility Check (`ScenariosModule` Isolated What-If Simulator — Completes Phase 7)
+
+### What Was Changed
+
+- Verified full frontend compatibility after backend **Phase 7, Milestone 7.3** applied `20261204131500_financial_scenarios.sql` on Supabase Cloud, added `ScenariosModule` (`GET/POST/PUT/DELETE /scenarios`, `POST /scenarios/simulate`, `POST /scenarios/:id/convert`) supporting all 13 scenario templates + `composite`, and completed all of **Phase 7**.
+- Confirmed zero breaking changes to any existing mobile screen, service, or store.
+
+### Why It Was Changed
+
+- Ensures **Cadence** stays 100% regression-free as Phase 7 finishes and prepares the full What-If simulator API for **Phase 11, Milestone 11.6** (`WhatIfSimulatorView.tsx`).
+
+### How It Works
+
+- All `/scenarios` endpoints and `public.financial_scenarios` are strictly additive; existing screens and API payloads are completely untouched.
+
+### Files Created
+
+- None (backend schema & simulator milestone)
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Added or Updated
+
+- Re-ran the full frontend TypeScript, Jest, and Expo ESLint regression gates.
+
+### Tests Run
+
+```bash
+cd /Users/eduardobrito/Desktop/finance-app
+npx tsc --noEmit && npm test && npm run lint
+```
+
+### Verification Result
+
+- `npx tsc --noEmit`: **0 errors**.
+- Frontend Jest: **8/8 suites, 29/29 tests passed**.
+- `expo lint`: **0 errors** (5 pre-existing warnings).
+
+### Frontend Impact
+
+- Zero regressions across **Dashboard**, **Money Hub**, **Transactions**, and **Analytics**. The interactive **What-If Simulator** tab (`WhatIfSimulatorView.tsx`) with all 13 preset templates and explicit conversion dialog will be built in **Phase 11, Milestone 11.6**.
+
+### How to Test This in the Frontend
+
+1. Launch **Cadence** signed into your account and pull-to-refresh **Dashboard**, **Money Hub** (`Accounts`, `Budgets`, `Bills`, `Savings`), **Transactions**, and **Analytics**.
+2. Confirm every tab loads cleanly with live balances and zero error banners.
+
+### Notes / Limitations
+
+- Interactive **What-If Simulator** UI is scheduled in **Phase 11, Milestone 11.6**.
+
+
+
+---
+
+## 2026-12-04 — Phase 8, Milestone 8.1 Frontend Compatibility Check (`statement_imports` Schema & Local UK Bank Parser Registry)
+
+### What Was Changed
+
+- Verified full frontend compatibility after backend **Phase 8, Milestone 8.1** applied `20261204145500_statement_imports_schema.sql` (`statement_imports` & `statement_import_rows` with `UNIQUE (account_id, file_hash)` and RLS) on Supabase Cloud and built the 100% local Node `StatementParserRegistry` for **HSBC UK**, **Chase UK**, **Revolut UK**, and **Generic UK CSV**.
+- Confirmed zero breaking changes to any existing mobile screen, service, or store.
+
+### Why It Was Changed
+
+- Keeps **Cadence** 100% regression-free as Phase 8 lays the foundation for local privacy-preserving UK bank statement imports (`Rule F12`) ahead of **Phase 11, Milestone 11.4** (`StatementImportModal.tsx`).
+
+### How It Works
+
+- The new tables and local parser modules are strictly additive on the backend; all existing mobile endpoints and schemas remain untouched.
+
+### Files Created
+
+- None (backend schema & local parser registry milestone)
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Added or Updated
+
+- Re-ran the full frontend TypeScript, Jest, and Expo ESLint regression gates.
+
+### Tests Run
+
+```bash
+cd /Users/eduardobrito/Desktop/finance-app
+npx tsc --noEmit && npm test && npm run lint
+```
+
+### Verification Result
+
+- `npx tsc --noEmit`: **0 errors**.
+- Frontend Jest: **8/8 suites, 29/29 tests passed**.
+- `expo lint`: **0 errors** (5 pre-existing warnings).
+
+### Frontend Impact
+
+- Zero regressions across **Dashboard**, **Money Hub**, **Transactions**, and **Analytics**. The interactive **Statement Import & Reconciliation Modal** (`StatementImportModal.tsx`) for HSBC, Chase, and Revolut CSV/PDF files will be wired in **Phase 11, Milestone 11.4**.
+
+### How to Test This in the Frontend
+
+1. Launch **Cadence** signed into your account and pull-to-refresh **Dashboard**, **Money Hub** (`Accounts`, `Budgets`, `Bills`, `Savings`), **Transactions**, and **Analytics**.
+2. Confirm every tab loads cleanly with live balances and zero error banners.
+
+### Notes / Limitations
+
+- Interactive bank statement upload & review queue UI is scheduled in **Phase 11, Milestone 11.4**.
+
+
+
+---
+
+## 2026-12-04 — Phase 8, Milestone 8.2 Frontend Compatibility Check (Deterministic Statement Classifier & Deduplication Engine)
+
+### What Was Changed
+
+- Verified full frontend compatibility after backend **Phase 8, Milestone 8.2** added `merchant-normalizer.util.ts` and `statement-classifier.util.ts` (7-stage deterministic merchant normalization, category suggestion, salary/refund/recurring/planned-event detection, HSBC/Chase/Revolut transfer & credit-card repayment mirror deduplication, `review_required` flagging, and balance reconciliation).
+- Confirmed zero breaking changes to any existing mobile screen, service, or store.
+
+### Why It Was Changed
+
+- Ensures **Cadence** remains 100% regression-free as Phase 8 completes its core classification engine ahead of **Milestone 8.3 (`ImportsModule` API)** and **Phase 11, Milestone 11.4 (`StatementImportModal.tsx`)**.
+
+### How It Works
+
+- Pure backend classification utilities; no existing mobile API contract or schema was altered.
+
+### Files Created
+
+- None (backend classification & deduplication engine milestone)
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Added or Updated
+
+- Re-ran the full frontend TypeScript, Jest, and Expo ESLint regression gates.
+
+### Tests Run
+
+```bash
+cd /Users/eduardobrito/Desktop/finance-app
+npx tsc --noEmit && npm test && npm run lint
+```
+
+### Verification Result
+
+- `npx tsc --noEmit`: **0 errors**.
+- Frontend Jest: **8/8 suites, 29/29 tests passed**.
+- `expo lint`: **0 errors** (5 pre-existing warnings).
+
+### Frontend Impact
+
+- Zero regressions across **Dashboard**, **Money Hub**, **Transactions**, and **Analytics**. The mobile review queue (`StatementImportModal.tsx`) will display these classifications, duplicate badges, `review_required` filters, and balance reconciliation banners in **Phase 11, Milestone 11.4**.
+
+### How to Test This in the Frontend
+
+1. Launch **Cadence** signed into your account and pull-to-refresh **Dashboard**, **Money Hub** (`Accounts`, `Budgets`, `Bills`, `Savings`), **Transactions**, and **Analytics**.
+2. Confirm every tab renders cleanly with live balances and zero API errors.
+
+### Notes / Limitations
+
+- Interactive statement import review UI is scheduled in **Phase 11, Milestone 11.4**.

@@ -559,21 +559,21 @@ The roadmap merges all existing and new milestones into ONE sequential execution
 - [x] **Milestone 7.1: Savings & Emergency Fund Resilience (`SavingsModule` v2)**
   - Push migration adding `goal_type`, `monthly_contribution_minor`, `priority`, `linked_account_id`, `is_protected` on `saving_goals` + `saving_goal_contributions` table.
   - Implement `POST /savings/:id/contribute` & `POST /savings/:id/withdraw` (logged as internal transfers — never expense/income!) and `GET /savings/resilience?view=personal|household` computing **Emergency Fund Coverage (months)** vs essential monthly expenses, Protected vs Allocated vs Unallocated savings, planned vs actual net monthly savings, and repeated emergency-withdrawal detection.
-- [ ] **Milestone 7.2: 24-Month Deterministic Cash Flow Forecasting Engine (`ForecastModule`)**
+- [x] **Milestone 7.2: 24-Month Deterministic Cash Flow Forecasting Engine (`ForecastModule`)**
   - Build `ForecastService` supporting daily & monthly projections for **at least 24 months** (`optimistic | expected | conservative` explicit assumption modes, `personal | household` views).
   - Incorporate current balances, expected income, recurring & planned expenses, variable spending baselines, savings contributions, debt repayments, promo expiry dates, and **automatically stop fixed-term loan repayments after completion date**.
   - Return per-month projected balances, savings, debt, net financial position, monthly disposable income, potential cash shortages, significant milestones, and an inspectable `derivation` breakdown per month.
   - Add TDD suite `test/unit/forecast.service.spec.ts` verifying **Section 19 Acceptance Checks 5 & 6** (Aug 2027 disposable income `+£127.23` in Personal view vs `+£227.23` in Household view!).
-- [ ] **Milestone 7.3: Isolated What-If Scenario Simulator (`ScenariosModule`)**
+- [x] **Milestone 7.3: Isolated What-If Scenario Simulator (`ScenariosModule`)**
   - Create `public.financial_scenarios` migration + `ScenariosModule` (`GET/POST/PUT/DELETE /scenarios`, `POST /scenarios/simulate`, `POST /scenarios/:id/convert`).
   - Support all 13 scenario types (sofa/purchase, vehicle, mobile finance, personal loan, credit payoff, balance transfer, asset sale, savings adjustment, holiday, salary increase, income loss, unexpected repair, debt consolidation) compared side-by-side against the baseline 24-month forecast without mutating real records until explicit conversion confirmation.
   - Add `test/unit/scenarios.service.spec.ts`.
 
 #### 🔵 Phase 8: UK Bank Statement Import & Reconciliation (`HSBC`, `Chase`, `Revolut` PDF/CSV) *(Est. 4–5 days | Depends on: Phases 3, 5 & 6)*
-- [ ] **Milestone 8.1: `statement_imports` & `statement_import_rows` Schema + Extensible Parser Registry**
+- [x] **Milestone 8.1: `statement_imports` & `statement_import_rows` Schema + Extensible Parser Registry**
   - Create migration with `UNIQUE (account_id, file_hash)` and `transactions.import_fingerprint` for 100% idempotency (`Rule F12`).
   - Build an extensible `StatementParserRegistry` with concrete adapters for **HSBC UK**, **Chase UK**, and **Revolut UK** (CSV + PDF text extraction locally in Node — **zero raw statement upload to external AI**).
-- [ ] **Milestone 8.2: Deterministic Classifier, Transfer/Debt Deduplication & Reconciliation Engine**
+- [x] **Milestone 8.2: Deterministic Classifier, Transfer/Debt Deduplication & Reconciliation Engine**
   - Normalize merchant names, suggest categories, detect salaries/income, refunds, recurring bills, **internal transfers across HSBC/Chase/Revolut** (preventing fake income/expense inflation), **credit card repayments** (preventing card statement + checking repayment double-counting), and duplicate fingerprints.
   - Reconcile statement opening vs closing balances and flag low-confidence rows as `review_required`.
 - [ ] **Milestone 8.3: Review Queue & Idempotent Confirmation API (`ImportsModule`)**
