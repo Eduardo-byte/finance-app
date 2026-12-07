@@ -1,342 +1,349 @@
 import React, { useState } from "react";
 import {
-    View,
-    StyleSheet,
-    TextInput,
-    TouchableOpacity,
-    ActivityIndicator,
+  View,
+  StyleSheet,
+  TextInput,
+  TouchableOpacity,
+  ActivityIndicator,
+  Switch,
+  Alert,
 } from "react-native";
-import { Check, Edit2, Sparkles, X } from "lucide-react-native";
+import { Check, Edit2, Landmark, Sparkles, X } from "lucide-react-native";
 import { useAppTheme } from "../../theme";
 import { AppCard } from "../../components/ui/AppCard";
 import { AppText } from "../../components/ui/AppText";
 import { AppBadge } from "../../components/ui/AppBadge";
+import { AiActionDraft } from "../types/ai";
 
-export interface AccountDraft {
-    type: "create_account";
-    name: string;
-    account_type: string;
-    balance: number;
-    confidence: number;
-    needsConfirmation: boolean;
+export interface AccountDraft extends AiActionDraft {
+  type: "create_account";
+  name: string;
+  account_type: string;
+  balance: number;
+  confidence: number;
+  needsConfirmation: boolean;
 }
 
 interface Props {
-    draft: AccountDraft;
-    onConfirm: (updatedDraft: AccountDraft) => Promise<void>;
-    onCancel: () => void;
+  draft: AiActionDraft;
+  onConfirm: (updatedDraft: AiActionDraft) => Promise<void>;
+  onCancel: () => void;
 }
 
 export const AccountDraftCard = ({ draft, onConfirm, onCancel }: Props) => {
-    const { colors, spacing, radius } = useAppTheme();
-    const [isEditing, setIsEditing] = useState(false);
-    const [isSubmitting, setIsLoading] = useState(false);
+  const { colors, spacing, radius } = useAppTheme();
+  const [isEditing, setIsEditing] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-    const [name, setName] = useState(draft.name);
-    const [accountType, setAccountType] = useState(draft.account_type || "bank");
-    const [balance, setBalance] = useState(draft.balance.toString());
+  const [name, setName] = useState(
+    draft.name || String(draft.payload?.name ?? ""),
+  );
+  const [accountType, setAccountType] = useState(
+    draft.account_type || String(draft.payload?.type ?? "bank"),
+  );
+  const [balance, setBalance] = useState(
+    String(draft.balance ?? draft.payload?.balance ?? 0),
+  );
+  const [isJoint, setIsJoint] = useState(
+    Boolean(draft.is_joint ?? draft.payload?.is_joint ?? false),
+  );
 
-    const handleConfirm = async () => {
-        setIsLoading(true);
-        try {
-            const parsedBalance = parseFloat(balance);
-            if (isNaN(parsedBalance)) {
-                alert("Please enter a valid balance");
-                setIsLoading(false);
-                return;
-            }
-            await onConfirm({
-                ...draft,
-                name,
-                account_type: accountType,
-                balance: parsedBalance,
-            });
-        } catch (err) {
-            console.error("Error confirming draft account:", err);
-        } finally {
-            setIsLoading(false);
-        }
-    };
+  const handleConfirm = async () => {
+    const trimmedName = name.trim();
+    if (!trimmedName) {
+      Alert.alert("Missing name", "Please enter an account name.");
+      return;
+    }
+    const parsedBalance = parseFloat(balance);
+    if (isNaN(parsedBalance)) {
+      Alert.alert("Invalid balance", "Please enter a valid starting balance.");
+      return;
+    }
 
-    return (
-        <AppCard
-            variant="elevated"
-            style={[styles.card, { borderColor: colors.primary }]}
+    setIsSubmitting(true);
+    try {
+      await onConfirm({
+        ...draft,
+        actionType: "create_account",
+        type: "create_account",
+        name: trimmedName,
+        account_type: accountType.trim() || "bank",
+        balance: parsedBalance,
+        is_joint: isJoint,
+        payload: {
+          ...(draft.payload || {}),
+          name: trimmedName,
+          type: accountType.trim() || "bank",
+          balance: parsedBalance,
+          is_joint: isJoint,
+        },
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <AppCard
+      variant="elevated"
+      style={[styles.card, { borderColor: colors.primary }]}
+    >
+      <View style={styles.header}>
+        <Sparkles size={15} color={colors.primary} />
+        <AppText
+          variant="caption"
+          weight="bold"
+          color="primary"
+          style={{ marginLeft: spacing.xs, textTransform: "uppercase" }}
         >
-            <View style={styles.header}>
-                <Sparkles size={16} color={colors.primary} />
+          Draft New Account
+        </AppText>
+      </View>
+
+      {isEditing ? (
+        <View style={styles.formContainer}>
+          <View style={styles.fieldRow}>
+            <AppText variant="caption" color="textSecondary" style={styles.fieldLabel}>
+              Name
+            </AppText>
+            <TextInput
+              value={name}
+              onChangeText={setName}
+              style={[
+                styles.input,
+                {
+                  color: colors.textPrimary,
+                  borderColor: colors.border,
+                  borderRadius: radius.md,
+                  backgroundColor: colors.background,
+                },
+              ]}
+            />
+          </View>
+
+          <View style={styles.fieldRow}>
+            <AppText variant="caption" color="textSecondary" style={styles.fieldLabel}>
+              Type
+            </AppText>
+            <TextInput
+              value={accountType}
+              onChangeText={setAccountType}
+              placeholder="bank, credit_card, savings"
+              placeholderTextColor={colors.textSecondary}
+              style={[
+                styles.input,
+                {
+                  color: colors.textPrimary,
+                  borderColor: colors.border,
+                  borderRadius: radius.md,
+                  backgroundColor: colors.background,
+                },
+              ]}
+            />
+          </View>
+
+          <View style={styles.fieldRow}>
+            <AppText variant="caption" color="textSecondary" style={styles.fieldLabel}>
+              Balance (£)
+            </AppText>
+            <TextInput
+              value={balance}
+              onChangeText={setBalance}
+              keyboardType="decimal-pad"
+              style={[
+                styles.input,
+                {
+                  color: colors.textPrimary,
+                  borderColor: colors.border,
+                  borderRadius: radius.md,
+                  backgroundColor: colors.background,
+                },
+              ]}
+            />
+          </View>
+
+          <View style={styles.switchRow}>
+            <AppText variant="caption" color="textSecondary">
+              Joint Account (50/50)
+            </AppText>
+            <Switch
+              value={isJoint}
+              onValueChange={setIsJoint}
+              trackColor={{ false: colors.border, true: colors.primary }}
+              thumbColor="#ffffff"
+            />
+          </View>
+        </View>
+      ) : (
+        <View style={styles.detailsContainer}>
+          <View style={styles.receiptRow}>
+            <View style={{ flex: 1 }}>
+              <AppText variant="caption" color="textSecondary">
+                ACCOUNT NAME
+              </AppText>
+              <View style={styles.nameRow}>
+                <Landmark size={14} color={colors.primary} />
                 <AppText
-                    variant="caption"
-                    weight="bold"
-                    color="primary"
-                    style={{ marginLeft: spacing.xs, textTransform: "uppercase" }}
+                  variant="body"
+                  weight="semibold"
+                  style={{ marginLeft: 6 }}
                 >
-                    AI Generated Account Draft
+                  {name || "Unnamed Account"}
                 </AppText>
+              </View>
             </View>
-            {isEditing ? (
-                <View style={styles.formContainer}>
-                    <View style={styles.fieldRow}>
-                        <AppText
-                            variant="caption"
-                            color="textSecondary"
-                            style={styles.fieldLabel}
-                        >
-                            Account Name
-                        </AppText>
-                        <TextInput
-                            value={name}
-                            onChangeText={setName}
-                            style={[
-                                styles.input,
-                                {
-                                    color: colors.textPrimary,
-                                    borderColor: colors.border,
-                                    borderRadius: radius.md,
-                                    backgroundColor: colors.background,
-                                    paddingHorizontal: spacing.sm,
-                                    paddingVertical: spacing.xs,
-                                },
-                            ]}
-                        />
-                    </View>
-
-                    <View style={styles.fieldRow}>
-                        <AppText
-                            variant="caption"
-                            color="textSecondary"
-                            style={styles.fieldLabel}
-                        >
-                            Account Type
-                        </AppText>
-                        <TextInput
-                            value={accountType}
-                            onChangeText={setAccountType}
-                            placeholder="e.g. bank, credit_card, cash"
-                            style={[
-                                styles.input,
-                                {
-                                    color: colors.textPrimary,
-                                    borderColor: colors.border,
-                                    borderRadius: radius.md,
-                                    backgroundColor: colors.background,
-                                    paddingHorizontal: spacing.sm,
-                                    paddingVertical: spacing.xs,
-                                },
-                            ]}
-                        />
-                    </View>
-
-                    <View style={styles.fieldRow}>
-                        <AppText
-                            variant="caption"
-                            color="textSecondary"
-                            style={styles.fieldLabel}
-                        >
-                            Initial Balance (£)
-                        </AppText>
-                        <TextInput
-                            value={balance}
-                            onChangeText={setBalance}
-                            keyboardType="numeric"
-                            style={[
-                                styles.input,
-                                {
-                                    color: colors.textPrimary,
-                                    borderColor: colors.border,
-                                    borderRadius: radius.md,
-                                    backgroundColor: colors.background,
-                                    paddingHorizontal: spacing.sm,
-                                    paddingVertical: spacing.xs,
-                                },
-                            ]}
-                        />
-                    </View>
-                </View>
-            ) : (
-                <View style={styles.detailsContainer}>
-                    <View style={styles.receiptRow}>
-                        <View style={{ flex: 1 }}>
-                            <AppText variant="caption" color="textSecondary">
-                                ACCOUNT NAME
-                            </AppText>
-                            <AppText
-                                variant="body"
-                                weight="semibold"
-                                style={{ marginTop: 2 }}
-                            >
-                                🏦 {name || "Unnamed Account"}
-                            </AppText>
-                        </View>
-                        <View style={{ alignItems: "flex-end" }}>
-                            <AppText variant="caption" color="textSecondary">
-                                INITIAL BALANCE
-                            </AppText>
-                            <AppText
-                                variant="body"
-                                weight="bold"
-                                style={{
-                                    color: colors.textPrimary,
-                                    marginTop: 2,
-                                }}
-                            >
-                                £{parseFloat(balance || "0").toFixed(2)}
-                            </AppText>
-                        </View>
-                    </View>
-
-                    <View style={styles.metaRow}>
-                        <View>
-                            <AppText variant="caption" color="textSecondary">
-                                ACCOUNT TYPE
-                            </AppText>
-                            <View
-                                style={{
-                                    flexDirection: "row",
-                                    alignItems: "center",
-                                    marginTop: 4,
-                                }}
-                            >
-                                <AppBadge
-                                    label={accountType || "bank"}
-                                    variant="neutral"
-                                />
-                            </View>
-                        </View>
-                    </View>
-                </View>
-            )}
-
-            <View style={[styles.actions, { borderTopColor: colors.border }]}>
-                <TouchableOpacity
-                    onPress={onCancel}
-                    style={[styles.btn, styles.btnCancel]}
-                    disabled={isSubmitting}
-                >
-                    <X size={16} color="#ef4444" />
-                    <AppText
-                        variant="caption"
-                        weight="semibold"
-                        style={{ color: "#ef4444", marginLeft: spacing.xs }}
-                    >
-                        Cancel
-                    </AppText>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                    onPress={() => setIsEditing(!isEditing)}
-                    style={[styles.btn, styles.btnEdit]}
-                    disabled={isSubmitting}
-                >
-                    <Edit2 size={16} color={colors.textSecondary} />
-                    <AppText
-                        variant="caption"
-                        weight="semibold"
-                        style={{ color: colors.textSecondary, marginLeft: spacing.xs }}
-                    >
-                        {isEditing ? "Done" : "Edit"}
-                    </AppText>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                    onPress={handleConfirm}
-                    style={[
-                        styles.btn,
-                        styles.btnConfirm,
-                        { backgroundColor: colors.primary },
-                    ]}
-                    disabled={isSubmitting}
-                >
-                    {isSubmitting ? (
-                        <ActivityIndicator size="small" color="#fff" />
-                    ) : (
-                        <>
-                            <Check size={16} color="#fff" />
-                            <AppText
-                                variant="caption"
-                                weight="semibold"
-                                style={{ color: "#fff", marginLeft: spacing.xs }}
-                            >
-                                Confirm
-                            </AppText>
-                        </>
-                    )}
-                </TouchableOpacity>
+            <View style={{ alignItems: "flex-end" }}>
+              <AppText variant="caption" color="textSecondary">
+                STARTING BALANCE
+              </AppText>
+              <AppText variant="body" weight="bold" style={{ marginTop: 2 }}>
+                £{(parseFloat(balance || "0") || 0).toFixed(2)}
+              </AppText>
             </View>
-        </AppCard>
-    );
+          </View>
+
+          <View style={styles.metaRow}>
+            <AppBadge label={accountType || "bank"} variant="neutral" />
+            {isJoint ? <AppBadge label="Joint 50/50" variant="success" /> : null}
+          </View>
+        </View>
+      )}
+
+      <View
+        style={[
+          styles.actions,
+          { borderTopColor: colors.border, marginTop: spacing.sm, paddingTop: spacing.sm },
+        ]}
+      >
+        <TouchableOpacity
+          onPress={onCancel}
+          style={[
+            styles.btn,
+            styles.outlineBtn,
+            { borderColor: colors.danger, borderRadius: radius.md },
+          ]}
+          disabled={isSubmitting}
+        >
+          <X size={14} color={colors.danger} />
+          <AppText variant="caption" style={{ color: colors.danger, marginLeft: 4 }}>
+            Cancel
+          </AppText>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          onPress={() => setIsEditing((prev) => !prev)}
+          style={[
+            styles.btn,
+            styles.outlineBtn,
+            { borderColor: colors.border, borderRadius: radius.md },
+          ]}
+          disabled={isSubmitting}
+        >
+          <Edit2 size={14} color={colors.textSecondary} />
+          <AppText
+            variant="caption"
+            style={{ color: colors.textSecondary, marginLeft: 4 }}
+          >
+            {isEditing ? "Done" : "Edit"}
+          </AppText>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          onPress={handleConfirm}
+          style={[
+            styles.btn,
+            { backgroundColor: colors.primary, borderRadius: radius.md },
+          ]}
+          disabled={isSubmitting}
+        >
+          {isSubmitting ? (
+            <ActivityIndicator size="small" color="#ffffff" />
+          ) : (
+            <>
+              <Check size={14} color="#ffffff" />
+              <AppText
+                variant="caption"
+                weight="bold"
+                style={{ color: "#ffffff", marginLeft: 4 }}
+              >
+                Confirm
+              </AppText>
+            </>
+          )}
+        </TouchableOpacity>
+      </View>
+    </AppCard>
+  );
 };
 
 const styles = StyleSheet.create({
-    card: {
-        borderWidth: 1.5,
-        marginVertical: 8,
-        padding: 12,
-    },
-    header: {
-        flexDirection: "row",
-        alignItems: "center",
-        marginBottom: 10,
-    },
-    detailsContainer: {
-        marginBottom: 12,
-    },
-    formContainer: {
-        marginBottom: 12,
-        gap: 10,
-    },
-    fieldRow: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-    },
-    fieldLabel: {
-        fontWeight: "600",
-        width: "30%",
-    },
-    input: {
-        width: "65%",
-        borderWidth: 1,
-        height: 36,
-        fontSize: 13,
-    },
-    receiptRow: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        marginBottom: 10,
-    },
-    metaRow: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        marginTop: 4,
-    },
-    actions: {
-        flexDirection: "row",
-        justifyContent: "flex-end",
-        gap: 8,
-        borderTopWidth: 1,
-        paddingTop: 10,
-    },
-    btn: {
-        flexDirection: "row",
-        alignItems: "center",
-        paddingHorizontal: 12,
-        paddingVertical: 6,
-        borderRadius: 6,
-    },
-    btnCancel: {
-        backgroundColor: "#fef2f2",
-    },
-    btnEdit: {
-        backgroundColor: "#f1f5f9",
-    },
-    btnConfirm: {
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.1,
-        shadowRadius: 1.5,
-        elevation: 1,
-    },
+  card: {
+    borderWidth: 1.5,
+    marginVertical: 8,
+    padding: 12,
+    width: "100%",
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 10,
+  },
+  detailsContainer: {
+    gap: 10,
+  },
+  formContainer: {
+    gap: 8,
+  },
+  fieldRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+  fieldLabel: {
+    width: "30%",
+  },
+  input: {
+    flex: 1,
+    borderWidth: 1,
+    fontSize: 13,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+  },
+  switchRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  receiptRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+  },
+  nameRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 2,
+  },
+  metaRow: {
+    flexDirection: "row",
+    gap: 6,
+  },
+  actions: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    borderTopWidth: 1,
+    gap: 8,
+  },
+  btn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    flex: 1,
+  },
+  outlineBtn: {
+    borderWidth: 1,
+  },
 });

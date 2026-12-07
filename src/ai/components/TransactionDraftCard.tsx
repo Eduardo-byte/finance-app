@@ -5,61 +5,77 @@ import {
   TextInput,
   TouchableOpacity,
   ActivityIndicator,
+  Alert,
 } from "react-native";
 import { Check, Edit2, Lock, Users, Sparkles, X } from "lucide-react-native";
 import { useAppTheme } from "../../theme";
 import { AppCard } from "../../components/ui/AppCard";
 import { AppText } from "../../components/ui/AppText";
 import { AppBadge } from "../../components/ui/AppBadge";
-
-interface TransactionDraft {
-  amount: number;
-  description: string;
-  categoryName: string;
-  categoryId?: string;
-  accountId?: string;
-  type:
-    "income" | "expense" | "transfer" | "saving" | "debt_payment" | "refund";
-  scope: "private" | "shared" | "household";
-  confidence: number;
-  needsConfirmation: boolean;
-}
+import { AiActionDraft } from "../types/ai";
 
 interface Props {
-  draft: TransactionDraft;
-  onConfirm: (updatedDraft: TransactionDraft) => Promise<void>;
+  draft: AiActionDraft;
+  onConfirm: (updatedDraft: AiActionDraft) => Promise<void>;
   onCancel: () => void;
 }
+
+const SCOPES: { label: string; value: "household" | "shared" | "private" }[] = [
+  { label: "Household", value: "household" },
+  { label: "Shared", value: "shared" },
+  { label: "Private", value: "private" },
+];
 
 export const TransactionDraftCard = ({ draft, onConfirm, onCancel }: Props) => {
   const { colors, spacing, radius } = useAppTheme();
   const [isEditing, setIsEditing] = useState(false);
-  const [isSubmitting, setIsLoading] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const [amount, setAmount] = useState(draft.amount.toString());
-  const [description, setDescription] = useState(draft.description);
-  const [categoryName, setCategoryName] = useState(draft.categoryName);
-  const [scope, setScope] = useState(draft.scope || "household");
+  const [amount, setAmount] = useState(String(draft.amount ?? 0));
+  const [description, setDescription] = useState(
+    draft.description || String(draft.payload?.note ?? ""),
+  );
+  const [categoryName, setCategoryName] = useState(
+    draft.categoryName || String(draft.payload?.category_name ?? "Uncategorized"),
+  );
+  const [date, setDate] = useState(
+    draft.date ||
+      String(draft.payload?.date ?? new Date().toISOString().split("T")[0]),
+  );
+  const [scope, setScope] = useState<"private" | "shared" | "household">(
+    draft.scope || "household",
+  );
+
+  const txType = draft.type || String(draft.payload?.type ?? "expense");
+
   const handleConfirm = async () => {
-    setIsLoading(true);
+    const parsedAmount = parseFloat(amount);
+    if (isNaN(parsedAmount) || parsedAmount <= 0) {
+      Alert.alert("Invalid amount", "Please enter an amount greater than £0.");
+      return;
+    }
+
+    setIsSubmitting(true);
     try {
-      const parsedAmount = parseFloat(amount);
-      if (isNaN(parsedAmount) || parsedAmount <= 0) {
-        alert("Please enter a valid amount");
-        setIsLoading(false);
-        return;
-      }
       await onConfirm({
         ...draft,
+        actionType: "create_transaction",
         amount: parsedAmount,
-        description,
-        categoryName,
+        description: description.trim(),
+        categoryName: categoryName.trim(),
+        date: date.trim(),
         scope,
+        payload: {
+          ...(draft.payload || {}),
+          amount: parsedAmount,
+          note: description.trim(),
+          category_name: categoryName.trim(),
+          date: date.trim(),
+          scope,
+        },
       });
-    } catch (err) {
-      console.error("Error confirming draft:", err);
     } finally {
-      setIsLoading(false);
+      setIsSubmitting(false);
     }
   };
 
@@ -69,30 +85,30 @@ export const TransactionDraftCard = ({ draft, onConfirm, onCancel }: Props) => {
       style={[styles.card, { borderColor: colors.primary }]}
     >
       <View style={styles.header}>
-        <Sparkles size={16} color={colors.primary} />
-        <AppText
-          variant="caption"
-          weight="bold"
-          color="primary"
-          style={{ marginLeft: spacing.xs, textTransform: "uppercase" }}
-        >
-          AI Generated Draft Receipt
-        </AppText>
+        <View style={styles.headerLeft}>
+          <Sparkles size={15} color={colors.primary} />
+          <AppText
+            variant="caption"
+            weight="bold"
+            color="primary"
+            style={{ marginLeft: spacing.xs, textTransform: "uppercase" }}
+          >
+            Draft Transaction
+          </AppText>
+        </View>
+        <AppBadge label={txType.replace(/_/g, " ")} variant="neutral" />
       </View>
+
       {isEditing ? (
         <View style={styles.formContainer}>
           <View style={styles.fieldRow}>
-            <AppText
-              variant="caption"
-              color="textSecondary"
-              style={styles.fieldLabel}
-            >
+            <AppText variant="caption" color="textSecondary" style={styles.fieldLabel}>
               Amount (£)
             </AppText>
             <TextInput
               value={amount}
               onChangeText={setAmount}
-              keyboardType="numeric"
+              keyboardType="decimal-pad"
               style={[
                 styles.input,
                 {
@@ -100,19 +116,13 @@ export const TransactionDraftCard = ({ draft, onConfirm, onCancel }: Props) => {
                   borderColor: colors.border,
                   borderRadius: radius.md,
                   backgroundColor: colors.background,
-                  paddingHorizontal: spacing.sm,
-                  paddingVertical: spacing.xs,
                 },
               ]}
             />
           </View>
 
           <View style={styles.fieldRow}>
-            <AppText
-              variant="caption"
-              color="textSecondary"
-              style={styles.fieldLabel}
-            >
+            <AppText variant="caption" color="textSecondary" style={styles.fieldLabel}>
               Description
             </AppText>
             <TextInput
@@ -125,19 +135,13 @@ export const TransactionDraftCard = ({ draft, onConfirm, onCancel }: Props) => {
                   borderColor: colors.border,
                   borderRadius: radius.md,
                   backgroundColor: colors.background,
-                  paddingHorizontal: spacing.sm,
-                  paddingVertical: spacing.xs,
                 },
               ]}
             />
           </View>
 
           <View style={styles.fieldRow}>
-            <AppText
-              variant="caption"
-              color="textSecondary"
-              style={styles.fieldLabel}
-            >
+            <AppText variant="caption" color="textSecondary" style={styles.fieldLabel}>
               Category
             </AppText>
             <TextInput
@@ -150,78 +154,77 @@ export const TransactionDraftCard = ({ draft, onConfirm, onCancel }: Props) => {
                   borderColor: colors.border,
                   borderRadius: radius.md,
                   backgroundColor: colors.background,
-                  paddingHorizontal: spacing.sm,
-                  paddingVertical: spacing.xs,
                 },
               ]}
             />
           </View>
+
           <View style={styles.fieldRow}>
-            <AppText
-              variant="caption"
-              color="textSecondary"
-              style={styles.fieldLabel}
-            >
+            <AppText variant="caption" color="textSecondary" style={styles.fieldLabel}>
+              Date
+            </AppText>
+            <TextInput
+              value={date}
+              onChangeText={setDate}
+              placeholder="YYYY-MM-DD"
+              placeholderTextColor={colors.textSecondary}
+              style={[
+                styles.input,
+                {
+                  color: colors.textPrimary,
+                  borderColor: colors.border,
+                  borderRadius: radius.md,
+                  backgroundColor: colors.background,
+                },
+              ]}
+            />
+          </View>
+
+          <View style={styles.scopeSection}>
+            <AppText variant="caption" color="textSecondary" style={{ marginBottom: 4 }}>
               Visibility Scope
             </AppText>
             <View style={styles.scopeButtons}>
-              <TouchableOpacity
-                onPress={() => setScope("household")}
-                style={[
-                  styles.scopeBtn,
-                  {
-                    backgroundColor:
-                      scope === "household"
-                        ? colors.primary
-                        : colors.background,
-                    borderColor: colors.border,
-                    borderTopLeftRadius: radius.md,
-                    borderBottomLeftRadius: radius.md,
-                  },
-                ]}
-              >
-                <Users
-                  size={14}
-                  color={scope === "household" ? "#fff" : colors.textSecondary}
-                />
-                <AppText
-                  variant="caption"
-                  style={{
-                    marginLeft: spacing.xs,
-                    color:
-                      scope === "household" ? "#fff" : colors.textSecondary,
-                  }}
-                >
-                  Household
-                </AppText>
-              </TouchableOpacity>
-              <TouchableOpacity
-                onPress={() => setScope("private")}
-                style={[
-                  styles.scopeBtn,
-                  {
-                    backgroundColor:
-                      scope === "private" ? colors.primary : colors.background,
-                    borderColor: colors.border,
-                    borderTopRightRadius: radius.md,
-                    borderBottomRightRadius: radius.md,
-                  },
-                ]}
-              >
-                <Lock
-                  size={14}
-                  color={scope === "private" ? "#fff" : colors.textSecondary}
-                />
-                <AppText
-                  variant="caption"
-                  style={{
-                    marginLeft: spacing.xs,
-                    color: scope === "private" ? "#fff" : colors.textSecondary,
-                  }}
-                >
-                  Private
-                </AppText>
-              </TouchableOpacity>
+              {SCOPES.map((item) => {
+                const active = scope === item.value;
+                return (
+                  <TouchableOpacity
+                    key={item.value}
+                    onPress={() => setScope(item.value)}
+                    style={[
+                      styles.scopeBtn,
+                      {
+                        backgroundColor: active
+                          ? colors.primary
+                          : colors.background,
+                        borderColor: active ? colors.primary : colors.border,
+                        borderRadius: radius.md,
+                      },
+                    ]}
+                  >
+                    {item.value === "private" ? (
+                      <Lock
+                        size={12}
+                        color={active ? "#ffffff" : colors.textSecondary}
+                      />
+                    ) : (
+                      <Users
+                        size={12}
+                        color={active ? "#ffffff" : colors.textSecondary}
+                      />
+                    )}
+                    <AppText
+                      variant="caption"
+                      style={{
+                        marginLeft: 4,
+                        color: active ? "#ffffff" : colors.textSecondary,
+                      }}
+                    >
+                      {item.label}
+                    </AppText>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
           </View>
         </View>
@@ -230,13 +233,9 @@ export const TransactionDraftCard = ({ draft, onConfirm, onCancel }: Props) => {
           <View style={styles.receiptRow}>
             <View style={{ flex: 1 }}>
               <AppText variant="caption" color="textSecondary">
-                NOTE / DESCRIPTION
+                DESCRIPTION
               </AppText>
-              <AppText
-                variant="body"
-                weight="semibold"
-                style={{ marginTop: 2 }}
-              >
+              <AppText variant="body" weight="semibold" style={{ marginTop: 2 }}>
                 {description || "Untitled Transaction"}
               </AppText>
             </View>
@@ -249,156 +248,85 @@ export const TransactionDraftCard = ({ draft, onConfirm, onCancel }: Props) => {
                 weight="bold"
                 style={{
                   color:
-                    draft.type === "income"
+                    txType === "income" || txType === "refund"
                       ? colors.success
                       : colors.textPrimary,
                   marginTop: 2,
                 }}
               >
-                {draft.type === "income" ? "+" : "-"} £
-                {parseFloat(amount).toFixed(2)}
+                {txType === "income" || txType === "refund" ? "+" : "-"} £
+                {(parseFloat(amount) || 0).toFixed(2)}
               </AppText>
             </View>
           </View>
 
           <View style={styles.metaRow}>
-            <View>
-              <AppText variant="caption" color="textSecondary">
-                CATEGORY
-              </AppText>
-              <View
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  marginTop: 4,
-                }}
-              >
-                <AppBadge
-                  label={categoryName || "Uncategorized"}
-                  variant="neutral"
-                />
-              </View>
-            </View>
-            <View style={{ alignItems: "flex-end" }}>
-              <AppText variant="caption" color="textSecondary">
-                SCOPE
-              </AppText>
-              <View
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  marginTop: 4,
-                }}
-              >
-                {scope === "private" ? (
-                  <View style={{ flexDirection: "row", alignItems: "center" }}>
-                    <Lock
-                      size={12}
-                      color={colors.textSecondary}
-                      style={{ marginRight: 4 }}
-                    />
-                    <AppBadge label="Private" variant="danger" />
-                  </View>
-                ) : (
-                  <View style={{ flexDirection: "row", alignItems: "center" }}>
-                    <Users
-                      size={12}
-                      color={colors.textSecondary}
-                      style={{ marginRight: 4 }}
-                    />
-                    <AppBadge label="Household" variant="success" />
-                  </View>
-                )}
-              </View>
-            </View>
+            <AppBadge label={categoryName || "Uncategorized"} variant="neutral" />
+            <AppBadge label={date} variant="neutral" />
+            <AppBadge
+              label={scope === "private" ? "Private" : scope === "shared" ? "Shared" : "Household"}
+              variant={scope === "private" ? "danger" : "success"}
+            />
           </View>
         </View>
       )}
+
       <View
         style={[
           styles.actionRow,
-          {
-            borderTopColor: colors.border,
-            marginTop: spacing.md,
-            paddingTop: spacing.sm,
-          },
+          { borderTopColor: colors.border, marginTop: spacing.sm, paddingTop: spacing.sm },
         ]}
       >
-        {isEditing ? (
-          <>
-            <TouchableOpacity
-              onPress={() => setIsEditing(false)}
-              style={[
-                styles.btn,
-                styles.cancelBtn,
-                { borderColor: colors.border, borderRadius: radius.md },
-              ]}
-            >
-              <X size={16} color={colors.textSecondary} />
-              <AppText
-                variant="caption"
-                style={{ marginLeft: spacing.xs, color: colors.textSecondary }}
-              >
-                Done Editing
-              </AppText>
-            </TouchableOpacity>
-          </>
-        ) : (
-          <>
-            <TouchableOpacity
-              onPress={onCancel}
-              style={[
-                styles.btn,
-                styles.cancelBtn,
-                { borderColor: colors.danger, borderRadius: radius.md },
-              ]}
-            >
-              <X size={16} color={colors.danger} />
-              <AppText
-                variant="caption"
-                style={{ marginLeft: spacing.xs, color: colors.danger }}
-              >
-                Reject
-              </AppText>
-            </TouchableOpacity>
+        <TouchableOpacity
+          onPress={onCancel}
+          disabled={isSubmitting}
+          style={[
+            styles.btn,
+            styles.outlineBtn,
+            { borderColor: colors.danger, borderRadius: radius.md },
+          ]}
+        >
+          <X size={14} color={colors.danger} />
+          <AppText variant="caption" style={{ marginLeft: 4, color: colors.danger }}>
+            Reject
+          </AppText>
+        </TouchableOpacity>
 
-            <TouchableOpacity
-              onPress={() => setIsEditing(true)}
-              style={[
-                styles.btn,
-                styles.editBtn,
-                { borderColor: colors.border, borderRadius: radius.md },
-              ]}
-            >
-              <Edit2 size={14} color={colors.textSecondary} />
-              <AppText
-                variant="caption"
-                style={{ marginLeft: spacing.xs, color: colors.textSecondary }}
-              >
-                Edit Draft
-              </AppText>
-            </TouchableOpacity>
-          </>
-        )}
+        <TouchableOpacity
+          onPress={() => setIsEditing((prev) => !prev)}
+          disabled={isSubmitting}
+          style={[
+            styles.btn,
+            styles.outlineBtn,
+            { borderColor: colors.border, borderRadius: radius.md },
+          ]}
+        >
+          <Edit2 size={14} color={colors.textSecondary} />
+          <AppText
+            variant="caption"
+            style={{ marginLeft: 4, color: colors.textSecondary }}
+          >
+            {isEditing ? "Done" : "Edit"}
+          </AppText>
+        </TouchableOpacity>
 
         <TouchableOpacity
           onPress={handleConfirm}
           disabled={isSubmitting}
           style={[
             styles.btn,
-            styles.confirmBtn,
             { backgroundColor: colors.primary, borderRadius: radius.md },
           ]}
         >
           {isSubmitting ? (
-            <ActivityIndicator size="small" color="#fff" />
+            <ActivityIndicator size="small" color="#ffffff" />
           ) : (
             <>
-              <Check size={16} color="#fff" />
+              <Check size={14} color="#ffffff" />
               <AppText
                 variant="caption"
                 weight="bold"
-                style={{ marginLeft: spacing.xs, color: "#fff" }}
+                style={{ marginLeft: 4, color: "#ffffff" }}
               >
                 Confirm
               </AppText>
@@ -414,21 +342,27 @@ const styles = StyleSheet.create({
   card: {
     borderWidth: 1.5,
     marginVertical: 8,
+    padding: 12,
     width: "100%",
   },
   header: {
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 12,
+    justifyContent: "space-between",
+    marginBottom: 10,
+  },
+  headerLeft: {
+    flexDirection: "row",
+    alignItems: "center",
   },
   formContainer: {
-    marginVertical: 4,
+    gap: 8,
   },
   fieldRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 8,
+    gap: 8,
   },
   fieldLabel: {
     width: "30%",
@@ -437,51 +371,53 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     flex: 1,
     fontSize: 13,
-    padding: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+  },
+  scopeSection: {
+    marginTop: 2,
   },
   scopeButtons: {
     flexDirection: "row",
-    flex: 1,
+    gap: 6,
   },
   scopeBtn: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    padding: 6,
+    paddingVertical: 6,
+    paddingHorizontal: 8,
     flex: 1,
   },
   detailsContainer: {
-    marginVertical: 4,
+    gap: 10,
   },
   receiptRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    marginBottom: 12,
+    alignItems: "flex-start",
   },
   metaRow: {
     flexDirection: "row",
-    justifyContent: "space-between",
+    flexWrap: "wrap",
+    gap: 6,
   },
   actionRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     borderTopWidth: 1,
+    gap: 8,
   },
   btn: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 12,
+    paddingHorizontal: 10,
     paddingVertical: 8,
     flex: 1,
-    marginHorizontal: 4,
   },
-  cancelBtn: {
+  outlineBtn: {
     borderWidth: 1,
   },
-  editBtn: {
-    borderWidth: 1,
-  },
-  confirmBtn: {},
 });

@@ -13,6 +13,7 @@ import { AppCard } from "../../components/ui/AppCard";
 import { AppText } from "../../components/ui/AppText";
 import { AppButton } from "../../components/ui/AppButton";
 import { Input } from "../../components/ui/Input";
+import { AiRoutingSettingsCard } from "../../ai/components/AiRoutingSettingsCard";
 
 export const SettingsScreen = () => {
   const { user, signOut } = useAuthStore();
@@ -46,6 +47,7 @@ export const SettingsScreen = () => {
       if (data) {
         setPaydayDay(String(data.payday_day ?? 1));
         setMinimumSafeBuffer(String(data.minimum_safe_buffer ?? 0));
+        useSettingsStore.getState().hydrateFromProfile(data);
       }
     } catch (err: any) {
       console.error("Error fetching profile settings:", err.message);
@@ -359,6 +361,9 @@ export const SettingsScreen = () => {
             />
           </View>
         </AppCard>
+
+        {/* AI Provider Priority Order (Auto Mode) */}
+        <AiRoutingSettingsCard />
 
         {/* Payday & Buffer Settings */}
         <AppCard variant="default" style={styles.card}>

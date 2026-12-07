@@ -2806,3 +2806,100 @@ npx tsc --noEmit && npm test && npm run lint
 2. Open **AI Assistant** and ask `"What is my Safe to Spend today?"` — verify the Personal Safe to Spend figure matches your **Dashboard** to the exact penny (`+£2,649.00` instead of Household `£4,149.00`).
 3. Ask `"Simulate buying a £1,200 sofa over 12 months at 0%"` — verify it returns projected GBP (`£`) cash/debt deltas directly on Turn 1 without ghost `"tap Confirm below"` text and without mutating real data.
 4. *(The Universal Editable Draft Card for budgets/debts/goals/deletes, `nextSteps` pills, fixed `AppAiChatModal`, Settings AI Provider Priority Order, and live auto-refresh ship right next in **Milestone 9B.4**.)*
+
+
+
+---
+
+## 2026-12-07 — Phase 9B, Milestone 9B.4: Unified Modular Frontend Copilot (`<500` Lines), Universal Editable Draft Card, Choice/Next-Step Pills, Configurable AI Priority Order in Settings, Live Model Picker Buttons & Auto-Refresh (Completes 100% of Phase 9B!)
+
+### What Was Changed
+
+- **Active Section 4.2 Model Catalog & Typed AI Client:**
+  - Upgraded `/Users/eduardobrito/Desktop/finance-app/src/ai/types/ai.ts` removing all deprecated models (`gemma3:1b`, `gpt-4.1*`, `gpt-4o-mini`, `gemini-2.5-*`, `gemini-3.1-flash-lite`) and adding the active Section 4.2 catalog (`Auto (My Order)`, 4 OpenAI GA, 4 Gemini GA, 4 Mac Local Ollama) plus full types (`AiActionDraft`, `AiConfirmedActionReceipt`, `AiChoiceOption`, `AiModelsDiscoveryResponse`, `AI_PROVIDER_ORDER_PRESETS`) with zero emojis.
+  - Upgraded `/Users/eduardobrito/Desktop/finance-app/src/ai/services/aiChat.ts` with `getModels()` (`GET /ai/models`), typed `chat()` forwarding `providerOrder`, and typed `confirmAction()`.
+- **Persistent AI Settings & Live App Refresh Bus:**
+  - Extended `/Users/eduardobrito/Desktop/finance-app/src/store/useSettingsStore.ts` to persist `aiProviderOrder` (default `['openai', 'gemini', 'ollama']`) and `selectedAiModelId` (default `'auto'`) in `SecureStore`, with `setAiProviderOrder()`, `moveAiProvider(index, 'up' | 'down')`, and `setSelectedAiModelId()`.
+  - Created `/Users/eduardobrito/Desktop/finance-app/src/store/useFinanceRefreshStore.ts` (`triggerRefresh(domain?)`) and subscribed `DashboardScreen.tsx` to `refreshVersion` so confirming any AI draft immediately reloads Dashboard balances and Safe-to-Spend.
+- **Modular AI Copilot UI (`<500` Lines Per File, Zero Emojis, GBP `£`):**
+  - Created `/Users/eduardobrito/Desktop/finance-app/src/ai/components/ModelSelectorBar.tsx` (live `GET /ai/models` tappable buttons with availability indicator dots).
+  - Created `/Users/eduardobrito/Desktop/finance-app/src/ai/components/UniversalActionDraftCard.tsx` (handles all 51 backend actions — budgets, debts, savings, bills, calendar, categories, scenarios, alerts, updates, and red-accent `ShieldAlert` destructive delete/convert confirmations with dynamic inline Edit/Done form).
+  - Created `/Users/eduardobrito/Desktop/finance-app/src/ai/components/ActionReceiptCard.tsx` (unified green confirmation receipt for every confirmed action, permanently fixing the broken receipt display).
+  - Created `/Users/eduardobrito/Desktop/finance-app/src/ai/components/AiMessageBubble.tsx` and `/Users/eduardobrito/Desktop/finance-app/src/ai/components/AiChatThread.tsx` (single shared chat core rendering drafts, receipts, clickable `choices[]`, clickable `nextSteps[]`, `providerUsed · modelUsed` attribution, starter prompts, and clean NestJS error messages).
+  - Created `/Users/eduardobrito/Desktop/finance-app/src/ai/components/AiRoutingSettingsCard.tsx` and mounted it in `SettingsScreen.tsx` (one-tap presets `OpenAI First`, `Local First (Mac On)`, `Gemini First` + custom Up/Down priority controls + live backend provider readiness badges).
+  - Upgraded `TransactionDraftCard.tsx` (Date, Type badge, 3-way Privacy Scope `Household | Shared | Private`, native `Alert.alert`, zero emojis) and `AccountDraftCard.tsx` (Joint 50/50 switch, native `Alert.alert`, zero emojis).
+  - Refactored `AiChatScreen.tsx` (`777 → 97` lines) and `AppAiChatModal.tsx` (`704 → 104` lines) onto the shared `<AiChatThread />` so drafts, choices, next-steps, model buttons, and receipts work 100% identically in both the AI tab and the Dashboard/floating modal.
+  - Cleaned the AI tab header title in `AppNavigator.tsx` (`"AI Assistant"`, zero emoji).
+- Updated `src/tests/useSettingsStore.spec.ts`, added `src/tests/aiFrontend.spec.ts` (including a permanent `<500` line guard on every `.tsx` file under `src/ai/`), and ticked off **Milestone 9B.4** `[x]` in `DOCS/PRD.md`.
+
+### Why It Was Changed
+
+- Completes **100% of Part B2 — Phase 9B**, fixing every frontend AI gap (broken `AppAiChatModal` dropping drafts/choices, missing universal draft card for budgets/debts/deletes, broken confirmation receipts, outdated model list, unconfigurable provider fallback order, and stale Dashboard after AI actions).
+
+### Files Created
+
+- `/Users/eduardobrito/Desktop/finance-app/src/store/useFinanceRefreshStore.ts`
+- `/Users/eduardobrito/Desktop/finance-app/src/ai/components/ModelSelectorBar.tsx`
+- `/Users/eduardobrito/Desktop/finance-app/src/ai/components/UniversalActionDraftCard.tsx`
+- `/Users/eduardobrito/Desktop/finance-app/src/ai/components/ActionReceiptCard.tsx`
+- `/Users/eduardobrito/Desktop/finance-app/src/ai/components/AiMessageBubble.tsx`
+- `/Users/eduardobrito/Desktop/finance-app/src/ai/components/AiChatThread.tsx`
+- `/Users/eduardobrito/Desktop/finance-app/src/ai/components/AiRoutingSettingsCard.tsx`
+- `/Users/eduardobrito/Desktop/finance-app/src/tests/aiFrontend.spec.ts`
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app/src/ai/types/ai.ts`
+- `/Users/eduardobrito/Desktop/finance-app/src/ai/services/aiChat.ts`
+- `/Users/eduardobrito/Desktop/finance-app/src/store/useSettingsStore.ts`
+- `/Users/eduardobrito/Desktop/finance-app/src/ai/components/TransactionDraftCard.tsx`
+- `/Users/eduardobrito/Desktop/finance-app/src/ai/components/AccountDraftCard.tsx`
+- `/Users/eduardobrito/Desktop/finance-app/src/ai/screens/AiChatScreen.tsx`
+- `/Users/eduardobrito/Desktop/finance-app/src/ai/components/AppAiChatModal.tsx`
+- `/Users/eduardobrito/Desktop/finance-app/src/screens/settings/SettingsScreen.tsx`
+- `/Users/eduardobrito/Desktop/finance-app/src/screens/dashboard/DashboardScreen.tsx`
+- `/Users/eduardobrito/Desktop/finance-app/src/navigation/AppNavigator.tsx`
+- `/Users/eduardobrito/Desktop/finance-app/src/tests/useSettingsStore.spec.ts`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app-backend/DOCS/backend-completed-tasks.md`
+
+### Tests Run
+
+```bash
+cd /Users/eduardobrito/Desktop/finance-app
+npx tsc --noEmit && npm test && npm run lint
+npx expo export --platform android --output-dir /tmp/cadence-android-check && rm -rf /tmp/cadence-android-check
+cd /Users/eduardobrito/Desktop/finance-app-backend && npm test
+```
+
+### Verification Result
+
+- Frontend TypeScript (`npx tsc --noEmit`): **0 errors**.
+- Frontend Jest: **11/11 suites, 38/38 tests passed** (including `<500`-line guard across every `.tsx` file in `src/ai/`).
+- Frontend ESLint (`expo lint`): **0 errors** (0 warnings in all `src/ai/` files; only 2 pre-existing repo warnings left).
+- Full Android Metro Export: **2816 modules bundled cleanly** (`assets/icon.png` resolved, zero bundler errors).
+- Backend Jest regression: **41/41 suites, 288/288 tests passed**.
+
+### How to Test This in the Frontend
+
+1. Start the NestJS backend (`npm run start:dev` in `finance-app-backend`) and reload **Cadence** (`r` in Metro or `npm run start` in `finance-app`) on `Pixel_10_Pro` or your phone.
+2. **Test Settings AI Provider Priority Order:**
+   - Tap the **Settings** cog icon from the Dashboard header.
+   - Scroll to the new **AI Provider Priority** card: verify default order is `1. OpenAI Cloud -> 2. Google Gemini -> 3. Local Ollama (Mac)` with live status badges (`Ready` / `Online` / `Offline`).
+   - Tap **Local First (Mac On)** or use the **Up / Down** arrows to reorder, close Settings, reopen Settings (or restart the app), and confirm your chosen order persists. Switch back to **OpenAI First** if desired.
+3. **Test Model Picker Buttons & Full-Parity Drafts in AI Assistant Tab:**
+   - Open the **AI Assistant** tab and scroll the top **Model Selector Bar** (`Auto (My Order)`, `GPT-5.4 Mini`, `Gemini 3.8 Flash`, `Ollama Gemma 4 E4B`, plus any live-discovered Mac Ollama tags). Tap a model chip to talk directly to that model or stay on `Auto (My Order)`.
+   - Tap the starter pill **"Safe to Spend today"** — verify it matches your Dashboard Personal Safe to Spend (`+£2,649.00`) and displays the model name under the message plus clickable **next-step pills**.
+   - Type `"Create a budget"` (missing details) — verify the AI asks calmly and shows clickable **choice buttons** for your real categories instead of guessing.
+   - Tap a category and give an amount (e.g. `"£300 for December 2026"`) — verify **`UniversalActionDraftCard`** renders with **Cancel / Edit / Confirm** buttons! Tap **Edit** to tweak the amount, tap **Confirm**, and verify a green **`ActionReceiptCard`** appears with contextual **next-step pills**!
+   - Now ask `"Delete that budget"` — verify a **red-accent destructive confirmation card** (`Confirm Destructive Action` / `Confirm Delete`) appears before anything is deleted; tap **Confirm Delete** and verify it removes cleanly.
+4. **Test Fixed Dashboard AI Modal & Live Auto-Refresh:**
+   - Go back to **Dashboard** and tap the top **AI sparkle icon** (opens `AppAiChatModal`).
+   - Ask `"Add a £10 coffee expense from HSBC"` — verify `TransactionDraftCard` now renders cleanly inside the modal (previously missing!), tap **Confirm**, close the modal, and confirm your **Dashboard** balance & Safe-to-Spend automatically refreshed without needing to pull-to-refresh! (Delete the test expense afterward via chat or Transactions.)
+
+### Notes / Limitations
+
+- **100% of Part B2 — Phase 9B (Milestones 9B.1–9B.4) is now complete!**
+- Next roadmap milestone starts **Part C (Modular Frontend Integration)** — **Phase 10, Milestone 10.1**: Modular `DashboardScreen.tsx` (`<500` lines) with `SafeToSpendHeroCard`, `ResilienceSummaryRow`, `CoupleLedgerCard`, `CalmAlertsBanner`, and Personal ⇄ Household switcher!

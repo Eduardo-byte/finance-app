@@ -1,0 +1,136 @@
+import * as fs from "fs";
+import * as path from "path";
+import apiClient from "../services/core/apiClient";
+import { AiChatService } from "../ai/services/aiChat";
+import {
+  AI_PROVIDER_ORDER_PRESETS,
+  DEFAULT_AI_PROVIDER_ORDER,
+  DEFAULT_MODELS,
+} from "../ai/types/ai";
+import { useFinanceRefreshStore } from "../store/useFinanceRefreshStore";
+
+jest.mock("../services/core/apiClient", () => ({
+  __esModule: true,
+  default: {
+    get: jest.fn(),
+    post: jest.fn(),
+  },
+}));
+
+describe("Phase 9B, Milestone 9B.4 — Modular Frontend AI Copilot", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    useFinanceRefreshStore.setState({
+      refreshVersion: 0,
+      lastUpdatedDomain: null,
+    });
+  });
+
+  it("enforces Rule F16 active model catalog with zero deprecated models and zero emojis", () => {
+    const bannedPatterns = [
+      "gemma3:1b",
+      "gemini-2.5-",
+      "gemini-3.1-flash-lite",
+      "gemini-3.6-flash",
+      "gpt-4o-mini",
+      "gpt-4.1",
+      "gpt-5-nano",
+    ];
+    const emojiRe = /\p{Extended_Pictographic}/u;
+
+    expect(DEFAULT_AI_PROVIDER_ORDER).toEqual(["openai", "gemini", "ollama"]);
+    expect(AI_PROVIDER_ORDER_PRESETS.map((p) => p.id)).toEqual([
+      "openai_first",
+      "local_first",
+      "gemini_first",
+    ]);
+
+    for (const model of DEFAULT_MODELS) {
+      const lower = model.model.toLowerCase();
+      for (const banned of bannedPatterns) {
+        expect(lower).not.toContain(banned);
+      }
+      expect(emojiRe.test(model.name)).toBe(false);
+      expect(emojiRe.test(model.bestFor)).toBe(false);
+    }
+  });
+
+  it("wires AiChatService.getModels, chat (with providerOrder), and confirmAction to backend routes", async () => {
+    (apiClient.get as jest.Mock).mockResolvedValueOnce({ models: DEFAULT_MODELS });
+    await AiChatService.getModels();
+    expect(apiClient.get).toHaveBeenCalledWith("/ai/models");
+
+    (apiClient.post as jest.Mock).mockResolvedValueOnce({ reply: "OK" });
+    await AiChatService.chat({
+      message: "Show my budgets",
+      history: [],
+      provider: "auto",
+      model: "default",
+      providerOrder: ["ollama", "openai", "gemini"],
+    });
+    expect(apiClient.post).toHaveBeenCalledWith("/ai/chat", {
+      message: "Show my budgets",
+      history: [],
+      provider: "auto",
+      model: "default",
+      providerOrder: ["ollama", "openai", "gemini"],
+    });
+
+    (apiClient.post as jest.Mock).mockResolvedValueOnce({
+      success: true,
+      actionType: "create_budget",
+      domain: "budgets",
+      summary: "Created budget.",
+    });
+    await AiChatService.confirmAction({
+      actionType: "create_budget",
+      payload: { category_name: "Groceries", amount: 400 },
+    });
+    expect(apiClient.post).toHaveBeenCalledWith("/ai/confirm-action", {
+      actionType: "create_budget",
+      payload: { category_name: "Groceries", amount: 400 },
+    });
+  });
+
+  it("triggers live app refresh counter when an AI draft is confirmed", () => {
+    expect(useFinanceRefreshStore.getState().refreshVersion).toBe(0);
+    useFinanceRefreshStore.getState().triggerRefresh("budgets");
+    expect(useFinanceRefreshStore.getState().refreshVersion).toBe(1);
+    expect(useFinanceRefreshStore.getState().lastUpdatedDomain).toBe("budgets");
+  });
+
+  it("enforces the <500 line cap on every TSX file under src/ai/", () => {
+    const aiDir = path.resolve(__dirname, "..", "ai");
+    const tsxFiles: string[] = [];
+
+    const walk = (dir: string) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          walk(full);
+        } else if (entry.name.endsWith(".tsx")) {
+          tsxFiles.push(full);
+        }
+      }
+    };
+    walk(aiDir);
+
+    expect(tsxFiles.length).toBeGreaterThanOrEqual(8);
+    for (const file of tsxFiles) {
+      const lineCount = fs.readFileSync(file, "utf8").split(/\r?\n/).length;
+      expect(lineCount).toBeLessThan(500);
+    }
+  });
+
+  it("forbids local storage (SecureStore / AsyncStorage / localStorage) in user settings & theme stores", () => {
+    const storeFiles = [
+      path.resolve(__dirname, "..", "store", "useSettingsStore.ts"),
+      path.resolve(__dirname, "..", "store", "useThemeStore.ts"),
+    ];
+
+    for (const file of storeFiles) {
+      const source = fs.readFileSync(file, "utf8");
+      expect(source).not.toMatch(/expo-secure-store|SecureStore|AsyncStorage|localStorage/);
+    }
+  });
+});

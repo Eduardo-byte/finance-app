@@ -10,14 +10,24 @@ export default function App() {
   const loadPersistedSession = useAuthStore(
     (state) => state.loadPersistedSession,
   );
+  const isAuthLoading = useAuthStore((state) => state.isLoading);
+  const sessionUserId = useAuthStore((state) => state.session?.user?.id ?? null);
   const loadSettings = useSettingsStore((state) => state.loadSettings);
+  const resetSettings = useSettingsStore((state) => state.resetSettings);
 
   useEffect(() => {
-    // Load local secure-store persisted session and settings on mount
     loadPersistedSession();
-    loadSettings();
     void checkAndApplyOtaUpdate();
-  }, [loadPersistedSession, loadSettings]);
+  }, [loadPersistedSession]);
+
+  useEffect(() => {
+    if (isAuthLoading) return;
+    if (sessionUserId) {
+      void loadSettings();
+    } else {
+      resetSettings();
+    }
+  }, [isAuthLoading, sessionUserId, loadSettings, resetSettings]);
 
   return (
     <NavigationContainer>

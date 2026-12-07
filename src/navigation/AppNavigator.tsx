@@ -64,7 +64,7 @@ const MainTabsNavigator = () => {
         component={AiChatScreen}
         options={{
           title: "AI Assistant",
-          headerTitle: "AI Financial Assistant 🤖",
+          headerTitle: "AI Assistant",
           tabBarIcon: ({ color, size }) => (
             <Sparkles color={color} size={size} />
           ),

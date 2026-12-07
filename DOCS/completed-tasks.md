@@ -2669,3 +2669,26 @@ curl -s -m 8 -H "User-Agent: okhttp/4.12.0" -w "\nHTTP %{http_code}\n" https://l
 1. Restart the NestJS backend (`npm run start:dev`) and open **Cadence** (`AI Assistant` tab).
 2. Ask `"What is my Safe to Spend today?"` (confirm exact Personal view parity with Dashboard) and `"Simulate buying a £1,200 sofa over 12 months at 0%"` (confirm Turn 1 GBP projection with zero ghost Confirm text).
 3. Next milestone (**9B.4**) upgrades the mobile chat UI with the Universal Editable Draft Card, `nextSteps` pills, fixed `AppAiChatModal`, Settings AI Provider Priority Order, and live Dashboard auto-refresh.
+
+
+
+---
+
+## 2026-12-07 — Phase 9B, Milestone 9B.4: Unified Modular Frontend Copilot (`<500` Lines), Universal Draft Card, Settings AI Priority Order & Live Auto-Refresh (Completes Phase 9B!)
+
+### What Was Changed
+
+- Upgraded `src/ai/types/ai.ts`, `src/ai/services/aiChat.ts`, and `src/store/useSettingsStore.ts` with active Section 4.2 models (zero deprecated models, zero emojis), persisted `aiProviderOrder` (`openai -> gemini -> ollama` default) & `selectedAiModelId`, and live `GET /ai/models` discovery.
+- Built modular `<500`-line AI components (`ModelSelectorBar`, `UniversalActionDraftCard` with red destructive warnings + inline editing, `ActionReceiptCard`, `AiMessageBubble`, `AiChatThread`, `AiRoutingSettingsCard`), upgraded `TransactionDraftCard` & `AccountDraftCard`, refactored `AiChatScreen` (`777 → 97` lines) and `AppAiChatModal` (`704 → 104` lines) onto the single shared `<AiChatThread />`, and wired `useFinanceRefreshStore` into `DashboardScreen` for instant post-confirm refresh.
+- Added `src/tests/aiFrontend.spec.ts` (including permanent `<500`-line guard for `src/ai/`), updated `src/tests/useSettingsStore.spec.ts`, and ticked off **Milestone 9B.4** `[x]` in `DOCS/PRD.md` (**100% of Phase 9B complete!**).
+
+### Verification Result
+
+- Frontend: `npx tsc --noEmit` **0 errors**, **11/11** Jest suites (**38/38** tests passed), `expo lint` **0 errors** (0 warnings in `src/ai/`), full Android Metro export **2816 modules bundled cleanly**.
+- Backend: **41/41** Jest suites (**288/288** tests passed).
+
+### How to Test This in the Frontend
+
+1. Run the NestJS backend and reload **Cadence** in Expo Go (`Pixel_10_Pro` or phone).
+2. Configure your preferred fallback chain in **Settings → AI Provider Priority** (`OpenAI First`, `Local First`, `Gemini First`, or custom Up/Down).
+3. Test the **AI Assistant** tab and **Dashboard AI modal**: tap model picker buttons, ask to create/edit/delete a budget or log an expense, verify `UniversalActionDraftCard` / `TransactionDraftCard`, red destructive delete warnings, green `ActionReceiptCard`, clickable `choices` / `nextSteps` pills, and automatic Dashboard reload after confirm.
