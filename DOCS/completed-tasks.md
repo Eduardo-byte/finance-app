@@ -2692,3 +2692,47 @@ curl -s -m 8 -H "User-Agent: okhttp/4.12.0" -w "\nHTTP %{http_code}\n" https://l
 1. Run the NestJS backend and reload **Cadence** in Expo Go (`Pixel_10_Pro` or phone).
 2. Configure your preferred fallback chain in **Settings → AI Provider Priority** (`OpenAI First`, `Local First`, `Gemini First`, or custom Up/Down).
 3. Test the **AI Assistant** tab and **Dashboard AI modal**: tap model picker buttons, ask to create/edit/delete a budget or log an expense, verify `UniversalActionDraftCard` / `TransactionDraftCard`, red destructive delete warnings, green `ActionReceiptCard`, clickable `choices` / `nextSteps` pills, and automatic Dashboard reload after confirm.
+
+
+---
+
+## 2026-12-07 — Persist All User AI & UI Preferences in Supabase (`public.profiles`, Zero Local Storage)
+
+### What Was Changed
+
+- Added Supabase migration `supabase/migrations/20261207163000_user_ai_and_ui_preferences.sql` adding `show_ai_insights`, `ai_provider_order`, `selected_ai_model_id`, and `theme_mode` to `public.profiles` with strict `CHECK` constraints and owner-only `UPDATE` RLS.
+- Extended NestJS `User` domain (`user.dto.ts`, `user.repository.ts`, `user.mapper.ts`, `user.service.ts`) on `GET/PUT /user/profile` and wired `AiChatService` to fall back to `profiles.ai_provider_order` from Supabase whenever a request omits `providerOrder`.
+- Stripped `expo-secure-store` completely out of `src/store/useSettingsStore.ts`; migrated `useSettingsStore`, `useThemeStore`, `SettingsScreen`, and `App.tsx` to read/write directly to Supabase `public.profiles` with optimistic rollback + error alerts and a permanent zero-local-storage unit test guard.
+
+### Verification Result
+
+- Backend: **41/41** Jest suites (**290/290** tests), ESLint **0/0**, `nest build` clean, **6/6 live Supabase Cloud `GET/PUT /user/profile` checks passed** (with clean restore).
+- Frontend: `npx tsc --noEmit` **0 errors**, **11/11** Jest suites (**43/43** tests), `expo lint` **0 errors**, Android Metro export **2,816 modules bundled cleanly**.
+
+### How to Test This in the Frontend
+
+1. Run the NestJS backend and reload **Cadence** in Expo Go.
+2. Change **Smart AI Insights**, **AI Provider Priority** (Settings), **Dark Mode** (Dashboard), and **Selected AI Model** (AI Assistant).
+3. Inspect your row in **Supabase → `public.profiles`** to see all 4 columns update live, then restart or re-login to confirm every setting restores directly from Supabase.
+
+
+---
+
+## 2026-12-07 — Harmonize Green (`choices`) & Grey (`nextSteps`) AI Chat Pills & Natural Plain-English Copy
+
+### What Was Changed
+
+- Updated backend `prompts.ts` (distinct complementary roles for `choices` vs `nextSteps`, plus natural plain-UK-English phrasing without echoing `"Confirmed facts: ... Projections: none"`) and added deterministic `dedupeChoiceAndNextStepPills()` in `AiChatMapper.toChatResponse()`.
+- Added frontend `src/ai/utils/pillDedupe.ts` and wired it into `AiMessageBubble.tsx` so green direct-answer pills and grey secondary follow-up pills work together cleanly with zero paraphrased duplicates and no competing grey pills during pending confirmation drafts.
+- Added backend and frontend unit tests in `test/unit/ai-routing-fallback.spec.ts` and `src/tests/aiFrontend.spec.ts`.
+
+### Verification Result
+
+- Backend: **41/41** Jest suites (**291/291** tests), ESLint **0/0**, `nest build` clean.
+- Frontend: `npx tsc --noEmit` **0 errors**, **11/11** Jest suites (**44/44** tests), `expo lint` **0 errors**, Android Metro export **2,817 modules bundled cleanly**.
+
+### How to Test This in the Frontend
+
+1. Restart the NestJS backend and reload **Cadence** in Expo Go.
+2. Send `"Log me a coffee"` in **AI Assistant** — confirm green account pills appear with zero duplicate grey `"Use ..."` buttons, then tap an account and verify green quick amounts + distinct grey alternatives appear cleanly together.
+3. Tap an amount to confirm the draft card appears cleanly without competing grey pills below it, and ask `"Show my alerts"` to confirm natural plain-English copy.

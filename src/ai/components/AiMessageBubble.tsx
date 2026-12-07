@@ -9,6 +9,7 @@ import { TransactionDraftCard } from "./TransactionDraftCard";
 import { AccountDraftCard } from "./AccountDraftCard";
 import { UniversalActionDraftCard } from "./UniversalActionDraftCard";
 import { ActionReceiptCard } from "./ActionReceiptCard";
+import { dedupeChatPills } from "../utils/pillDedupe";
 
 interface AiMessageBubbleProps {
   item: Message;
@@ -117,6 +118,9 @@ export const AiMessageBubble = ({
     );
   };
 
+  const { choices: uniqueChoices, nextSteps: uniqueNextSteps } =
+    dedupeChatPills(item.choices, item.nextSteps, Boolean(item.draft));
+
   return (
     <View
       style={[
@@ -163,8 +167,8 @@ export const AiMessageBubble = ({
 
         {item.receipt ? <ActionReceiptCard receipt={item.receipt} /> : null}
         {renderDraftCard()}
-        {renderPills(item.choices, "choice")}
-        {renderPills(item.nextSteps, "nextStep")}
+        {renderPills(uniqueChoices, "choice")}
+        {renderPills(uniqueNextSteps, "nextStep")}
 
         <AppText variant="caption" color="textSecondary" style={styles.timestamp}>
           {item.timestamp.toLocaleTimeString([], {

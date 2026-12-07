@@ -2903,3 +2903,61 @@ cd /Users/eduardobrito/Desktop/finance-app-backend && npm test
 
 - **100% of Part B2 — Phase 9B (Milestones 9B.1–9B.4) is now complete!**
 - Next roadmap milestone starts **Part C (Modular Frontend Integration)** — **Phase 10, Milestone 10.1**: Modular `DashboardScreen.tsx` (`<500` lines) with `SafeToSpendHeroCard`, `ResilienceSummaryRow`, `CoupleLedgerCard`, `CalmAlertsBanner`, and Personal ⇄ Household switcher!
+
+
+---
+
+## 2026-12-07 — Migrate All User AI & UI Preferences from Local Storage to Supabase (`public.profiles`)
+
+### What Was Changed
+
+- **Zero Local Storage for User Settings:**
+  - Completely removed `expo-secure-store` from `src/store/useSettingsStore.ts`. (Only `useAuthStore.ts` retains `SecureStore` strictly for the Supabase Auth JWT session token required to authenticate on app restart.)
+  - Updated `src/services/user/user.ts` with full `UserProfileResponse` and `ProfilePayload` typings for `show_ai_insights`, `ai_provider_order`, `selected_ai_model_id`, and `theme_mode`.
+  - Refactored `src/store/useSettingsStore.ts` so `loadSettings()` hydrates directly from Supabase `GET /user/profile` (`public.profiles`), and `setAiInsights()`, `setAiProviderOrder()`, `moveAiProvider()`, and `setSelectedAiModelId()` optimistically update and persist immediately to Supabase `PUT /user/profile` (with automatic state rollback + `Alert.alert` on error).
+  - Updated `src/store/useThemeStore.ts` so `toggleTheme()` persists `theme_mode` (`'light' | 'dark'`) to Supabase `PUT /user/profile` when signed in (with rollback on error), and hydrates from `public.profiles.theme_mode` on login.
+  - Updated `App.tsx` to hydrate settings from Supabase once auth session resolves and call `resetSettings()` on sign-out, and wired `SettingsScreen.tsx` to hydrate the store whenever profile settings refresh.
+- **Automated Regression Protection:**
+  - Rewrote `src/tests/useSettingsStore.spec.ts` and `src/tests/useThemeStore.spec.ts` against `UserService` (`GET/PUT /user/profile`), including rollback coverage.
+  - Added a permanent static guard in `src/tests/aiFrontend.spec.ts` forbidding `expo-secure-store`, `SecureStore`, `AsyncStorage`, or `localStorage` in `useSettingsStore.ts` and `useThemeStore.ts`.
+
+### Verification Result
+
+- Frontend TypeScript (`npx tsc --noEmit`): **0 errors**.
+- Frontend Jest: **11/11 suites passed (43/43 tests)**.
+- Frontend ESLint (`npx expo lint`): **0 errors**.
+- Android Metro Export: **2,816 modules bundled cleanly**.
+- Backend Jest + ESLint + `nest build` + **6/6 live Supabase Cloud HTTP checks** against `GET/PUT /user/profile` all passed.
+
+### How to Test This in the Frontend
+
+1. Run the NestJS backend (`npm run start:dev` in `finance-app-backend`) and reload **Cadence** (`r` in Metro).
+2. Open **Settings**, toggle **Smart AI Insights**, and change **AI Provider Priority** (e.g., tap **Local First** or move providers Up/Down).
+3. Tap the Dashboard **Dark Mode** toggle and select a model chip inside **AI Assistant**.
+4. Check your row in **Supabase Dashboard → Table Editor → `public.profiles`**: verify `show_ai_insights`, `ai_provider_order`, `selected_ai_model_id`, and `theme_mode` updated immediately in Postgres.
+5. Sign out and sign back in (or completely reload the app) and verify every toggle, provider order, selected model, and theme loads back identically from Supabase.
+
+
+---
+
+## 2026-12-07 — Harmonize Green (`choices`) & Grey (`nextSteps`) AI Chat Pills Without Duplicates
+
+### What Was Changed
+
+- Added pure client-side deduplication helper `src/ai/utils/pillDedupe.ts` (`dedupeChatPills`) mirroring the backend mapper: keeps green direct-answer `choices` pills and grey secondary `nextSteps` pills working cleanly side-by-side while removing exact or prefix-paraphrased duplicates (e.g., `"HSBC Main"` vs `"Use HSBC Main"`) and hiding competing grey pills while a confirmation draft card is pending.
+- Updated `src/ai/components/AiMessageBubble.tsx` to render deduplicated green `choices` and grey `nextSteps`.
+- Added unit tests in `src/tests/aiFrontend.spec.ts` covering duplicate account removal, complementary amount + alternative preservation, and pending draft suppression.
+
+### Verification Result
+
+- Frontend TypeScript (`npx tsc --noEmit`): **0 errors**.
+- Frontend Jest: **11/11 suites passed (44/44 tests)** (all `.tsx` files under `src/ai/` strictly `<500` lines).
+- Frontend ESLint (`npx expo lint`): **0 errors**.
+- Android Metro Export: **2,817 modules bundled cleanly**.
+
+### How to Test This in the Frontend
+
+1. Restart the NestJS backend (`npm run start:dev`) and reload **Cadence** (`r` in Metro).
+2. Open **AI Assistant** and send `"Log me a coffee"` — confirm only one clean green row of account choices appears (`HSBC Main`, `Lloyds Joint Current`), with zero duplicate grey `"Use HSBC Main"` buttons.
+3. Tap **HSBC Main** — verify the green quick-amount pills (`£2.50`, `£3.00`, `£4.00`) appear together with distinct grey alternative/follow-up pills (`Use a different amount`, `Make it a dining out expense`, etc.).
+4. Tap an amount — verify the editable draft card appears cleanly without competing grey pills below it until you confirm.

@@ -8,6 +8,7 @@ import {
   DEFAULT_MODELS,
 } from "../ai/types/ai";
 import { useFinanceRefreshStore } from "../store/useFinanceRefreshStore";
+import { dedupeChatPills } from "../ai/utils/pillDedupe";
 
 jest.mock("../services/core/apiClient", () => ({
   __esModule: true,
@@ -132,5 +133,53 @@ describe("Phase 9B, Milestone 9B.4 — Modular Frontend AI Copilot", () => {
       const source = fs.readFileSync(file, "utf8");
       expect(source).not.toMatch(/expo-secure-store|SecureStore|AsyncStorage|localStorage/);
     }
+  });
+
+  it("harmonizes green choices and grey nextSteps without duplicate paraphrased buttons", () => {
+    const duplicateAccounts = dedupeChatPills(
+      [
+        { text: "HSBC Main", value: "Use HSBC Main" },
+        { text: "Lloyds Joint Current", value: "Use Lloyds Joint Current" },
+      ],
+      [
+        { text: "Use HSBC Main", value: "Log this coffee from HSBC Main" },
+        {
+          text: "Use Lloyds Joint Current",
+          value: "Log this coffee from Lloyds Joint Current",
+        },
+      ],
+      false,
+    );
+    expect(duplicateAccounts.choices).toHaveLength(2);
+    expect(duplicateAccounts.nextSteps).toHaveLength(0);
+
+    const coffeeAmounts = dedupeChatPills(
+      [
+        { text: "£2.50", value: "£2.50" },
+        { text: "£3.00", value: "£3.00" },
+        { text: "£4.00", value: "£4.00" },
+      ],
+      [
+        { text: "Use a different amount", value: "Use a different amount" },
+        {
+          text: "Make it a dining out expense",
+          value: "Make it a dining out expense",
+        },
+        {
+          text: "Show recent transactions",
+          value: "Show recent transactions",
+        },
+      ],
+      false,
+    );
+    expect(coffeeAmounts.choices).toHaveLength(3);
+    expect(coffeeAmounts.nextSteps).toHaveLength(3);
+
+    const pendingDraft = dedupeChatPills(
+      null,
+      [{ text: "Show dashboard", value: "Show dashboard" }],
+      true,
+    );
+    expect(pendingDraft.nextSteps).toHaveLength(0);
   });
 });
