@@ -2769,3 +2769,40 @@ npx tsc --noEmit && npm test && npm run lint
    - Confirm **zero** redbox / Console Error popups (`Encountered two children with the same key, 'bank'` is completely gone).
    - Confirm each account type (`bank`, `cash`, `credit_card`, `investment`, `isa`, `savings`, plus any unique custom type) appears exactly **once** and can be tapped/selected normally.
 4. Open **Transactions** → **Add Transaction** and confirm the **Expense Nature** chips also appear once each without duplicates.
+
+
+
+---
+
+## 2026-12-07 — Phase 9B, Milestone 9B.3 Frontend Compatibility Check (1:1 Service-Backed AI Write Actions & Universal Draft Envelope)
+
+### What Was Changed
+
+- Backend-only AI write/action parity upgrade: ripped out all raw Supabase queries from `AiChatRepository`, routed all 51 write/action tools strictly through the 15 real NestJS domain Services under 100% universal confirmation drafts (`Rule F17`), preserved full legacy flat field compatibility for existing `TransactionDraftCard` and `AccountDraftCard`, and fixed all 3 emulator screenshot issues (Personal view default matching Dashboard, GBP simulation adapter, and anti-ghost-confirm guard).
+- Ticked off **Milestone 9B.3** `[x]` in `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md` and re-verified full frontend TypeScript, Jest, and ESLint gates.
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Run
+
+```bash
+cd /Users/eduardobrito/Desktop/finance-app
+npx tsc --noEmit && npm test && npm run lint
+```
+
+### Verification Result
+
+- `npx tsc --noEmit`: **0 errors**.
+- Jest: **10/10 suites, 33/33 tests passed**.
+- `expo lint`: **0 errors** (3 pre-existing warnings).
+
+### How to Test This in the Frontend
+
+1. Restart the NestJS backend (`npm run start:dev` in `finance-app-backend`) and launch **Cadence** on `Pixel_10_Pro` or your phone.
+2. Open **AI Assistant** and ask `"What is my Safe to Spend today?"` — verify the Personal Safe to Spend figure matches your **Dashboard** to the exact penny (`+£2,649.00` instead of Household `£4,149.00`).
+3. Ask `"Simulate buying a £1,200 sofa over 12 months at 0%"` — verify it returns projected GBP (`£`) cash/debt deltas directly on Turn 1 without ghost `"tap Confirm below"` text and without mutating real data.
+4. *(The Universal Editable Draft Card for budgets/debts/goals/deletes, `nextSteps` pills, fixed `AppAiChatModal`, Settings AI Provider Priority Order, and live auto-refresh ship right next in **Milestone 9B.4**.)*

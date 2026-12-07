@@ -2644,3 +2644,28 @@ curl -s -m 8 -H "User-Agent: okhttp/4.12.0" -w "\nHTTP %{http_code}\n" https://l
 
 1. Reload **Cadence** in Expo Go (`r` in Metro), go to **Money Hub** → **Accounts**, and open the **Add / Edit Account** modal.
 2. Confirm zero duplicate-key redbox errors appear and each account type pill renders once cleanly.
+
+
+
+---
+
+## 2026-12-07 — Phase 9B, Milestone 9B.3: Service-Backed Full-Parity Write/Action Tools, 100% Universal Draft Confirmation & Live Screenshot Fixes
+
+### What Was Changed
+
+- Stripped all ~640 lines of raw Supabase SQL from `src/ai/repositories/ai-chat.repository.ts` (zero `.from(...)` queries remaining in `src/ai/`).
+- Registered and wired all **51 write/action tools** across all **15 writable NestJS domain Services** inside `AiToolRegistry` and `AiToolExecutorService.executeConfirmedAction()`, returning unified `AiConfirmedActionReceipt` (`{ success: true, actionType, domain, summary, data, nextSteps }`) while remaining 100% backwards-compatible with legacy `TransactionDraftCard` / `AccountDraftCard` payloads.
+- Built `src/ai/core/draft-builder.ts` (`buildUniversalActionDraft`, `stripGhostConfirmText`, `buildNextStepsForDomain`) enforcing 100% confirmation drafts (with `riskLevel: 'destructive'` on every delete and `convert_scenario`), strict `view: "personal"` default matching the Dashboard, GBP (`£`) simulation adapter on `simulate_what_if`, and anti-ghost-confirm protection.
+- Added `test/unit/ai-write-actions.spec.ts`, ticked off **Milestone 9B.3** `[x]` in `DOCS/PRD.md`, and updated `DOCS/backend_architecture.md`.
+
+### Verification Result
+
+- Backend: **41/41** Jest suites (**288/288** tests passed in default TZ & `TZ=Europe/London`), **0** ESLint errors/warnings, clean `nest build`.
+- Live Supabase Cloud `POST /ai/confirm-action` & RLS Smoke Checks (`PORT=3972`): **5/5 PASS + clean teardown** (`create_budget`, `update_budget`, cross-partner RLS delete block, `400` invalid actionType, `delete_budget`).
+- Frontend: `npx tsc --noEmit` **0 errors**, **10/10** Jest suites (**33/33** tests passed), `expo lint` **0 errors**.
+
+### How to Test This in the Frontend
+
+1. Restart the NestJS backend (`npm run start:dev`) and open **Cadence** (`AI Assistant` tab).
+2. Ask `"What is my Safe to Spend today?"` (confirm exact Personal view parity with Dashboard) and `"Simulate buying a £1,200 sofa over 12 months at 0%"` (confirm Turn 1 GBP projection with zero ghost Confirm text).
+3. Next milestone (**9B.4**) upgrades the mobile chat UI with the Universal Editable Draft Card, `nextSteps` pills, fixed `AppAiChatModal`, Settings AI Provider Priority Order, and live Dashboard auto-refresh.
