@@ -17,6 +17,7 @@ import { AccountsService } from "../../services/accounts/accounts";
 import { CategoriesService } from "../../services/categories/categories";
 import { ExpenseNaturesService } from "../../services/categories/expenseNatures";
 import { TransactionsService } from "../../services/transactions/transactions";
+import { dedupeNamedOptions } from "../../utils/dedupeOptions";
 import AppLogger from "../../utils/logger";
 import { useAppTheme } from "../../theme";
 
@@ -89,16 +90,7 @@ export const TransactionForm = ({
     try {
       const data = await ExpenseNaturesService.getAll();
       if (data) {
-        // De-duplicate natures by name (case-insensitive) to prevent partner seeded duplication
-        const uniqueNatures: any[] = [];
-        const seenNames = new Set();
-        for (const item of data) {
-          const normalized = item.name.trim().toLowerCase();
-          if (!seenNames.has(normalized)) {
-            seenNames.add(normalized);
-            uniqueNatures.push(item);
-          }
-        }
+        const uniqueNatures = dedupeNamedOptions(data);
         setNatures(uniqueNatures);
         if (!initialData && uniqueNatures.length > 0) {
           const hasOneOff = uniqueNatures.some((n) => n.name === "one-off");

@@ -6,12 +6,12 @@ import {
   Alert,
   Modal,
   ActivityIndicator,
+  Switch,
 } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
-//import { supabase } from '../../services/core/supabase';
 import { AccountsService } from "../../services/accounts/accounts";
 import { AccountTypesService } from "../../services/accounts/accountTypes";
-import { Switch } from "react-native";
+import { dedupeAccountTypeNames } from "../../utils/dedupeOptions";
 import {
   Wallet,
   Trash2,
@@ -232,12 +232,9 @@ export const AccountsTab = () => {
                 Type
               </AppText>
               <View style={styles.typeOptions}>
-                {(accountTypes.length > 0
-                  ? accountTypes.map((t) => t.name)
-                  : ["bank", "credit_card", "cash", "investment", "isa", "savings"]
-                ).map((t) => (
+                {dedupeAccountTypeNames(accountTypes).map((t) => (
                   <TouchableOpacity
-                    key={t}
+                    key={t.toLowerCase()}
                     style={[
                       styles.typeBtn,
                       {

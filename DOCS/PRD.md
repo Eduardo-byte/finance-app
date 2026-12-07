@@ -156,7 +156,7 @@ Every answer below is calculated exclusively in deterministic backend TypeScript
 12. **Rule F12 — Idempotent, Privacy-Preserving Bank Statement Imports:** Statement imports (HSBC, Chase, Revolut PDF/CSV) enforce idempotent fingerprinting, reconcile opening/closing balances, require user review before committing, flag uncertain rows as `review_required`, and **never** transmit raw bank statements to external AI providers.
 13. **Rule F13 — Factual, Non-Judgmental Insights & Calm Alerts:** Avoid arbitrary financial health scores; evaluate liquidity, interest cost, commitments, and resilience factually; having multiple 0% instalment plans does not automatically indicate distress.
 14. **Rule F14 — Deterministic Math Only (Zero AI Arithmetic):** All planning, Safe-to-Spend, debt, transfer, holiday, and 24-month forecast answers are computed in deterministic backend services; the AI Copilot retrieves them via authorized read tools, explains assumptions, distinguishes facts from projections, and never requires cloud AI for core app functionality.
-15. **Rule F15 — 3-Tier Local-First AI Routing & Mutual `Gemma 4 E4B ⇄ E2B` Fallback:** `Auto (Local-First)` routes **Pixel 11 On-Device (`AICore` / `AI Edge`)** $\rightarrow$ **Mac Ollama (`Mac mini` $\rightarrow$ `MacBook Pro`, `1.5s` reachability probe, `gemma4:e4b ⇄ gemma4:e2b`)** $\rightarrow$ **Cloud (`gemini-3.8-flash` $\rightarrow$ `gpt-5.4-mini`)**.
+15. **Rule F15 — Configurable Multi-Tier AI Routing & Mutual `Gemma 4 E4B ⇄ E2B` Fallback:** `Auto` mode follows the user's configurable Settings provider priority order (`default: OpenAI → Gemini → Local Ollama`, switchable to `Local → OpenAI → Gemini`, `Gemini → OpenAI → Local`, or any custom permutation, plus Pixel 11 On-Device in Phase 13). Whenever the `ollama` tier runs, it uses a `1.5s` multi-host reachability probe (`Mac mini → MacBook Pro → OLLAMA_URL`) with mutual `gemma4:e4b ⇄ gemma4:e2b` fallback. Users can also tap any individual model chip inside AI Chat to talk directly to that model.
 16. **Rule F16 — Zero Deprecated Cloud Models:** Only active GA models are permitted (never expose retiring `gemini-2.5-*`, `gpt-5-nano`, `gpt-4o-mini`, `gpt-4.1*`, `gemini-3.6-flash`, `gemini-3.1-flash-lite`).
 17. **Rule F17 — 100% Human-in-the-Loop AI Mutations & UUID-Complete Context:** Every AI mutation tool returns a confirmation draft (`needsConfirmation: true`) executed only via `POST /ai/confirm-action`; `formatSystemContext` always includes exact UUIDs so updates/deletes never hallucinate IDs.
 18. **Rule F18 — Zero Secret Logging & Request-Scoped RLS:** `RequestLoggerMiddleware` redacts auth headers, cookies, passwords, and tokens; `SUPABASE_CLIENT` sets `persistSession: false, autoRefreshToken: false`; all user queries run through RLS-scoped `SupabaseService`; never log raw statement data.
@@ -406,7 +406,7 @@ CREATE TABLE IF NOT EXISTS public.financial_alerts (
 
 | Tier / Group | Chip Label on Frontend | `provider` | Exact `model` ID | Role / Tier |
 | :--- | :--- | :--- | :--- | :--- |
-| **Smart Default** | `Auto (Local-First)` | `auto` | `default` | Pixel 11 $\rightarrow$ Mac Ollama (`E4B ⇄ E2B`) $\rightarrow$ `gemini-3.8-flash` $\rightarrow$ `gpt-5.4-mini` |
+| **Smart Default** | `Auto (My Order)` | `auto` | `default` | Follows user Settings priority order (default: `OpenAI → Gemini → Mac Ollama`, switchable to Local-First or Gemini-First; Pixel 11 On-Device in Ph 13) |
 | **Pixel 11 On-Device** | `Pixel AICore (On-Device)` | `on-device` | `aicore` | Android system NPU foundational model on Pixel 11 |
 | **Pixel 11 On-Device** | `AI Edge Gemma 4 E2B` | `ai-edge` | `gemma-4-e2b` | Downloaded AI Edge Gallery `.litertlm` Effective 2B (`E2B ⇄ E4B`) |
 | **Pixel 11 On-Device** | `AI Edge Gemma 4 E4B` | `ai-edge` | `gemma-4-e4b` | Downloaded AI Edge Gallery `.litertlm` Effective 4B (`E4B ⇄ E2B`) |
@@ -441,7 +441,7 @@ CREATE TABLE IF NOT EXISTS public.financial_alerts (
 | **24-Month Forecast & What-If** *(Ph 7)* | `GET /forecast?months=24&view=personal\|household&mode=optimistic\|expected\|conservative`, `GET/POST/PUT/DELETE /scenarios`, `POST /scenarios/simulate`, `POST /scenarios/:id/convert` | Daily/monthly 24-month projections with auto-stopped paid-off loans, milestone markers, per-month formula trace, isolated scenario deltas, and explicit confirmation to convert scenario into planned events. |
 | **UK Bank Imports** *(Ph 8)* | `POST /imports/parse` (CSV/PDF for `hsbc`, `chase`, `revolut`), `GET /imports/:id`, `PATCH /imports/:id/rows/:rowId`, `POST /imports/:id/confirm` | Local-only parser (zero raw statement upload to external AI), merchant normalization, internal transfer / refund / salary / recurring / credit-repayment classification, opening/closing balance check, idempotent commit. |
 | **Analytics v2 & Alerts** *(Ph 9)* | `GET /analytics?view=personal\|household\|combined&cycle=payday\|calendar`, `GET/PUT /alerts/preferences`, `GET /alerts`, `POST /alerts/:id/dismiss` | Fixed vs Variable, Essential vs Discretionary, Merchant spend, Net Savings, Cash Flow trends, factual anomaly insights, and configurable calm alerts (`90/60/30/7`-day promo expiry, low balance, loan completion). |
-| **Local-First AI Copilot** *(Ph 12–13)* | `POST /ai/chat`, `POST /ai/confirm-action`, `GET /ai/models` | Deterministic read-only planning tools + 100% draft interception + Pixel 11 / Mac Ollama / Cloud fallback. |
+| **Local-First AI Copilot** *(Ph 9B & 13)* | `POST /ai/chat`, `POST /ai/confirm-action`, `GET /ai/models` | 1:1 Dashboard parity via real NestJS domain Services (zero raw Supabase mutations in AI), UUID-complete context, 100% universal draft confirmation (incl. destructive delete warnings), clickable choices & next-step buttons, plus Pixel 11 / Mac Ollama / Cloud fallback. |
 
 ### 5.2 Frontend Integration Plan (Respecting the 5-Tab Navigation Shell — Every `.tsx` < 500 Lines)
 Zero new bottom tabs are added; every capability fits naturally into the existing navigation structure:
@@ -584,10 +584,35 @@ The roadmap merges all existing and new milestones into ONE sequential execution
 - [x] **Milestone 9.1: Upgrade `AnalyticsService` With Cash-Flow Breakdowns & Factual Insights**
   - Add Fixed vs Variable, Essential vs Discretionary, Top Merchants, Average Monthly Spend, Monthly Debt Repayments, Actual Net Savings, Net Cash Flow, Net Financial Position, and Recurring Expense change trends.
   - Generate factual, explainable, non-judgmental insights (`Rule F13`): frequent pre-payday low balance, overdraft usage, repeated emergency-savings withdrawals, rising recurring commitments, upcoming 0% promo expiries, category spikes above historical average, and savings-target shortfall risk.
-- [ ] **Milestone 9.2: Configurable Calm `AlertsModule` (`alert_preferences` & `financial_alerts`)**
+- [x] **Milestone 9.2: Configurable Calm `AlertsModule` (`alert_preferences` & `financial_alerts`)**
   - Push migration and build `AlertsModule` (`GET/PUT /alerts/preferences`, `GET /alerts`, `POST /alerts/:id/dismiss`).
   - Deterministically evaluate upcoming bills, card payment deadlines, configurable **90 / 60 / 30 / 7-day 0% promo expiry** notices, loan completions, low/negative projected balances, overdraft risk, missed savings, and annual expenses with deduplicated `dedupe_key`.
   - Add `test/unit/alerts.service.spec.ts`.
+
+---
+
+### PART B2: FULL-PARITY SERVICE-BACKED AI FINANCIAL COPILOT & INTERACTIVE CHAT UX *(Promoted Ahead of Part C)*
+
+> **Architectural Rule (1:1 Dashboard Parity):** The AI layer (`src/ai/`) must **never** bypass domain services by writing raw SQL directly to Supabase. Every read and write tool executes through the exact same NestJS domain Services (`DashboardSummaryService`, `AccountsService`, `AccountTypesService`, `CategoriesService`, `ExpenseNaturesService`, `TransactionsService`, `BudgetsService`, `TemporaryBudgetsService`, `IncomeSourcesService`, `CalendarService`, `DebtsService`, `SavingsService`, `SettlementsService`, `HouseholdService`, `UserService`, `ForecastService`, `ScenariosService`, `AnalyticsService`, `AlertsService`) so all DTOs, mappers, integer-pence rules, balance triggers, couple splits, and RLS policies stay 100% identical to manual dashboard actions.
+
+#### 🟣 Phase 9B: Full-Parity Service-Backed AI Copilot, Universal Drafts & Guided Interactive Chat *(Est. 4–5 days | Depends on: Phases 1–9)*
+- [x] **Milestone 9B.1: Configurable Provider Priority (`OpenAI → Gemini → Ollama` Default), Multi-Host Ollama (`gemma4:e4b ⇄ e2b`), Active Cloud Matrix, `GET /ai/models` & GBP Calm Prompt Foundation (`AiService`)**
+  - Upgrade `src/ai/core/models.ts` to the active Section 4.2 catalog (`gemma4:e4b ⇄ gemma4:e2b`, `gemma4:12b`, `llama3.2:3b`, 4 Gemini GA with `gemini-3.8-flash` default, 4 OpenAI GA with `gpt-5.4-mini` default; zero deprecated models per `Rule F16`).
+  - Upgrade `OllamaProviderService` & `AiService` so `Auto` mode executes the user's requested `providerOrder` (defaulting to **`openai → gemini → ollama`**, overridable per-request from Settings or via `AI_PROVIDER_ORDER` env, e.g. `ollama → openai → gemini` or `gemini → openai → ollama`), while direct model/provider chips route straight to the chosen model. Whenever `ollama` runs, probe `OLLAMA_MAC_MINI_URL → OLLAMA_MBP_URL → OLLAMA_URL` (`1.5s` timeout) with mutual `gemma4:e4b ⇄ gemma4:e2b` fallback.
+  - Expose authenticated `GET /ai/models` returning the active catalog, default/supported provider priority presets, and live Mac Ollama host reachability & installed tags; update `.env.example`, fix `$` → `£` GBP & calm zero-emoji prompt defaults, and add `test/unit/ai-routing-fallback.spec.ts`.
+- [x] **Milestone 9B.2: Service-Backed Full-Parity Read Tools (`AiToolExecutorService`) & UUID-Complete Context (`AiChatMapper`)**
+  - Rip out all raw Supabase read queries from `AiChatRepository` and introduce `AiToolExecutorService` wired to real NestJS Services covering **every domain**: `get_dashboard_summary` (Safe-to-Spend v2), `get_accounts`, `get_account_types`, `get_categories`, `get_expense_natures`, `get_transactions`, `get_budgets`, `get_temporary_budgets`, `get_recurring_bills`, `get_income_sources`, `get_calendar_events`, `get_calendar_projection`, `get_debts`, `get_debt_summary`, `simulate_balance_transfer`, `get_saving_goals`, `get_savings_resilience`, `get_settlements`, `get_household`, `get_forecast`, `get_scenarios`, `simulate_what_if`, `get_analytics`, `get_alerts`, and `get_alert_preferences`.
+  - Fix `AiChatMapper` UUID blindness so every entity formatted into system context carries its exact stable UUID (`Rule F17`), enforcing facts-vs-projections separation and Personal/Household RLS isolation (`Rule F4` & `Rule F14`).
+  - Add comprehensive unit tests verifying every service-backed read tool and UUID context formatting.
+- [ ] **Milestone 9B.3: Service-Backed Full-Parity Write/Action Tools, 100% Universal Draft Confirmation, Guided Slot-Filling & Next-Step Buttons (`AiChatService` + `ConfirmAction`)**
+  - Rip out **all** raw Supabase mutation queries from `AiChatRepository` (`confirmTransactionDraft`, `confirmAccountDraft`, `executeAction`) and route **100% of write/delete/action tools** through real NestJS domain Services across every domain: Accounts (CRUD), Account Types (CRUD), Categories (CRUD), Expense Natures (CRUD), Transactions (create/update/delete expenses, income, transfers, refunds, couple splits & responsibility modes), Budgets (CRUD + shared), Temporary/Holiday Budgets (CRUD), Recurring Bills (CRUD + pay), Income Sources (CRUD), Calendar Planned Events (CRUD + reconcile/mark paid), Debts (CRUD + record payment + mark paid off), Savings (CRUD + contribute + withdraw), Settlements (create/delete), Scenarios (create/update/delete + convert with confirm), Alerts (dismiss + update preferences), and User Payday/Buffer preferences.
+  - Enforce **100% Human-in-the-Loop Draft Interception (`Rule F17`)**: every mutation returns a unified `AiActionDraft` envelope (`actionType`, `title`, `summary`, `riskLevel: 'normal' | 'destructive'`, `editableFields[]`, `payload`, `needsConfirmation: true`) confirmed strictly via `POST /ai/confirm-action` (red-flagged destructive confirmation for all deletes & scenario conversions).
+  - Enforce **Guided Multi-Turn Clarification & Next-Step Chips**: whenever required parameters are missing or ambiguous, the AI never guesses — it asks concisely and returns clickable `choices[]` populated from the user's real records; after every response or confirmation, it returns contextual `nextSteps[]` action chips.
+  - Fix `actionExecuted` / `actionsExecuted` response receipts and add full unit + live HTTP/RLS smoke tests.
+- [ ] **Milestone 9B.4: Unified Modular Frontend Copilot (`<500` Lines), Universal Editable Draft Card, Choice/Next-Step Pills, Configurable AI Priority Order in Settings, Model Picker Buttons & Live Auto-Refresh**
+  - Refactor `AiChatScreen.tsx` (777 lines) and `AppAiChatModal.tsx` (704 lines) onto one shared modular `<AiChatThread />` + `<ModelSelectorBar />` (tappable buttons to pick `Auto (My Order)` or talk directly to any specific OpenAI / Gemini / Ollama model) + `<UniversalActionDraftCard />` + upgraded `<TransactionDraftCard />` (Account, Date, Payer, Responsibility, Split, Transfer, Refund) + `<ActionReceiptCard />` so **every file stays `<500` lines** and both the AI tab and Dashboard/floating modal support drafts, choices, next-step pills, model buttons, and receipts identically.
+  - Update `src/ai/types/ai.ts`, `useSettingsStore.ts`, and `SettingsScreen.tsx` with active Section 4.2 models (fetching live `GET /ai/models`), a configurable **AI Provider Fallback Order** selector (presets: `OpenAI → Gemini → Local` default, `Local → OpenAI → Gemini`, `Gemini → OpenAI → Local`, plus custom Up/Down ordering persisted locally and sent on `POST /ai/chat`), GBP `£` calm zero-emoji copy, and clean NestJS error messages.
+  - Add a shared refresh store (`useFinanceRefreshStore`) triggered on every `POST /ai/confirm-action` success so Dashboard, Money Hub, Transactions, and Analytics automatically refresh live data immediately after any AI mutation.
 
 ---
 
@@ -624,21 +649,11 @@ The roadmap merges all existing and new milestones into ONE sequential execution
 
 ---
 
-### PART D: LOCAL-FIRST AI FINANCIAL PLANNING COPILOT & PIXEL 11 ON-DEVICE NPU
+### PART D: PIXEL 11 ON-DEVICE NPU AI & MULTIMODAL RECEIPT VISION
 
-#### 🟠 Phase 12: Multi-Host Local Ollama (`gemma4:e4b ⇄ e2b`), 4+4 Active Cloud Models & Planning Copilot Tools *(Est. 3–4 days | Depends on: Phases 4, 6 & 7)*
-- [ ] **Milestone 12.1: Multi-Host Ollama Probing, `E4B ⇄ E2B` Fallback & Active Cloud Defaults (`AiService`)**
-  - Update `src/services/ai/models.ts`: Ollama `gemma4:e4b ⇄ gemma4:e2b`, Gemini `gemini-3.8-flash`, OpenAI `gpt-5.4-mini`; add `1.5s` reachability probe (`OLLAMA_MAC_MINI_URL` → `OLLAMA_MBP_URL` → `OLLAMA_URL`) and `GET /ai/models`.
-  - Add `test/unit/ai-routing-fallback.spec.ts`.
-- [ ] **Milestone 12.2: Deterministic Financial Planning AI Tools, UUID Context & 100% Draft Interception (`AiChatService`)**
-  - Add read-only AI tools backed strictly by deterministic backend services (`Rule F14`): `get_safe_to_spend_breakdown`, `get_outstanding_bills`, `get_debt_milestones`, `simulate_balance_transfer`, `get_forecast_summary`, `simulate_what_if`, `get_holiday_affordability`, and `get_spending_drivers`.
-  - Enforce UUID-complete system context (`Rule F17`), 100% draft interception on every mutation tool, GBP (`£`) prompts, explicit facts-vs-projections separation, and Personal/Household RLS boundary adherence.
-- [ ] **Milestone 12.3: Active Frontend Model Selector & Settings Persistence (`src/types/ai.ts`, `useSettingsStore.ts`)**
-  - Remove all deprecated cloud models from `src/types/ai.ts` (`Rule F16`), add all Section 4.2 chips (`Auto Local-First`, Pixel On-Device, Mac Ollama Gemma 4 E2B/E4B/12B + Llama 3.2 3B, 4 Gemini GA, 4 OpenAI GA), and persist default model & custom Mac mini / MBP Ollama host URLs in `useSettingsStore.ts` + `SettingsScreen.tsx`.
-- [ ] **Milestone 12.4: Modular `AiChatScreen.tsx` & `AppAiChatModal.tsx` (<500 Lines) With Full Draft Cards**
-  - Extract shared `ModelSelectorBar.tsx` and `GenericActionDraftCard.tsx` so both `AiChatScreen.tsx` and `AppAiChatModal.tsx` stay `<500` lines and render `TransactionDraftCard`, `AccountDraftCard`, `GenericActionDraftCard`, and interactive choices; upgrade `TransactionDraftCard.tsx` with Account, Date, Payer, Responsibility & Split controls and fix green confirmation receipts.
+> **Note:** Former **Phase 12 (Multi-Host Local Ollama, Active Cloud Matrix, Deterministic AI Tools, 100% Universal Draft Confirmation & Modular Copilot UI)** was promoted and expanded into **Part B2 — Phase 9B (Milestones 9B.1–9B.4)** ahead of Part C so the AI Copilot achieves 1:1 service-backed dashboard parity immediately across all 24 backend domains.
 
-#### 🟠 Phase 13: Pixel 11 On-Device AI (`Android AICore` + `Google AI Edge Gallery / LiteRT-LM`) & Receipt Vision *(Est. 3–4 days | Depends on: Phase 12)*
+#### 🟠 Phase 13: Pixel 11 On-Device AI (`Android AICore` + `Google AI Edge Gallery / LiteRT-LM`) & Receipt Vision *(Est. 3–4 days | Depends on: Phase 9B & Part C)*
 - [ ] **Milestone 13.1: Create Expo Native Local AI Module (`modules/expo-local-ai`)**
   - Build a clean Kotlin Expo Module wrapping **Android AICore** and **Google AI Edge / LiteRT-LM** (`.litertlm` / MediaPipe GenAI runtime) with safe no-op fallbacks on iOS, Web, and Expo Go.
 - [ ] **Milestone 13.2: Pixel 11 AI Edge Gallery Model Discovery & Settings Manager**

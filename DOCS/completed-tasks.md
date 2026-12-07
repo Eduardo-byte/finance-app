@@ -2549,3 +2549,98 @@ curl -s -m 8 -H "User-Agent: okhttp/4.12.0" -w "\nHTTP %{http_code}\n" https://l
 
 1. Restart NestJS (`npm run start:dev`) and open **Cadence** on your emulator or phone.
 2. Pull-to-refresh **Dashboard**, test **Analytics** filters (**Combined / My Share / Household**), and open **AI Assistant** to ask `"What is my balance?"` — confirming every route loads and responds cleanly with zero validation errors.
+
+
+
+---
+
+## 2026-12-07 — Phase 9, Milestone 9.2: Configurable Calm `AlertsModule` (`alert_preferences` & `financial_alerts`) (Completes Part B Backend Phases 1–9)
+
+### What Was Changed
+
+- Applied additive Supabase Cloud migration `supabase/migrations/20261207134500_financial_alerts_and_preferences.sql` creating `public.alert_preferences` and `public.financial_alerts` (`UNIQUE (user_id, dedupe_key)`) with strict owner-only RLS policies.
+- Built deterministic calm alert engine `src/utils/alerts/alerts-evaluator.util.ts` covering all 8 emoji-free alert types (`upcoming_bill`, `card_deadline`, configurable `[90, 60, 30, 7]`-day `promo_expiry`, `loan_completion`, `low_balance`, `overdraft_risk`, `missed_savings`, `annual_expense`) while avoiding false alarms on healthy on-track fixed-term 0% instalments.
+- Shipped full Option A `AlertsModule` vertical slice (`models/alerts.dto.ts`, `mappers/alerts/alerts.mapper.ts`, `repositories/alerts/alerts.repository.ts`, `services/alerts/alerts.service.ts`, `controllers/alerts/alerts.controller.ts`, `module/alerts/alerts.module.ts`) wired into `src/app.module.ts`, plus `test/unit/alerts.service.spec.ts`.
+- Updated `DOCS/PRD.md` (**32/54 `[x]` — 100% of Part B Backend Phases 1–9 complete!**) and `DOCS/backend_architecture.md` (**24/24** domains).
+
+### Verification Result
+
+- Backend: **38/38** Jest suites (**275/275** tests passed in default TZ & `TZ=Europe/London`), **0** ESLint errors/warnings, clean `nest build`.
+- Live Supabase Cloud HTTP & RLS Smoke Checks (`PORT=3975`): **7/7 PASS + clean teardown** (defaults, `ValidationPipe` `400` guards, preference persistence, emoji-free alerts, `dedupe_key` deduplication, cross-partner owner-only RLS isolation, persistent `200 OK` dismissal surviving re-evaluation).
+- Frontend: `npx tsc --noEmit` **0 errors**, **9/9** Jest suites (**30/30** tests passed), `expo lint` **0 errors**.
+
+### How to Test This in the Frontend
+
+1. Run the NestJS backend (`npm run start:dev` in `finance-app-backend`) and open **Cadence** (`npm run start` in `finance-app`) signed into your account.
+2. Pull-to-refresh **Dashboard**, **Money Hub**, **Transactions**, **Analytics**, and **Settings** to confirm zero regressions after registering `AlertsModule`.
+3. Interactive **Calm Alerts Banner** and **Calm Alert Preferences** toggles/thresholds wire straight into `/alerts*` in **Phase 10, Milestones 10.1 & 10.2**.
+
+
+
+---
+
+## 2026-12-07 — Phase 9B, Milestone 9B.1: Configurable AI Provider Priority (`OpenAI → Gemini → Ollama` Default), Multi-Host Ollama (`gemma4:e4b ⇄ e2b`), Active Model Matrix, `GET /ai/models` & GBP Calm Prompts
+
+### What Was Changed
+
+- Added **Part B2 — Phase 9B (Milestones 9B.1–9B.4)** in `DOCS/PRD.md` ahead of Part C for 1:1 service-backed AI Dashboard parity and ticked off **Milestone 9B.1** `[x]`.
+- Upgraded `src/ai/core/models.ts` to the active Section 4.2 catalog (`gpt-5.4-mini`, `gemini-3.8-flash`, `gemma4:e4b ⇄ gemma4:e2b`, zero deprecated models), priority presets (`openai_first`, `local_first`, `gemini_first`), and `normalizeProviderOrder()`.
+- Upgraded `OllamaProviderService` with `1.5s` multi-host probing (`OLLAMA_MAC_MINI_URL → OLLAMA_MBP_URL → OLLAMA_URL`), live installed-tag discovery, and mutual `gemma4:e4b ⇄ gemma4:e2b` retry fallback.
+- Upgraded `AiService`, `AiChatRequestDto`, `AiChatMapper`, `AiChatService`, and `AiChatController` with configurable `providerOrder` (default `OpenAI → Gemini → Local Ollama`), `GET /ai/models`, and GBP `£` calm zero-emoji prompts in `prompts.ts`.
+- Added `test/unit/ai-routing-fallback.spec.ts` and updated `.env.example` & `DOCS/backend_architecture.md`.
+
+### Verification Result
+
+- Backend: **39/39** Jest suites (**281/281** tests passed in default TZ & `TZ=Europe/London`), **0** ESLint errors/warnings, clean `nest build`.
+- Live HTTP Smoke Checks (`PORT=3974`): **3/3 PASS** (`GET /ai/models` `401` unauthenticated, `200` authenticated with `15` active models & live Mac mini Ollama discovery `ollama.reachable=true, installed=3`, `POST /ai/chat` `400` on invalid `providerOrder`).
+- Frontend: `npx tsc --noEmit` **0 errors**, **9/9** Jest suites (**30/30** tests passed), `expo lint` **0 errors**.
+
+### How to Test This in the Frontend
+
+1. Start the NestJS backend (`npm run start:dev` in `finance-app-backend`) and launch **Cadence** (`npm run start` in `finance-app`).
+2. Open the **AI Assistant** tab, pick **Auto-Fallback**, and ask `"What is my balance?"` — confirm it responds via **OpenAI first**, uses **GBP (`£`)**, and outputs calm emoji-free text.
+3. Verify all other tabs (**Dashboard**, **Money Hub**, **Transactions**, **Analytics**, **Settings**) load cleanly with zero regressions.
+
+
+
+---
+
+## 2026-12-07 — Phase 9B, Milestone 9B.2: Service-Backed Full-Parity Read Tools (`AiToolExecutorService`) & UUID-Complete Context (`AiChatMapper`)
+
+### What Was Changed
+
+- Exported `DashboardSummaryService` from `DashboardModule` and created `src/ai/services/ai-tool-executor.service.ts` wired directly to all **19 real NestJS domain Services** (27 read & read-only deterministic simulation tools + legacy aliases, zero raw Supabase read queries).
+- Fixed UUID blindness in `src/ai/mappers/ai-chat.mapper.ts` (`[UUID: "..."]` on every entity, GBP `£`, and strict `CONFIRMED FINANCIAL FACTS` vs `DETERMINISTIC PROJECTIONS & SIMULATIONS` separation per `Rule F14` & `Rule F17`).
+- Upgraded `tool-registry.service.ts`, `prompts.ts`, `ai-chat.service.ts`, `ai-chat.controller.ts`, and `ai-chat.module.ts`, removed 5 dead raw-SQL read methods from `ai-chat.repository.ts`, added `test/unit/ai-tool-executor.spec.ts`, and ticked off **Milestone 9B.2** `[x]` in `DOCS/PRD.md`.
+
+### Verification Result
+
+- Backend: **40/40** Jest suites (**284/284** tests passed in default TZ & `TZ=Europe/London`), **0** ESLint errors/warnings, clean `nest build`.
+- Live Compiled DI & HTTP Smoke Checks (`PORT=3973`): **3/3 PASS** (all 19 domain modules cleanly injected with zero DI/circular errors, `GET /ai/models` `200`, `GET /dashboard/summary` `200`).
+- Frontend: `npx tsc --noEmit` **0 errors**, **9/9** Jest suites (**30/30** tests passed), `expo lint` **0 errors**.
+
+### How to Test This in the Frontend
+
+1. Run the NestJS backend (`npm run start:dev`) and open **Cadence** (`npm run start`).
+2. Open the **AI Assistant** tab and ask `"What is my Safe to Spend today?"`, `"What budgets, debts, and active alerts do I have?"`, or `"Simulate buying a £1,200 sofa over 12 months"` — confirm exact deterministic GBP `£` figures and zero real data mutation on simulations.
+3. Verify **Dashboard**, **Money Hub**, **Transactions**, **Analytics**, and **Settings** load cleanly with zero regressions.
+
+
+
+---
+
+## 2026-12-07 — Fix Duplicate Account Type Key Redbox (`AccountsTab.tsx`) & Shared Option Deduplication
+
+### What Was Changed
+
+- Added `finance-app/src/utils/dedupeOptions.ts` (`dedupeAccountTypeNames`, `dedupeNamedOptions`) and unit tests in `src/tests/dedupeOptions.spec.ts`.
+- Wired `AccountsTab.tsx` to deduplicate partner-shared `account_types` rows (fixing the `'bank'`/`'cash'` duplicate React key redbox and cleaning the duplicate `react-native` import warning) and reused `dedupeNamedOptions` in `TransactionForm.tsx`.
+
+### Verification Result
+
+- Frontend: `npx tsc --noEmit` **0 errors**, **10/10** Jest suites (**33/33** tests passed), `expo lint` **0 errors** (warnings down from 5 to 3).
+
+### How to Test This in the Frontend
+
+1. Reload **Cadence** in Expo Go (`r` in Metro), go to **Money Hub** → **Accounts**, and open the **Add / Edit Account** modal.
+2. Confirm zero duplicate-key redbox errors appear and each account type pill renders once cleanly.

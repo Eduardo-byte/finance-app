@@ -2603,3 +2603,169 @@ npx expo export --platform android --no-bytecode # Metro full Android bundle ver
 2. Pull-to-refresh **Dashboard** and verify balances, Safe-to-Spend, and Couple Ledger load cleanly.
 3. Open **Analytics** and toggle **Combined / My Share / Household** across months.
 4. Open **AI Assistant**, send a question (e.g., `"What is my balance?"`), and confirm the AI chat and draft card workflow respond cleanly with zero validation errors.
+
+
+
+---
+
+## 2026-12-07 — Phase 9, Milestone 9.2 Frontend Compatibility Check (Configurable Calm `AlertsModule`)
+
+### What Was Changed
+
+- No frontend code changes required for this backend-only milestone (`AlertsModule` adds strictly additive `GET/PUT /alerts/preferences`, `GET /alerts`, and `POST /alerts/:id/dismiss` endpoints backed by `alert_preferences` and `financial_alerts` on live Supabase Cloud).
+- Re-verified full frontend TypeScript, Jest, and ESLint gates and ticked off **Milestone 9.2** (`32/54 [x]`) in `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`, completing 100% of **Part B (Backend Phases 1–9)**.
+
+### Why It Was Changed
+
+- Confirms zero regression to the live **Cadence** mobile app before beginning **Part C (Modular Frontend Integration)** in **Phase 10, Milestone 10.1**.
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Run
+
+```bash
+cd /Users/eduardobrito/Desktop/finance-app
+npx tsc --noEmit && npm test && npm run lint
+```
+
+### Verification Result
+
+- `npx tsc --noEmit`: **0 errors**.
+- Jest: **9/9 suites, 30/30 tests passed**.
+- `expo lint`: **0 errors** (5 pre-existing warnings).
+
+### How to Test This in the Frontend
+
+1. Start the NestJS backend (`npm run start:dev` in `/Users/eduardobrito/Desktop/finance-app-backend`) and launch **Cadence** (`npm run start` in `/Users/eduardobrito/Desktop/finance-app`) on your Android emulator (`Pixel_10_Pro`) or phone.
+2. Sign in and pull-to-refresh **Dashboard**, **Money Hub** (`Accounts`, `Budgets`, `Bills`, `Savings`), **Transactions**, **Analytics**, and **Settings** — confirm all live balances and records render normally with zero crashes or error banners.
+3. The user-facing **Calm Alerts Banner** (with one-tap dismiss) and **Calm Alert Preferences** controls (`90/60/30/7`-day promo notices, bill lead time, low-balance threshold, and toggles) will be wired directly into these endpoints in **Phase 10, Milestones 10.1 & 10.2**.
+
+
+
+---
+
+## 2026-12-07 — Phase 9B, Milestone 9B.1 Frontend Compatibility Check & PRD Update (Configurable AI Provider Priority & `GET /ai/models`)
+
+### What Was Changed
+
+- Updated `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md` to add **Part B2 — Phase 9B (Milestones 9B.1–9B.4)** ahead of Part C (Full-Parity Service-Backed AI Copilot, Universal Draft Confirmation, Guided Choices/Next-Steps, Configurable AI Provider Priority in Settings, and Unified Modular Frontend Chat UI) and ticked off **Milestone 9B.1** `[x]`.
+- Verified full frontend TypeScript, Jest, and ESLint regression gates after backend `AiService` routing, `GET /ai/models`, `providerOrder` support, and GBP `£` calm prompt updates (zero breaking changes to existing frontend code).
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Run
+
+```bash
+cd /Users/eduardobrito/Desktop/finance-app
+npx tsc --noEmit && npm test && npm run lint
+```
+
+### Verification Result
+
+- `npx tsc --noEmit`: **0 errors**.
+- Jest: **9/9 suites, 30/30 tests passed**.
+- `expo lint`: **0 errors** (5 pre-existing warnings).
+
+### How to Test This in the Frontend
+
+1. Run the NestJS backend (`npm run start:dev` in `finance-app-backend`) and open **Cadence** (`npm run start` in `finance-app`) on your Android emulator (`Pixel_10_Pro`) or physical phone.
+2. Open the **AI Assistant** tab and ask `"What is my balance?"` using **Auto-Fallback** — verify the reply comes back cleanly (routing **OpenAI → Gemini → Local Ollama** by default), reports balances in **GBP (`£`)** with zero `$` symbols, and uses calm plain-English copy without emojis.
+3. Pull-to-refresh **Dashboard**, **Money Hub**, **Transactions**, **Analytics**, and **Settings** to confirm zero regressions. *(The Settings **AI Provider Priority Order** picker and live `GET /ai/models` chips arrive in Milestone **9B.4**.)*
+
+
+
+---
+
+## 2026-12-07 — Phase 9B, Milestone 9B.2 Frontend Compatibility Check (Service-Backed Full-Parity AI Read Tools & UUID Context)
+
+### What Was Changed
+
+- Backend-only AI tool upgrade wiring all 19 real NestJS domain Services into `AiToolExecutorService` and fixing UUID blindness in `AiChatMapper`; zero breaking changes to existing frontend code.
+- Ticked off **Milestone 9B.2** `[x]` in `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md` and re-verified full frontend TypeScript, Jest, and ESLint gates.
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Run
+
+```bash
+cd /Users/eduardobrito/Desktop/finance-app
+npx tsc --noEmit && npm test && npm run lint
+```
+
+### Verification Result
+
+- `npx tsc --noEmit`: **0 errors**.
+- Jest: **9/9 suites, 30/30 tests passed**.
+- `expo lint`: **0 errors** (5 pre-existing warnings).
+
+### How to Test This in the Frontend
+
+1. Start the NestJS backend (`npm run start:dev` in `finance-app-backend`) and open **Cadence** (`npm run start` in `finance-app`).
+2. Open the **AI Assistant** tab and ask:
+   - `"What is my Safe to Spend today?"` — confirm it matches your Dashboard balance using the real `DashboardSummaryService` rather than guessing.
+   - `"What does my 24-month forecast look like?"` or `"Simulate a £1,200 sofa purchase"` — confirm it cites deterministic GBP (`£`) projections without touching real accounts/budgets.
+3. Confirm **Dashboard**, **Money Hub**, **Transactions**, **Analytics**, and **Settings** continue working smoothly.
+
+
+
+---
+
+## 2026-12-07 — Fix Duplicate Account Type Key Redbox (`AccountsTab.tsx`) & Shared Expense Nature Deduplication (`TransactionForm.tsx`)
+
+### What Was Changed
+
+- Created shared pure helper `/Users/eduardobrito/Desktop/finance-app/src/utils/dedupeOptions.ts` exporting `dedupeAccountTypeNames()` and `dedupeNamedOptions()` to case-insensitively deduplicate household-shared option rows (preferring the signed-in user's own row on collision while keeping unique partner custom options once).
+- Updated `/Users/eduardobrito/Desktop/finance-app/src/components/money-hub/AccountsTab.tsx` to render account type pills from `dedupeAccountTypeNames(accountTypes)` with unique lowercase keys (`key={t.toLowerCase()}`), eliminating the React duplicate-key Console Error (`bank`, `cash`, `credit_card`, `investment`, `isa`, `savings`) when household partners both have seeded default account types, and merged the duplicate `react-native` import.
+- Updated `/Users/eduardobrito/Desktop/finance-app/src/components/transactions/TransactionForm.tsx` to reuse `dedupeNamedOptions()` instead of an inline deduplication loop.
+- Added `/Users/eduardobrito/Desktop/finance-app/src/tests/dedupeOptions.spec.ts` (3 tests).
+
+### Why It Was Changed
+
+- Linked household partners can read each other's `account_types` rows under PostgreSQL RLS (`12` total seeded rows across both partners). `AccountsTab.tsx` mapped `accountTypes.map((t) => t.name)` directly with `key={t}`, causing duplicate React keys and duplicate type pills in the New/Edit Account modal.
+
+### Files Created
+
+- `/Users/eduardobrito/Desktop/finance-app/src/utils/dedupeOptions.ts`
+- `/Users/eduardobrito/Desktop/finance-app/src/tests/dedupeOptions.spec.ts`
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app/src/components/money-hub/AccountsTab.tsx`
+- `/Users/eduardobrito/Desktop/finance-app/src/components/transactions/TransactionForm.tsx`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app-backend/DOCS/backend-completed-tasks.md`
+
+### Tests Run
+
+```bash
+cd /Users/eduardobrito/Desktop/finance-app
+npx tsc --noEmit && npm test && npm run lint
+```
+
+### Verification Result
+
+- `npx tsc --noEmit`: **0 errors**.
+- Jest: **10/10 suites, 33/33 tests passed**.
+- `expo lint`: **0 errors** (pre-existing warnings reduced from 5 to 3).
+
+### How to Test This in the Frontend
+
+1. Reload **Cadence** in Expo Go (`r` in Metro terminal or shake device → Reload) on your Android emulator (`Pixel_10_Pro`) or phone.
+2. Open the **Money Hub** tab → **Accounts** sub-tab.
+3. Tap **Add Account** (or tap an existing account to edit it) and check the **Type** buttons:
+   - Confirm **zero** redbox / Console Error popups (`Encountered two children with the same key, 'bank'` is completely gone).
+   - Confirm each account type (`bank`, `cash`, `credit_card`, `investment`, `isa`, `savings`, plus any unique custom type) appears exactly **once** and can be tapped/selected normally.
+4. Open **Transactions** → **Add Transaction** and confirm the **Expense Nature** chips also appear once each without duplicates.
