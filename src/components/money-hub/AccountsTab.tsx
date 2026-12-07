@@ -8,9 +8,9 @@ import {
   ActivityIndicator,
 } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
-//import { supabase } from '../../services/supabase';
-import { AccountsService } from "../../services/accounts";
-import { AccountTypesService } from "../../services/accountTypes";
+//import { supabase } from '../../services/core/supabase';
+import { AccountsService } from "../../services/accounts/accounts";
+import { AccountTypesService } from "../../services/accounts/accountTypes";
 import { Switch } from "react-native";
 import {
   Wallet,

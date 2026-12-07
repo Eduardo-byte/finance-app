@@ -8,7 +8,7 @@ import {
   ActivityIndicator,
 } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
-import { SavingsService } from "../../services/savings";
+import { SavingsService } from "../../services/savings/savings";
 import { Trash2, Edit2, Sparkles } from "lucide-react-native";
 import { useAppTheme } from "../../theme";
 

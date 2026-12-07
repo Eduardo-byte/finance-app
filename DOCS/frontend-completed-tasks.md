@@ -2375,3 +2375,231 @@ npx tsc --noEmit && npm test && npm run lint
 ### Notes / Limitations
 
 - New Analytics v2 visual cards (`SpendingAnalyticsView.tsx`) are scheduled in **Phase 11, Milestone 11.5**.
+
+
+
+---
+
+## 2026-12-07 — Reorganize Frontend & Backend Into Domain Folders + Dedicated `src/ai/` Main Folder
+
+### What Was Changed
+
+- **Frontend (`finance-app/src/`) — 29 files reorganized into clean domain folders with zero runtime/UI changes:**
+  - **Dedicated `src/ai/` main folder** (mirroring backend `src/ai/`):
+    - `src/ai/components/{AccountDraftCard.tsx, TransactionDraftCard.tsx, AiFloatingButton.tsx, AiHeaderButton.tsx, AppAiChatModal.tsx, PageAiInsight.tsx}` (moved the 4 AI widgets cleanly out of `src/components/ui/`)
+    - `src/ai/screens/AiChatScreen.tsx`
+    - `src/ai/services/aiChat.ts`
+    - `src/ai/types/ai.ts`
+  - **Domain-organized Screens, Services & Components:**
+    - `src/screens/{auth, dashboard, money-hub, transactions, analytics, settings}/...`
+    - `src/services/{core, accounts, analytics, budgets, categories, dashboard, savings, transactions, user}/...`
+    - `src/components/ui/` now strictly holds pure design-system primitives (`AmountText`, `AppBadge`, `AppButton`, `AppCard`, `AppIconButton`, `AppProgressBar`, `AppScreen`, `AppSectionHeader`, `AppText`, `Button`, `EmptyState`, `Input`, `ListRow`, `StatCard`).
+    - `src/components/{dashboard, money-hub, transactions}/...` preserved cleanly for upcoming Phases 10–11 modularization.
+  - Updated all relative imports across `App.tsx`, `src/navigation/`, `src/screens/`, `src/components/`, `src/ai/`, `src/services/`, `src/store/`, and `src/tests/`.
+- **Backend (`finance-app-backend/src/`) — 115 files reorganized into Option A (`ed-project-backend`) one-subfolder-per-domain layout + dedicated `src/ai/` main folder** (`controllers/`, `services/`, `providers/`, `repositories/`, `core/`, `module/`).
+
+### Why It Was Changed
+
+- Keeps `src/components/ui/` strictly reusable design primitives, groups screens and API services cleanly by domain ahead of Phases 10–11 UI work, and isolates all existing and future Local-First AI screens, modals, draft cards, services, and types inside one top-level `src/ai/` folder matching the backend.
+
+### How It Works
+
+- Pure file-move and import-path refactor — zero navigation route changes, zero Expo config changes (`App.tsx`, `index.ts`, `app.json`, `app.config.js`, `assets/` untouched), and zero API contract changes.
+
+### Files Created
+
+- Domain folders under `finance-app/src/{ai, screens, services}/` (and matching backend folders under `finance-app-backend/src/`).
+
+### Files Modified
+
+- Rewrote imports across `finance-app/{App.tsx, src}/` (29 files moved, 143 imports updated) and `finance-app-backend/{src, test}/` (115 files moved).
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app-backend/DOCS/backend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app-backend/DOCS/backend_architecture.md`
+
+### Tests Added or Updated
+
+- Updated frontend test import paths (`src/tests/*.spec.ts`) and re-ran full TypeScript, Jest, and Expo ESLint suites.
+
+### Tests Run
+
+```bash
+cd /Users/eduardobrito/Desktop/finance-app
+npx tsc --noEmit && npm test && npm run lint
+```
+
+### Verification Result
+
+- `npx tsc --noEmit`: **0 errors**.
+- Frontend Jest: **8/8 suites, 29/29 tests passed**.
+- `expo lint`: **0 errors** (5 pre-existing warnings in untouched logic).
+
+### Frontend Impact
+
+- Zero visual or behavioral regressions; run `npx expo start -c` once to clear Metro's cached file-path map after the folder moves.
+
+### How to Test This in the Frontend
+
+1. Start the NestJS backend (`cd /Users/eduardobrito/Desktop/finance-app-backend && npm run start:dev`) and clear Metro cache when launching Expo (`cd /Users/eduardobrito/Desktop/finance-app && npx expo start -c`).
+2. Open **Cadence** on your Android phone or emulator and sign in on the **Login** screen (`src/screens/auth/LoginScreen.tsx`) if not already authenticated.
+3. Visit every main tab and verify zero missing-module errors and normal live data rendering:
+   - **Dashboard** (`src/screens/dashboard/DashboardScreen.tsx`): check balances, Safe-to-Spend, payday countdown, and Couple Ledger; pull-to-refresh.
+   - **Money Hub** (`src/screens/money-hub/MoneyHubScreen.tsx`): switch across **Accounts**, **Budgets**, **Bills**, **Categories**, and **Savings**.
+   - **Transactions** (`src/screens/transactions/TransactionsScreen.tsx`): browse transactions and tap **+** to verify `TransactionForm` opens cleanly.
+   - **Analytics** (`src/screens/analytics/AnalyticsScreen.tsx`): toggle **Combined / My Share / Household** and confirm charts render cleanly.
+   - **Settings** (`src/screens/settings/SettingsScreen.tsx`): confirm profile settings and dark/light theme toggle work.
+4. **Verify Dedicated `src/ai/` Components & Screen**: tap the AI button in the header or floating action button to open `AppAiChatModal` / `AiChatScreen`, send a test question (e.g., `"How much have I spent this month?"`), and confirm the AI response renders cleanly.
+
+### Notes / Limitations
+
+- Ready to build **Phase 9, Milestone 9.2 (`AlertsModule`)** and **Phases 10–13** directly inside this clean domain + `src/ai/` architecture.
+
+
+
+---
+
+## 2026-12-07 — Fix `LoginScreen.tsx` Relative Asset `require()` Path & Add Relative-Path Regression Guard
+
+### What Was Changed
+
+- Updated `LOCAL_BRAND_ICON` in `/Users/eduardobrito/Desktop/finance-app/src/screens/auth/LoginScreen.tsx` from `require("../../assets/icon.png")` to `require("../../../assets/icon.png")` after moving `LoginScreen.tsx` into `src/screens/auth/`.
+- Added permanent Jest regression test `/Users/eduardobrito/Desktop/finance-app/src/tests/assetPaths.spec.ts` verifying every relative `import` and `require()` across `App.tsx`, `index.ts`, and `src/` resolves to a real file on disk.
+
+### Why It Was Changed
+
+- TypeScript does not type-check static `require("...png")` asset paths, so moving `LoginScreen.tsx` one directory deeper caused Android Metro bundling to fail on `../../assets/icon.png`.
+
+### How It Works
+
+- `LoginScreen.tsx` now resolves `../../../assets/icon.png` directly to `/assets/icon.png`, and `assetPaths.spec.ts` statically guards every relative import and `require()` across the app during `npm test`.
+
+### Files Created
+
+- `/Users/eduardobrito/Desktop/finance-app/src/tests/assetPaths.spec.ts`
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app/src/screens/auth/LoginScreen.tsx`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Added or Updated
+
+- Added `src/tests/assetPaths.spec.ts` verifying 100% of relative `import` and `require()` targets resolve on disk (`9/9` suites, `30/30` tests).
+
+### Tests Run
+
+```bash
+cd /Users/eduardobrito/Desktop/finance-app
+npx tsc --noEmit && npm test && npm run lint
+npx expo export --platform android --no-bytecode # Metro full Android bundle verification
+```
+
+### Verification Result
+
+- `npx tsc --noEmit`: **0 errors**.
+- Frontend Jest: **9/9 suites, 30/30 tests passed** (including `assetPaths.spec.ts`).
+- `expo lint`: **0 errors** (5 pre-existing warnings).
+- **Full Metro Android Bundle (`npx expo export --platform android`)**: **PASS** (`2808` modules bundled, `assets/icon.png` resolved cleanly).
+
+### Frontend Impact
+
+- Restores clean Android/iOS Metro bundling on `npm run start` / Expo Go immediately.
+
+### How to Test This in the Frontend
+
+1. Press **`r`** in your running Expo terminal (or restart with `npx expo start -c`).
+2. Confirm Metro finishes bundling for **Pixel_10_Pro** (`Android Bundled ... index.ts`) with zero red-screen resolution errors.
+3. Verify the **Cadence** brand icon displays cleanly on the **Login** screen and that **Dashboard**, **Money Hub**, **Transactions**, **Analytics**, **Settings**, and **AI Assistant** all load normally.
+
+
+
+---
+
+## 2026-12-07 — Backend DTOs & Mappers Batch 1 Compatibility Verification (`ValidationPipe` + 9 Core Domains)
+
+### What Was Changed
+
+- Verified full frontend compatibility after backend **DTOs & Mappers Batch 1** installed `class-validator` + `class-transformer`, enabled global `ValidationPipe({ whitelist: true, transform: true })`, and added strict DTOs + pure Mappers for `auth`, `user`, `household`, `accounts`, `account-types`, `categories`, `expense-natures`, `health`, and `database` (`/db/query`).
+- Confirmed exact compatibility with every live mobile payload — including `PUT /accounts` & `PUT /categories` body `id` fields and `src/services/core/supabase.ts`'s `/db/query` default payload (`limit: 0`, `order: null`, `data: null`).
+
+### Why It Was Changed
+
+- Hardens core backend endpoints against malformed inputs and mass assignment while guaranteeing zero regressions on the live **Cadence** mobile app.
+
+### How It Works
+
+- All existing mobile JSON contracts remain 100% preserved; malformed inputs now receive clean HTTP `400` validation errors before reaching Supabase.
+
+### Files Created
+
+- None in frontend repo (all DTOs, Mappers, and `ValidationPipe` unit tests added in `finance-app-backend`).
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Run & Verification Result
+
+- `npx tsc --noEmit`: **0 errors**.
+- Frontend Jest: **9/9 suites, 30/30 tests passed**.
+- `expo lint`: **0 errors** (5 pre-existing warnings).
+- Backend live smoke checks (`PORT=3978`): **7/7 PASS** including `supabase.ts` default `/db/query` and all Batch 1 endpoints.
+
+### How to Test This in the Frontend
+
+1. Restart the NestJS backend (`npm run start:dev`) and open **Cadence** on your **Pixel_10_Pro** emulator or phone.
+2. In **Settings**, confirm **Payday Day**, **Minimum Safe Buffer**, and **Partner Link** load cleanly and saving a buffer update succeeds.
+3. Sign out and test logging in with a malformed email (confirm clean error message), then sign back in normally.
+4. Open **Money Hub → Accounts** and **Categories** (all 3 sub-tabs: Categories, Natures, Account Types) and confirm loading, editing, and saving work with zero errors.
+
+
+
+---
+
+## 2026-12-07 — Backend DTOs & Mappers Batch 2 Compatibility Verification (7 Core Ledger & Planning Domains)
+
+### What Was Changed
+
+- Verified full frontend compatibility after backend **DTOs & Mappers Batch 2** added runtime-validated DTOs (`src/models/*.dto.ts`) and pure Mappers (`src/mappers/<domain>/`) for **`transactions`** (+ `recurring` & `pay`), **`budgets`**, **`temporary-budgets`**, **`savings`** (+ `contribute`/`withdraw`/`resilience`), **`settlements`**, **`income-sources`**, and **`calendar`**.
+- Explicitly validated live mobile payloads including `TransactionForm` create/edit, `BillsTab` recurring creation, `BudgetsTab` updates/deletes, and `SavingsTab` quick-contribute (`...selectedGoal` spread with `user_id`/`created_at` stripped cleanly).
+
+### Why It Was Changed
+
+- Secures all core ledger and financial planning endpoints against invalid inputs and mass assignment while keeping the live **Cadence** mobile app 100% compatible.
+
+### Tests Run & Verification Result
+
+- `npx tsc --noEmit`: **0 errors**; Frontend Jest: **9/9 suites (`30/30` tests passed)**; `expo lint`: **0 errors** (5 pre-existing warnings).
+- Backend live smoke checks (`PORT=3977`): **19/19 PASS** (all 11 Batch 2 `GET` routes `200`, all 8 invalid `POST` payloads cleanly rejected with `400`).
+
+### How to Test This in the Frontend
+
+1. Restart NestJS (`npm run start:dev`) and open **Cadence** on your **Pixel_10_Pro** emulator or phone.
+2. In **Transactions**, add a temporary `£1.00` expense, edit its note, and delete it (confirming balance restores).
+3. In **Money Hub → Bills**, **Budgets**, and **Savings**, verify existing items load cleanly, test a quick-contribute on a temporary saving pot (and delete the temporary pot), and confirm zero error alerts appear.
+
+
+
+---
+
+## 2026-12-07 — Backend DTOs & Mappers Batch 3 Compatibility Verification (Final 7 Domains & `src/ai/`)
+
+### What Was Changed
+
+- Verified full frontend compatibility after backend **DTOs & Mappers Batch 3** completed 100% (`23/23`) DTO and pure Mapper coverage across **`debts`**, **`forecast`**, **`scenarios`**, **`imports`**, **`dashboard`**, **`analytics`**, and **`src/ai/`** (`src/ai/models/ai-chat.dto.ts` + `src/ai/mappers/ai-chat.mapper.ts`).
+- Confirmed exact payload compatibility for `DashboardService`, `AnalyticsService`, `AiChatService.chat`, `TransactionDraftCard`, and `AccountDraftCard` (`confirm-action`).
+
+### Tests Run & Verification Result
+
+- `npx tsc --noEmit`: **0 errors**; Frontend Jest: **9/9 suites (`30/30` tests passed)**; `expo lint`: **0 errors** (5 pre-existing warnings).
+- Backend live smoke checks (`PORT=3976`): **15/15 PASS** (all 8 Batch 3 `GET` routes `200`, all 7 malformed requests cleanly rejected with `400`).
+
+### How to Test This in the Frontend
+
+1. Restart NestJS (`npm run start:dev`) and open **Cadence** on your **Pixel_10_Pro** emulator or phone.
+2. Pull-to-refresh **Dashboard** and verify balances, Safe-to-Spend, and Couple Ledger load cleanly.
+3. Open **Analytics** and toggle **Combined / My Share / Household** across months.
+4. Open **AI Assistant**, send a question (e.g., `"What is my balance?"`), and confirm the AI chat and draft card workflow respond cleanly with zero validation errors.

@@ -9,9 +9,9 @@ import {
   ScrollView,
 } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
-import { BudgetsService } from "../../services/budgets";
-import { CategoriesService } from "../../services/categories";
-import { TransactionsService } from "../../services/transactions";
+import { BudgetsService } from "../../services/budgets/budgets";
+import { CategoriesService } from "../../services/categories/categories";
+import { TransactionsService } from "../../services/transactions/transactions";
 import { Flame, CheckCircle, AlertTriangle, Trash2 } from "lucide-react-native";
 import { useAppTheme } from "../../theme";
 

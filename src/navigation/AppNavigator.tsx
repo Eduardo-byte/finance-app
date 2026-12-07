@@ -2,12 +2,12 @@ import React from "react";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { AppTabsParamList, AppStackParamList } from "../types/navigation";
-import { DashboardScreen } from "../screens/DashboardScreen";
-import { MoneyHubScreen } from "../screens/MoneyHubScreen";
-import { TransactionsScreen } from "../screens/TransactionsScreen";
-import { AnalyticsScreen } from "../screens/AnalyticsScreen";
-import { SettingsScreen } from "../screens/SettingsScreen";
-import { AiChatScreen } from "../screens/AiChatScreen";
+import { DashboardScreen } from "../screens/dashboard/DashboardScreen";
+import { MoneyHubScreen } from "../screens/money-hub/MoneyHubScreen";
+import { TransactionsScreen } from "../screens/transactions/TransactionsScreen";
+import { AnalyticsScreen } from "../screens/analytics/AnalyticsScreen";
+import { SettingsScreen } from "../screens/settings/SettingsScreen";
+import { AiChatScreen } from "../ai/screens/AiChatScreen";
 import {
   LayoutDashboard,
   ArrowLeftRight,

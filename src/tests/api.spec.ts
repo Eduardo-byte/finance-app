@@ -1,4 +1,4 @@
-import apiClient from "../services/apiClient";
+import apiClient from "../services/core/apiClient";
 
 jest.mock("../store/useAuthStore", () => ({
   useAuthStore: {

@@ -2430,3 +2430,122 @@ curl -s -m 8 -H "User-Agent: okhttp/4.12.0" -w "\nHTTP %{http_code}\n" https://l
 
 1. Launch **Cadence** signed into your account, open the **Analytics** tab, and switch between **Combined**, **My Share**, and **Household** across months to verify live charts and totals load with zero regressions.
 2. *(Dedicated Fixed/Variable, Essential/Discretionary, Top Merchants, and Factual Insights cards wire into `SpendingAnalyticsView.tsx` in Phase 11, Milestone 11.5.)*
+
+
+
+---
+
+## 2026-12-07 — Folder Reorganization Across Backend & Frontend (Option A Domain Subfolders + Dedicated `src/ai/`)
+
+### What Was Changed
+
+- **Backend (`finance-app-backend/src/` — 115 files moved):**
+  - Isolated 100% of AI logic into **`src/ai/`** (`controllers/`, `services/`, `providers/`, `repositories/`, `core/`, `module/`) and removed legacy `src/services/ai/`.
+  - Applied **Option A (`ed-project-backend`)** one-subfolder-per-domain layout across `src/controllers/<domain>/`, `src/services/<domain>/`, `src/repositories/<domain>/`, `src/module/<domain>/`, `src/mappers/user/`, `src/exceptions/user/`, and `src/utils/<domain>/`.
+  - Updated all imports across `src/` and `test/`, and updated `finance-app-backend/DOCS/backend_architecture.md`.
+- **Frontend (`finance-app/src/` — 29 files moved):**
+  - Isolated 100% of AI UI/screen/service/types into **`src/ai/`** (`components/`, `screens/`, `services/`, `types/`), keeping `src/components/ui/` strictly pure design primitives.
+  - Grouped screens under `src/screens/{auth, dashboard, money-hub, transactions, analytics, settings}/` and API services under `src/services/{core, accounts, analytics, budgets, categories, dashboard, savings, transactions, user}/`.
+
+### Why It Was Changed
+
+- Establishes a scalable, consistent domain folder layout matching `ed-project-backend` (Option A) with clean `src/ai/` isolation on both repos before building Phase 9.2 (`AlertsModule`), Phases 10–11 (UI), and Phases 12–13 (Local-First AI Copilot).
+
+### How It Works
+
+- Pure structural reorganization and import rewrite with zero API, database, Expo config, or runtime behavior changes.
+
+### Tests Run & Verification Result
+
+- Backend: `34/34` Jest suites (`244/244` tests in default TZ & `TZ=Europe/London`), ESLint `0` errors / `0` warnings, `nest build` `0` errors (`dist/main.js` verified), and live Supabase Cloud boot smoke check (`PORT=3979`: `/` HTTP `200`, `/health` HTTP `200` `connected`, plus `/dashboard/summary`, `/analytics`, `/forecast` HTTP `200`).
+- Frontend: `npx tsc --noEmit` `0` errors, `8/8` Jest suites (`29/29` tests), `expo lint` `0` errors.
+
+### How to Test This in the Frontend
+
+1. Restart the NestJS backend (`npm run start:dev`) and launch Expo with cache cleared (`npx expo start -c`) so Metro indexes the new `src/ai/`, `src/screens/<area>/`, and `src/services/<domain>/` paths.
+2. Open **Cadence** on your Android phone or emulator and navigate across all 5 tabs (**Dashboard**, **Money Hub** → all 5 segments, **Transactions** + `+` form, **Analytics** filters, and **Settings**) to confirm live data loads cleanly with zero red-screen import errors.
+3. Tap the **AI Assistant** button/floating icon to verify `src/ai/` (`AppAiChatModal` / `AiChatScreen` + backend `src/ai/` pipeline) opens and responds normally.
+
+
+
+---
+
+## 2026-12-07 — Fix `LoginScreen.tsx` Asset Path After Folder Move & Verify Full Android Metro Bundle
+
+### What Was Changed
+
+- Fixed `LOCAL_BRAND_ICON` in `/Users/eduardobrito/Desktop/finance-app/src/screens/auth/LoginScreen.tsx` (`../../assets/icon.png` → `../../../assets/icon.png`).
+- Added `/Users/eduardobrito/Desktop/finance-app/src/tests/assetPaths.spec.ts` so Jest automatically fails if any relative `import` or `require()` path across `App.tsx`, `index.ts`, or `src/` ever breaks.
+
+### Tests Run & Verification Result
+
+- `npx tsc --noEmit`: **0 errors**, Jest: **9/9 suites (`30/30` tests passed)**, `expo lint`: **0 errors**, and full Metro Android export (`npx expo export --platform android`): **PASS** (`2808` modules, `assets/icon.png` bundled cleanly).
+
+### How to Test This in the Frontend
+
+1. Press **`r`** in your Expo terminal (or run `npx expo start -c`) and confirm **Pixel_10_Pro** bundles cleanly with zero errors and renders the **Cadence** icon on **Login** plus all 5 main tabs and **AI Assistant**.
+
+
+
+---
+
+## 2026-12-07 — Backend Bulletproof DTOs & Pure Mappers (Batch 1 of 3: Global `ValidationPipe` + 9 Core Domains)
+
+### What Was Changed
+
+- Installed `class-validator` + `class-transformer` and enabled global `ValidationPipe({ whitelist: true, transform: true })` in `finance-app-backend/src/main.ts`.
+- Added strict runtime-validated DTOs (`src/models/*.dto.ts`) and pure domain Mappers (`src/mappers/<domain>/<domain>.mapper.ts`) for 9 core domains: **`auth`**, **`user`**, **`household`**, **`accounts`**, **`account-types`**, **`categories`**, **`expense-natures`**, **`health`**, and **`database`**, wiring them across controllers, services, and modules with zero breaking changes to legacy JSON contracts.
+- Added `test/unit/dto-mappers-batch1.spec.ts` (11 tests) and updated `finance-app-backend/DOCS/backend_architecture.md`.
+
+### Tests Run & Verification Result
+
+- Backend: `35/35` Jest suites (`255/255` tests in default TZ & `TZ=Europe/London`), ESLint `0` errors / `0` warnings, `nest build` `0` errors, and `7/7` live Supabase Cloud HTTP & `ValidationPipe` smoke checks PASS (`PORT=3978`).
+- Frontend: `npx tsc --noEmit` `0` errors, `9/9` Jest suites (`30/30` tests), `expo lint` `0` errors.
+
+### How to Test This in the Frontend
+
+1. Restart NestJS (`npm run start:dev`) and open **Cadence** on your emulator or phone.
+2. Sign out and test an invalid email on **Login** (confirm clean validation error), then sign back in normally.
+3. Open **Settings** (verify profile settings + partner link load and save cleanly) and **Money Hub → Accounts / Categories / Natures / Account Types** (confirm edit/save works cleanly with zero regressions).
+
+
+
+---
+
+## 2026-12-07 — Backend Bulletproof DTOs & Pure Mappers (Batch 2 of 3: 7 Core Ledger & Planning Domains)
+
+### What Was Changed
+
+- Added strict `class-validator` DTOs (`src/models/*.dto.ts`) and pure domain Mappers (`src/mappers/<domain>/<domain>.mapper.ts`) for **`transactions`** (+ `recurring` & `pay`), **`budgets`**, **`temporary-budgets`**, **`savings`** (+ `contribute`/`withdraw`/`resilience`), **`settlements`**, **`income-sources`**, and **`calendar`**, wired through Controllers, Services, and Modules.
+- Added `test/unit/dto-mappers-batch2.spec.ts`, fixed legacy recurring mock field `name` → `note` in `test/unit/transactions.service.spec.ts`, and updated `DOCS/backend_architecture.md`.
+
+### Tests Run & Verification Result
+
+- Backend: `36/36` Jest suites (`263/263` tests in default TZ & `TZ=Europe/London`), ESLint `0` errors / `0` warnings, `nest build` `0` errors, and `19/19` live Supabase Cloud HTTP & `ValidationPipe` smoke checks PASS (`PORT=3977`).
+- Frontend: `npx tsc --noEmit` `0` errors, `9/9` Jest suites (`30/30` tests), `expo lint` `0` errors.
+
+### How to Test This in the Frontend
+
+1. Restart NestJS (`npm run start:dev`) and open **Cadence** on your emulator or phone.
+2. Add, edit, and delete a temporary `£1.00` transaction in **Transactions**, verify **Money Hub → Bills / Budgets / Savings** load cleanly, and test creating + quick-contributing + deleting a temporary saving pot to confirm zero regressions.
+
+
+
+---
+
+## 2026-12-07 — Backend Bulletproof DTOs & Pure Mappers (Batch 3 of 3 — 100% Coverage Across All 23 Domains)
+
+### What Was Changed
+
+- Added strict `class-validator` DTOs and pure domain Mappers for the final **7 backend domains** — **`debts`**, **`forecast`**, **`scenarios`**, **`imports`**, **`dashboard`**, **`analytics`**, and **`src/ai/`** (`src/ai/models/ai-chat.dto.ts` + `src/ai/mappers/ai-chat.mapper.ts`) — completing **100% (`23/23`)** DTO & Mapper coverage across the backend.
+- Added `test/unit/dto-mappers-batch3.spec.ts`, updated `test/unit/safe-to-spend-acceptance.spec.ts` for `DashboardSummaryQueryDto`, and updated `DOCS/backend_architecture.md`.
+
+### Tests Run & Verification Result
+
+- Backend: `37/37` Jest suites (`270/270` tests in default TZ & `TZ=Europe/London`), ESLint `0` errors / `0` warnings, `nest build` `0` errors, and `15/15` live Supabase Cloud HTTP & `ValidationPipe` smoke checks PASS (`PORT=3976`).
+- Frontend: `npx tsc --noEmit` `0` errors, `9/9` Jest suites (`30/30` tests), `expo lint` `0` errors.
+
+### How to Test This in the Frontend
+
+1. Restart NestJS (`npm run start:dev`) and open **Cadence** on your emulator or phone.
+2. Pull-to-refresh **Dashboard**, test **Analytics** filters (**Combined / My Share / Household**), and open **AI Assistant** to ask `"What is my balance?"` — confirming every route loads and responds cleanly with zero validation errors.

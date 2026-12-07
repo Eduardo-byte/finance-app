@@ -8,9 +8,9 @@ import {
   ActivityIndicator,
 } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
-import { CategoriesService } from "../../services/categories";
-import { ExpenseNaturesService } from "../../services/expenseNatures";
-import { AccountTypesService } from "../../services/accountTypes";
+import { CategoriesService } from "../../services/categories/categories";
+import { ExpenseNaturesService } from "../../services/categories/expenseNatures";
+import { AccountTypesService } from "../../services/accounts/accountTypes";
 import { Tags, Trash2, ShieldAlert, Landmark } from "lucide-react-native";
 import { useAppTheme } from "../../theme";
 import { useAuthStore } from "../../store/useAuthStore";

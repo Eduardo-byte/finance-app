@@ -1,4 +1,4 @@
-import { supabase } from "../services/supabase";
+import { supabase } from "../services/core/supabase";
 //import { useAuthStore } from '../store/useAuthStore';
 
 // Mock useAuthStore and fetch globally

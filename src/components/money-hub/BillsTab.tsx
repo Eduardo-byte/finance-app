@@ -9,9 +9,9 @@ import {
   ScrollView,
 } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
-import { RecurringService } from "../../services/recurring";
-import { CategoriesService } from "../../services/categories";
-import { AccountsService } from "../../services/accounts";
+import { RecurringService } from "../../services/transactions/recurring";
+import { CategoriesService } from "../../services/categories/categories";
+import { AccountsService } from "../../services/accounts/accounts";
 import { Calendar, Trash2 } from "lucide-react-native";
 import { useAppTheme } from "../../theme";
 

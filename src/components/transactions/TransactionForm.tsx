@@ -13,10 +13,10 @@ import DateTimePicker from "@react-native-community/datetimepicker";
 import { Trash2, Calendar, Plus } from "lucide-react-native";
 import { Input } from "../ui/Input";
 import { Button } from "../ui/Button";
-import { AccountsService } from "../../services/accounts";
-import { CategoriesService } from "../../services/categories";
-import { ExpenseNaturesService } from "../../services/expenseNatures";
-import { TransactionsService } from "../../services/transactions";
+import { AccountsService } from "../../services/accounts/accounts";
+import { CategoriesService } from "../../services/categories/categories";
+import { ExpenseNaturesService } from "../../services/categories/expenseNatures";
+import { TransactionsService } from "../../services/transactions/transactions";
 import AppLogger from "../../utils/logger";
 import { useAppTheme } from "../../theme";
 
