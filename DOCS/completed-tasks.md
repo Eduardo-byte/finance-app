@@ -2736,3 +2736,25 @@ curl -s -m 8 -H "User-Agent: okhttp/4.12.0" -w "\nHTTP %{http_code}\n" https://l
 1. Restart the NestJS backend and reload **Cadence** in Expo Go.
 2. Send `"Log me a coffee"` in **AI Assistant** — confirm green account pills appear with zero duplicate grey `"Use ..."` buttons, then tap an account and verify green quick amounts + distinct grey alternatives appear cleanly together.
 3. Tap an amount to confirm the draft card appears cleanly without competing grey pills below it, and ask `"Show my alerts"` to confirm natural plain-English copy.
+
+
+---
+
+## 2026-12-07 — Phase 9B, Milestone 9B.4 100% Airtight Closure (`TransactionDraftCard` Full Parity & 8-Screen Live Auto-Refresh)
+
+### What Was Changed
+
+- Extended backend `src/ai/core/draft-builder.ts` so `create_transaction` drafts expose complete `editableFields` options for `type`, `account_id`, `transfer_to_account_id`, `category_id`, `paid_by_id` (self + partner), `responsibility_type`, `allocation_mode`, and `scope`.
+- Extracted `src/ai/components/TransactionDraftEditFields.tsx` (381 lines) and upgraded `src/ai/components/TransactionDraftCard.tsx` (416 lines) with full inline editing & preview badges across every transaction field.
+- Created `src/hooks/useRefreshOnAiMutation.ts` and wired it into **Dashboard, Transactions, Analytics, and all 5 Money Hub tabs** (`AccountsTab`, `BudgetsTab`, `CategoriesTab`, `BillsTab`, `SavingsTab`) with permanent unit test guards in `src/tests/aiFrontend.spec.ts` and `test/unit/ai-write-actions.spec.ts`.
+
+### Verification Result
+
+- Backend: **41/41** Jest suites (**292/292** tests, default TZ & `TZ=Europe/London`), ESLint **0/0**, `nest build` clean.
+- Frontend: `npx tsc --noEmit` **0 errors**, **11/11** Jest suites (**45/45** tests), `expo lint` **0 errors**, Android Metro export **2,819 modules bundled cleanly**.
+
+### How to Test This in the Frontend
+
+1. Restart the NestJS backend and reload **Cadence** in Expo Go.
+2. Ask the AI to log a transaction, tap **Edit** on `TransactionDraftCard`, and test Type (`Expense | Income | Transfer | Refund`), Account, Transfer-To Account, Category, Date, Paid By, Responsibility, Split (`50/50`), and Scope.
+3. Confirm an AI action via the modal while on **Transactions**, **Analytics**, **Dashboard**, or any **Money Hub** tab and verify the visible screen refreshes automatically.

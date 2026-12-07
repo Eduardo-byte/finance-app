@@ -8,6 +8,7 @@ import {
   ActivityIndicator,
 } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
+import { useRefreshOnAiMutation } from "../../hooks/useRefreshOnAiMutation";
 import { CategoriesService } from "../../services/categories/categories";
 import { ExpenseNaturesService } from "../../services/categories/expenseNatures";
 import { AccountTypesService } from "../../services/accounts/accountTypes";
@@ -62,6 +63,8 @@ export const CategoriesTab = () => {
       fetchAllData();
     }, [fetchAllData]),
   );
+
+  useRefreshOnAiMutation(fetchAllData);
 
   const handleOpenModal = (item: any = null) => {
     setEditingItem(item);

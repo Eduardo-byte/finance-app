@@ -182,4 +182,22 @@ describe("Phase 9B, Milestone 9B.4 — Modular Frontend AI Copilot", () => {
     );
     expect(pendingDraft.nextSteps).toHaveLength(0);
   });
+
+  it("wires live AI mutation auto-refresh into Dashboard, Transactions, Analytics, and all 5 Money Hub tabs", () => {
+    const subscribedFiles = [
+      path.resolve(__dirname, "..", "screens", "dashboard", "DashboardScreen.tsx"),
+      path.resolve(__dirname, "..", "screens", "transactions", "TransactionsScreen.tsx"),
+      path.resolve(__dirname, "..", "screens", "analytics", "AnalyticsScreen.tsx"),
+      path.resolve(__dirname, "..", "components", "money-hub", "AccountsTab.tsx"),
+      path.resolve(__dirname, "..", "components", "money-hub", "BudgetsTab.tsx"),
+      path.resolve(__dirname, "..", "components", "money-hub", "CategoriesTab.tsx"),
+      path.resolve(__dirname, "..", "components", "money-hub", "BillsTab.tsx"),
+      path.resolve(__dirname, "..", "components", "money-hub", "SavingsTab.tsx"),
+    ];
+
+    for (const file of subscribedFiles) {
+      const source = fs.readFileSync(file, "utf8");
+      expect(source).toContain("useRefreshOnAiMutation");
+    }
+  });
 });

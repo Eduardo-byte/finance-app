@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from "react";
+import React, { useState, useCallback } from "react";
 import {
   View,
   StyleSheet,
@@ -20,7 +20,7 @@ import { useAuthStore } from "../../store/useAuthStore";
 import { useAppTheme } from "../../theme";
 import { DashboardService } from "../../services/dashboard/dashboard";
 import { useSettingsStore } from "../../store/useSettingsStore";
-import { useFinanceRefreshStore } from "../../store/useFinanceRefreshStore";
+import { useRefreshOnAiMutation } from "../../hooks/useRefreshOnAiMutation";
 import { useThemeStore } from "../../store/useThemeStore";
 
 // UI Components
@@ -65,7 +65,6 @@ export const DashboardScreen = ({ navigation }: { navigation: any }) => {
 
   const user = useAuthStore((state) => state.user);
   const { toggleTheme: globalToggleTheme } = useThemeStore();
-  const refreshVersion = useFinanceRefreshStore((state) => state.refreshVersion);
 
   const fetchDashboardData = useCallback(async () => {
     try {
@@ -91,11 +90,7 @@ export const DashboardScreen = ({ navigation }: { navigation: any }) => {
     }, [fetchDashboardData]),
   );
 
-  useEffect(() => {
-    if (refreshVersion > 0) {
-      fetchDashboardData();
-    }
-  }, [refreshVersion, fetchDashboardData]);
+  useRefreshOnAiMutation(fetchDashboardData);
 
   if (!data) {
     return (

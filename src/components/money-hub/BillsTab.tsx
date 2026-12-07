@@ -9,6 +9,7 @@ import {
   ScrollView,
 } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
+import { useRefreshOnAiMutation } from "../../hooks/useRefreshOnAiMutation";
 import { RecurringService } from "../../services/transactions/recurring";
 import { CategoriesService } from "../../services/categories/categories";
 import { AccountsService } from "../../services/accounts/accounts";
@@ -59,6 +60,8 @@ export const BillsTab = () => {
       loadData();
     }, [loadData]),
   );
+
+  useRefreshOnAiMutation(loadData);
 
   const handleCreateBill = async () => {
     if (!billNote.trim()) {

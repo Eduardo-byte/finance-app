@@ -8,6 +8,7 @@ import {
   ActivityIndicator,
 } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
+import { useRefreshOnAiMutation } from "../../hooks/useRefreshOnAiMutation";
 import { SavingsService } from "../../services/savings/savings";
 import { Trash2, Edit2, Sparkles } from "lucide-react-native";
 import { useAppTheme } from "../../theme";
@@ -55,6 +56,8 @@ export const SavingsTab = () => {
       fetchGoals();
     }, [fetchGoals]),
   );
+
+  useRefreshOnAiMutation(fetchGoals);
 
   const handleOpenModal = (goal: any = null) => {
     if (goal) {

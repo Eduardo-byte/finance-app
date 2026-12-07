@@ -2961,3 +2961,36 @@ cd /Users/eduardobrito/Desktop/finance-app-backend && npm test
 2. Open **AI Assistant** and send `"Log me a coffee"` — confirm only one clean green row of account choices appears (`HSBC Main`, `Lloyds Joint Current`), with zero duplicate grey `"Use HSBC Main"` buttons.
 3. Tap **HSBC Main** — verify the green quick-amount pills (`£2.50`, `£3.00`, `£4.00`) appear together with distinct grey alternative/follow-up pills (`Use a different amount`, `Make it a dining out expense`, etc.).
 4. Tap an amount — verify the editable draft card appears cleanly without competing grey pills below it until you confirm.
+
+
+---
+
+## 2026-12-07 — Phase 9B, Milestone 9B.4 100% Closure (Full-Parity `TransactionDraftCard` & 8-Screen Live AI Auto-Refresh)
+
+### What Was Changed
+
+- **Full-Parity Modular `TransactionDraftCard` (`<500` Lines):**
+  - Created `src/ai/components/TransactionDraftEditFields.tsx` (381 lines) and refactored `src/ai/components/TransactionDraftCard.tsx` (416 lines) to display and edit **Type (`Expense | Income | Transfer | Refund`)**, **Amount**, **Description**, **Date**, **Account** (exact UUID chips), **Transfer-To Account** (shown for transfers), **Category** (text + chips), **Paid By** (self + partner when linked), **Responsibility (`Personal | Agreed | Split`)**, **Split (`100% Mine | 50/50 Split`)**, and **3-way Privacy Scope (`Household | Shared | Private`)**, forwarding all fields cleanly on `Confirm`.
+- **Full-App Live Auto-Refresh After AI Confirmation:**
+  - Created reusable hook `src/hooks/useRefreshOnAiMutation.ts` (19 lines) wrapping `useFinanceRefreshStore`.
+  - Wired `useRefreshOnAiMutation` across **all 8 data screens/tabs**: `DashboardScreen`, `TransactionsScreen`, `AnalyticsScreen`, `AccountsTab`, `BudgetsTab`, `CategoriesTab`, `BillsTab`, and `SavingsTab`.
+- **Automated Guards:**
+  - Added permanent regression guard in `src/tests/aiFrontend.spec.ts` verifying all 8 screens/tabs subscribe to `useRefreshOnAiMutation` and every `.tsx` file under `src/ai/` remains strictly `<500` lines.
+
+### Verification Result
+
+- Frontend TypeScript (`npx tsc --noEmit`): **0 errors**.
+- Frontend Jest: **11/11 suites passed (45/45 tests)**.
+- Frontend ESLint (`npx expo lint`): **0 errors**.
+- Android Metro Export: **2,819 modules bundled cleanly**.
+- Backend Jest (default TZ & `TZ=Europe/London`): **41/41 suites passed (292/292 tests)**; ESLint **0/0**; `nest build` clean.
+
+### How to Test This in the Frontend
+
+1. Restart the NestJS backend (`npm run start:dev`) and reload **Cadence** (`r` in Metro).
+2. **Test Full-Parity Transaction Draft Editing:**
+   - Open **AI Assistant** and send `"Log a £20 coffee from HSBC"`.
+   - On the `TransactionDraftCard`, tap **Edit** and verify all controls appear: **Type** (`Expense | Income | Transfer | Refund`), **Account** chips, **To Account** (when switching to `Transfer`), **Category** chips, **Date**, **Paid By** (if partner linked), **Responsibility** (`Personal | Agreed | Split`), **Split** (`100% Mine | 50/50 Split`), and **Privacy Scope** (`Household | Shared | Private`).
+   - Switch to `Transfer` and confirm **To Account** picker appears; switch back to `Expense`, tap **Done** to see the updated badges in preview mode, and tap **Confirm** (or **Reject**).
+3. **Test Full-App Live Auto-Refresh:**
+   - Open **Transactions** (or **Money Hub → Budgets / Accounts / Savings** or **Analytics**), open the in-page AI modal, confirm a new expense or budget, close the modal, and verify the visible list/charts refresh immediately without pulling to refresh or changing tabs.

@@ -6,6 +6,7 @@ import {
   ActivityIndicator,
 } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
+import { useRefreshOnAiMutation } from "../../hooks/useRefreshOnAiMutation";
 import { PieChart } from "react-native-gifted-charts";
 import {
   ChevronLeft,
@@ -60,6 +61,8 @@ export const AnalyticsScreen = () => {
       fetchAnalytics();
     }, [fetchAnalytics]),
   );
+
+  useRefreshOnAiMutation(fetchAnalytics);
 
   const changeMonth = (offset: number) => {
     const newDate = new Date(currentDate);

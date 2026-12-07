@@ -1,18 +1,25 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   View,
   StyleSheet,
-  TextInput,
   TouchableOpacity,
   ActivityIndicator,
   Alert,
 } from "react-native";
-import { Check, Edit2, Lock, Users, Sparkles, X } from "lucide-react-native";
+import { Check, Edit2, Sparkles, X } from "lucide-react-native";
 import { useAppTheme } from "../../theme";
 import { AppCard } from "../../components/ui/AppCard";
 import { AppText } from "../../components/ui/AppText";
 import { AppBadge } from "../../components/ui/AppBadge";
 import { AiActionDraft } from "../types/ai";
+import {
+  DraftSelectOption,
+  TransactionAllocationMode,
+  TransactionDraftEditFields,
+  TransactionDraftType,
+  TransactionResponsibility,
+  TransactionScope,
+} from "./TransactionDraftEditFields";
 
 interface Props {
   draft: AiActionDraft;
@@ -20,38 +27,114 @@ interface Props {
   onCancel: () => void;
 }
 
-const SCOPES: { label: string; value: "household" | "shared" | "private" }[] = [
-  { label: "Household", value: "household" },
-  { label: "Shared", value: "shared" },
-  { label: "Private", value: "private" },
-];
+function getFieldOptions(draft: AiActionDraft, key: string): DraftSelectOption[] {
+  const field = draft.editableFields?.find((f) => f.key === key);
+  return Array.isArray(field?.options) ? field.options : [];
+}
+
+function normalizeTxType(raw: unknown): TransactionDraftType {
+  if (
+    raw === "expense" ||
+    raw === "income" ||
+    raw === "transfer" ||
+    raw === "refund"
+  ) {
+    return raw;
+  }
+  return "expense";
+}
+
+function normalizeResponsibility(raw: unknown): TransactionResponsibility {
+  if (
+    raw === "personal" ||
+    raw === "agreed_responsibility" ||
+    raw === "reimbursable_split"
+  ) {
+    return raw;
+  }
+  return "personal";
+}
 
 export const TransactionDraftCard = ({ draft, onConfirm, onCancel }: Props) => {
   const { colors, spacing, radius } = useAppTheme();
   const [isEditing, setIsEditing] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const [amount, setAmount] = useState(String(draft.amount ?? 0));
+  const accountOptions = useMemo(
+    () => getFieldOptions(draft, "account_id"),
+    [draft],
+  );
+  const categoryOptions = useMemo(
+    () => getFieldOptions(draft, "category_id"),
+    [draft],
+  );
+  const payerOptions = useMemo(
+    () => getFieldOptions(draft, "paid_by_id"),
+    [draft],
+  );
+
+  const [txType, setTxType] = useState<TransactionDraftType>(
+    normalizeTxType(draft.type || draft.payload?.type),
+  );
+  const [amount, setAmount] = useState(
+    String(draft.amount ?? draft.payload?.amount ?? 0),
+  );
   const [description, setDescription] = useState(
     draft.description || String(draft.payload?.note ?? ""),
+  );
+  const [categoryId, setCategoryId] = useState(
+    String(draft.payload?.category_id ?? ""),
   );
   const [categoryName, setCategoryName] = useState(
     draft.categoryName || String(draft.payload?.category_name ?? "Uncategorized"),
   );
+  const [accountId, setAccountId] = useState(
+    String(draft.payload?.account_id ?? accountOptions[0]?.value ?? ""),
+  );
+  const [transferToAccountId, setTransferToAccountId] = useState(
+    String(draft.payload?.transfer_to_account_id ?? ""),
+  );
+  const [paidById, setPaidById] = useState(
+    String(draft.payload?.paid_by_id ?? payerOptions[0]?.value ?? ""),
+  );
+  const [responsibilityType, setResponsibilityType] =
+    useState<TransactionResponsibility>(
+      normalizeResponsibility(draft.payload?.responsibility_type),
+    );
+  const [allocationMode, setAllocationMode] =
+    useState<TransactionAllocationMode>(
+      draft.payload?.allocation_mode === "equal_split"
+        ? "equal_split"
+        : "single_user",
+    );
   const [date, setDate] = useState(
     draft.date ||
       String(draft.payload?.date ?? new Date().toISOString().split("T")[0]),
   );
-  const [scope, setScope] = useState<"private" | "shared" | "household">(
+  const [scope, setScope] = useState<TransactionScope>(
     draft.scope || "household",
   );
 
-  const txType = draft.type || String(draft.payload?.type ?? "expense");
+  const accountLabel =
+    accountOptions.find((opt) => opt.value === accountId)?.label ||
+    String(draft.payload?.account_name ?? "");
+  const transferToLabel =
+    accountOptions.find((opt) => opt.value === transferToAccountId)?.label ||
+    String(draft.payload?.transfer_to_account_name ?? "");
+  const payerLabel =
+    payerOptions.find((opt) => opt.value === paidById)?.label || "";
 
   const handleConfirm = async () => {
     const parsedAmount = parseFloat(amount);
     if (isNaN(parsedAmount) || parsedAmount <= 0) {
       Alert.alert("Invalid amount", "Please enter an amount greater than £0.");
+      return;
+    }
+    if (txType === "transfer" && !transferToAccountId) {
+      Alert.alert(
+        "Destination required",
+        "Tap Edit and select which account to transfer money to.",
+      );
       return;
     }
 
@@ -60,6 +143,7 @@ export const TransactionDraftCard = ({ draft, onConfirm, onCancel }: Props) => {
       await onConfirm({
         ...draft,
         actionType: "create_transaction",
+        type: txType,
         amount: parsedAmount,
         description: description.trim(),
         categoryName: categoryName.trim(),
@@ -67,11 +151,31 @@ export const TransactionDraftCard = ({ draft, onConfirm, onCancel }: Props) => {
         scope,
         payload: {
           ...(draft.payload || {}),
+          type: txType,
           amount: parsedAmount,
           note: description.trim(),
-          category_name: categoryName.trim(),
           date: date.trim(),
           scope,
+          ...(accountId ? { account_id: accountId } : {}),
+          ...(txType === "transfer" && transferToAccountId
+            ? { transfer_to_account_id: transferToAccountId }
+            : {}),
+          ...(txType !== "transfer" && categoryId
+            ? { category_id: categoryId }
+            : {}),
+          ...(txType !== "transfer" && categoryName.trim()
+            ? { category_name: categoryName.trim() }
+            : {}),
+          ...(paidById ? { paid_by_id: paidById } : {}),
+          ...(txType === "expense" || txType === "refund"
+            ? {
+                responsibility_type: responsibilityType,
+                allocation_mode:
+                  responsibilityType === "reimbursable_split"
+                    ? allocationMode
+                    : "single_user",
+              }
+            : {}),
         },
       });
     } finally {
@@ -100,134 +204,41 @@ export const TransactionDraftCard = ({ draft, onConfirm, onCancel }: Props) => {
       </View>
 
       {isEditing ? (
-        <View style={styles.formContainer}>
-          <View style={styles.fieldRow}>
-            <AppText variant="caption" color="textSecondary" style={styles.fieldLabel}>
-              Amount (£)
-            </AppText>
-            <TextInput
-              value={amount}
-              onChangeText={setAmount}
-              keyboardType="decimal-pad"
-              style={[
-                styles.input,
-                {
-                  color: colors.textPrimary,
-                  borderColor: colors.border,
-                  borderRadius: radius.md,
-                  backgroundColor: colors.background,
-                },
-              ]}
-            />
-          </View>
-
-          <View style={styles.fieldRow}>
-            <AppText variant="caption" color="textSecondary" style={styles.fieldLabel}>
-              Description
-            </AppText>
-            <TextInput
-              value={description}
-              onChangeText={setDescription}
-              style={[
-                styles.input,
-                {
-                  color: colors.textPrimary,
-                  borderColor: colors.border,
-                  borderRadius: radius.md,
-                  backgroundColor: colors.background,
-                },
-              ]}
-            />
-          </View>
-
-          <View style={styles.fieldRow}>
-            <AppText variant="caption" color="textSecondary" style={styles.fieldLabel}>
-              Category
-            </AppText>
-            <TextInput
-              value={categoryName}
-              onChangeText={setCategoryName}
-              style={[
-                styles.input,
-                {
-                  color: colors.textPrimary,
-                  borderColor: colors.border,
-                  borderRadius: radius.md,
-                  backgroundColor: colors.background,
-                },
-              ]}
-            />
-          </View>
-
-          <View style={styles.fieldRow}>
-            <AppText variant="caption" color="textSecondary" style={styles.fieldLabel}>
-              Date
-            </AppText>
-            <TextInput
-              value={date}
-              onChangeText={setDate}
-              placeholder="YYYY-MM-DD"
-              placeholderTextColor={colors.textSecondary}
-              style={[
-                styles.input,
-                {
-                  color: colors.textPrimary,
-                  borderColor: colors.border,
-                  borderRadius: radius.md,
-                  backgroundColor: colors.background,
-                },
-              ]}
-            />
-          </View>
-
-          <View style={styles.scopeSection}>
-            <AppText variant="caption" color="textSecondary" style={{ marginBottom: 4 }}>
-              Visibility Scope
-            </AppText>
-            <View style={styles.scopeButtons}>
-              {SCOPES.map((item) => {
-                const active = scope === item.value;
-                return (
-                  <TouchableOpacity
-                    key={item.value}
-                    onPress={() => setScope(item.value)}
-                    style={[
-                      styles.scopeBtn,
-                      {
-                        backgroundColor: active
-                          ? colors.primary
-                          : colors.background,
-                        borderColor: active ? colors.primary : colors.border,
-                        borderRadius: radius.md,
-                      },
-                    ]}
-                  >
-                    {item.value === "private" ? (
-                      <Lock
-                        size={12}
-                        color={active ? "#ffffff" : colors.textSecondary}
-                      />
-                    ) : (
-                      <Users
-                        size={12}
-                        color={active ? "#ffffff" : colors.textSecondary}
-                      />
-                    )}
-                    <AppText
-                      variant="caption"
-                      style={{
-                        marginLeft: 4,
-                        color: active ? "#ffffff" : colors.textSecondary,
-                      }}
-                    >
-                      {item.label}
-                    </AppText>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          </View>
-        </View>
+        <TransactionDraftEditFields
+          txType={txType}
+          onChangeTxType={setTxType}
+          amount={amount}
+          onChangeAmount={setAmount}
+          description={description}
+          onChangeDescription={setDescription}
+          date={date}
+          onChangeDate={setDate}
+          accountId={accountId}
+          onChangeAccountId={setAccountId}
+          accountOptions={accountOptions}
+          transferToAccountId={transferToAccountId}
+          onChangeTransferToAccountId={setTransferToAccountId}
+          categoryName={categoryName}
+          onChangeCategoryName={(val) => {
+            setCategoryName(val);
+            setCategoryId("");
+          }}
+          categoryId={categoryId}
+          onSelectCategory={(id, name) => {
+            setCategoryId(id);
+            setCategoryName(name);
+          }}
+          categoryOptions={categoryOptions}
+          paidById={paidById}
+          onChangePaidById={setPaidById}
+          payerOptions={payerOptions}
+          responsibilityType={responsibilityType}
+          onChangeResponsibilityType={setResponsibilityType}
+          allocationMode={allocationMode}
+          onChangeAllocationMode={setAllocationMode}
+          scope={scope}
+          onChangeScope={setScope}
+        />
       ) : (
         <View style={styles.detailsContainer}>
           <View style={styles.receiptRow}>
@@ -261,10 +272,39 @@ export const TransactionDraftCard = ({ draft, onConfirm, onCancel }: Props) => {
           </View>
 
           <View style={styles.metaRow}>
-            <AppBadge label={categoryName || "Uncategorized"} variant="neutral" />
+            {accountLabel ? (
+              <AppBadge
+                label={
+                  txType === "transfer" && transferToLabel
+                    ? `${accountLabel} -> ${transferToLabel}`
+                    : accountLabel
+                }
+                variant="neutral"
+              />
+            ) : null}
+            {txType !== "transfer" ? (
+              <AppBadge label={categoryName || "Uncategorized"} variant="neutral" />
+            ) : null}
             <AppBadge label={date} variant="neutral" />
+            {payerLabel && payerOptions.length > 1 ? (
+              <AppBadge label={`Paid by ${payerLabel}`} variant="neutral" />
+            ) : null}
+            {responsibilityType === "reimbursable_split" ? (
+              <AppBadge
+                label={allocationMode === "equal_split" ? "50/50 Split" : "Split"}
+                variant="warning"
+              />
+            ) : responsibilityType === "agreed_responsibility" ? (
+              <AppBadge label="Agreed Bill" variant="neutral" />
+            ) : null}
             <AppBadge
-              label={scope === "private" ? "Private" : scope === "shared" ? "Shared" : "Household"}
+              label={
+                scope === "private"
+                  ? "Private"
+                  : scope === "shared"
+                    ? "Shared"
+                    : "Household"
+              }
               variant={scope === "private" ? "danger" : "success"}
             />
           </View>
@@ -274,7 +314,11 @@ export const TransactionDraftCard = ({ draft, onConfirm, onCancel }: Props) => {
       <View
         style={[
           styles.actionRow,
-          { borderTopColor: colors.border, marginTop: spacing.sm, paddingTop: spacing.sm },
+          {
+            borderTopColor: colors.border,
+            marginTop: spacing.sm,
+            paddingTop: spacing.sm,
+          },
         ]}
       >
         <TouchableOpacity
@@ -339,70 +383,21 @@ export const TransactionDraftCard = ({ draft, onConfirm, onCancel }: Props) => {
 };
 
 const styles = StyleSheet.create({
-  card: {
-    borderWidth: 1.5,
-    marginVertical: 8,
-    padding: 12,
-    width: "100%",
-  },
+  card: { borderWidth: 1.5, marginVertical: 8, padding: 12, width: "100%" },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     marginBottom: 10,
   },
-  headerLeft: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  formContainer: {
-    gap: 8,
-  },
-  fieldRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 8,
-  },
-  fieldLabel: {
-    width: "30%",
-  },
-  input: {
-    borderWidth: 1,
-    flex: 1,
-    fontSize: 13,
-    paddingHorizontal: 8,
-    paddingVertical: 6,
-  },
-  scopeSection: {
-    marginTop: 2,
-  },
-  scopeButtons: {
-    flexDirection: "row",
-    gap: 6,
-  },
-  scopeBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    paddingVertical: 6,
-    paddingHorizontal: 8,
-    flex: 1,
-  },
-  detailsContainer: {
-    gap: 10,
-  },
+  headerLeft: { flexDirection: "row", alignItems: "center" },
+  detailsContainer: { gap: 10 },
   receiptRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "flex-start",
   },
-  metaRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 6,
-  },
+  metaRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   actionRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -417,7 +412,5 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     flex: 1,
   },
-  outlineBtn: {
-    borderWidth: 1,
-  },
+  outlineBtn: { borderWidth: 1 },
 });

@@ -8,6 +8,7 @@ import {
   TextInput,
 } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
+import { useRefreshOnAiMutation } from "../../hooks/useRefreshOnAiMutation";
 import {
   Plus,
   ChevronLeft,
@@ -64,6 +65,8 @@ export const TransactionsScreen = () => {
       fetchTransactions();
     }, [fetchTransactions]),
   );
+
+  useRefreshOnAiMutation(fetchTransactions);
 
   const handlePrevMonth = () => {
     setSelectedDate(

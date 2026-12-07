@@ -9,6 +9,7 @@ import {
   Switch,
 } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
+import { useRefreshOnAiMutation } from "../../hooks/useRefreshOnAiMutation";
 import { AccountsService } from "../../services/accounts/accounts";
 import { AccountTypesService } from "../../services/accounts/accountTypes";
 import { dedupeAccountTypeNames } from "../../utils/dedupeOptions";
@@ -61,6 +62,8 @@ export const AccountsTab = () => {
       fetchAccounts();
     }, [fetchAccounts]),
   );
+
+  useRefreshOnAiMutation(fetchAccounts);
 
   const handleOpenModal = (account: any = null) => {
     setEditingAccount(account);

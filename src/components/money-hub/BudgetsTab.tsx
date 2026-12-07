@@ -9,6 +9,7 @@ import {
   ScrollView,
 } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
+import { useRefreshOnAiMutation } from "../../hooks/useRefreshOnAiMutation";
 import { BudgetsService } from "../../services/budgets/budgets";
 import { CategoriesService } from "../../services/categories/categories";
 import { TransactionsService } from "../../services/transactions/transactions";
@@ -64,6 +65,8 @@ export const BudgetsTab = () => {
       loadData();
     }, [loadData]),
   );
+
+  useRefreshOnAiMutation(loadData);
   const handleOpenModal = (budget: any = null) => {
     if (budget) {
       setEditingBudget(budget);
