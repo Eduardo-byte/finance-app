@@ -2341,3 +2341,92 @@ curl -s -m 8 -H "User-Agent: okhttp/4.12.0" -w "\nHTTP %{http_code}\n" https://l
 
 1. Launch **Cadence** signed into your account and pull-to-refresh **Dashboard**, **Money Hub** (`Accounts`, `Budgets`, `Bills`, `Savings`), **Transactions**, and **Analytics** to confirm zero regressions.
 2. *(Interactive statement review queue & reconciliation UI wires into `StatementImportModal.tsx` in Phase 11, Milestone 11.4 once Milestone 8.3 exposes the `/imports` REST API.)*
+
+
+
+---
+
+## 2026-12-07 — Phase 8, Milestone 8.3: Review Queue & Idempotent Confirmation API (`ImportsModule`) (Completes Phase 8)
+
+### What Was Changed
+
+- Raised Express JSON limit to `15mb` in `src/main.ts`, added raw-statement key redaction (`file_content_base64`, `csv_text`, `raw_statement`, `raw_content`, `statement_text`) to `src/middleware/request-logger.middleware.ts` (`Rule F18`), built `ImportsModule` (`imports.repository.ts`, `imports.service.ts`, `imports.controller.ts`, `imports.module.ts`, registered in `app.module.ts`), added `test/unit/statement-imports.spec.ts`, and checked off **Milestone 8.3** (completing all of **Phase 8**) in `DOCS/PRD.md`.
+
+### Why It Was Changed
+
+- Delivers the complete idempotent UK bank statement import review queue and atomic confirmation API (`POST /imports/parse`, `GET /imports/:id`, `PATCH /imports/:id/rows/:rowId`, `POST /imports/:id/confirm`) with 1-to-1 planned-event reconciliation and compensating rollback (`Rules F5, F8, F12, F18`).
+
+### How It Works
+
+- Parses HSBC/Chase/Revolut/Generic CSV & PDF statements locally in Node, returns existing queues on duplicate `file_hash`, enforces `review_required` review gates before commit, supports row-by-row `PATCH` edits, commits approved rows atomically with `import_fingerprint` and planned-event reconciliation, replays `/confirm` idempotently (`alreadyConfirmed: true`), and rolls back cleanly on mid-batch failure.
+
+### Files Created
+
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/repositories/imports.repository.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/services/imports.service.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/controllers/imports.controller.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/module/imports.module.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/test/unit/statement-imports.spec.ts`
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/main.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/middleware/request-logger.middleware.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/app.module.ts`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`
+- `/Users/eduardobrito/Desktop/finance-app-backend/DOCS/backend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Run & Verification Result
+
+- Backend: `33/33` Jest suites (`240/240` tests in default TZ & `TZ=Europe/London`), ESLint `0` errors / `0` warnings, `nest build` `0` errors, and `5/5` live Supabase Cloud HTTP/RLS smoke checks PASS with `0p` checking balance drift on teardown.
+- Frontend: `npx tsc --noEmit` `0` errors, `8/8` Jest suites (`29/29` tests), `expo lint` `0` errors.
+
+### How to Test This in the Frontend
+
+1. Launch **Cadence** signed into your account and pull-to-refresh **Dashboard**, **Money Hub** (`Accounts`, `Budgets`, `Bills`, `Savings`), **Transactions**, and **Analytics** to confirm zero regressions.
+2. *(Interactive HSBC/Chase/Revolut CSV & PDF upload modal wires into `/imports` in Phase 11, Milestone 11.4.)*
+
+
+
+---
+
+## 2026-12-07 — Phase 9, Milestone 9.1: Upgrade `AnalyticsService` With Cash-Flow Breakdowns & Factual Insights
+
+### What Was Changed
+
+- Built pure deterministic `src/utils/analytics-v2.util.ts` (`calculateAnalyticsV2`), upgraded `AnalyticsService`, `AnalyticsController` (added optional `cycle_mode=calendar|payday`), and `AnalyticsModule`, added `test/unit/analytics-v2.spec.ts`, and checked off **Milestone 9.1** in `DOCS/PRD.md`.
+
+### Why It Was Changed
+
+- Delivers Fixed vs Variable, Essential vs Discretionary, Top Merchants, Average Monthly Spend, Monthly Debt Repayments, Actual Net Savings, Net Cash Flow, Net Financial Position, Recurring Trends, and 7 factual, explainable, non-judgmental insights (`Rule F13`, zero health scores, zero emojis) while preserving 100% compatibility with `AnalyticsScreen.tsx`.
+
+### How It Works
+
+- Hydrates active-period & trailing 3-month historical transactions alongside RLS-scoped accounts, debts, debt payments, savings goals/contributions, recurring bills, and budgets, computing exact-penny breakdowns and factual insights via `calculateAnalyticsV2()`.
+
+### Files Created
+
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/utils/analytics-v2.util.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/test/unit/analytics-v2.spec.ts`
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/services/analytics.service.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/controllers/analytics.controller.ts`
+- `/Users/eduardobrito/Desktop/finance-app-backend/src/module/analytics.module.ts`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`
+- `/Users/eduardobrito/Desktop/finance-app-backend/DOCS/backend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Run & Verification Result
+
+- Backend: `34/34` Jest suites (`244/244` tests in default TZ & `TZ=Europe/London`), ESLint `0` errors / `0` warnings, `nest build` `0` errors, and `4/4` live Supabase Cloud HTTP/RLS smoke checks PASS (`0p` Dashboard spendable parity for both partners).
+- Frontend: `npx tsc --noEmit` `0` errors, `8/8` Jest suites (`29/29` tests), `expo lint` `0` errors.
+
+### How to Test This in the Frontend
+
+1. Launch **Cadence** signed into your account, open the **Analytics** tab, and switch between **Combined**, **My Share**, and **Household** across months to verify live charts and totals load with zero regressions.
+2. *(Dedicated Fixed/Variable, Essential/Discretionary, Top Merchants, and Factual Insights cards wire into `SpendingAnalyticsView.tsx` in Phase 11, Milestone 11.5.)*

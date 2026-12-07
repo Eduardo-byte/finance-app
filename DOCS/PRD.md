@@ -576,12 +576,12 @@ The roadmap merges all existing and new milestones into ONE sequential execution
 - [x] **Milestone 8.2: Deterministic Classifier, Transfer/Debt Deduplication & Reconciliation Engine**
   - Normalize merchant names, suggest categories, detect salaries/income, refunds, recurring bills, **internal transfers across HSBC/Chase/Revolut** (preventing fake income/expense inflation), **credit card repayments** (preventing card statement + checking repayment double-counting), and duplicate fingerprints.
   - Reconcile statement opening vs closing balances and flag low-confidence rows as `review_required`.
-- [ ] **Milestone 8.3: Review Queue & Idempotent Confirmation API (`ImportsModule`)**
+- [x] **Milestone 8.3: Review Queue & Idempotent Confirmation API (`ImportsModule`)**
   - Expose `POST /imports/parse`, `GET /imports/:id`, `PATCH /imports/:id/rows/:rowId`, and `POST /imports/:id/confirm` (atomically commits approved rows and reconciles matching planned events).
   - Add `test/unit/statement-imports.spec.ts` with anonymized HSBC/Chase/Revolut CSV & PDF fixtures.
 
 #### 🔵 Phase 9: Financial Analytics v2 & Calm Configurable Financial Alerts *(Est. 2–3 days | Depends on: Phases 4, 6 & 7)*
-- [ ] **Milestone 9.1: Upgrade `AnalyticsService` With Cash-Flow Breakdowns & Factual Insights**
+- [x] **Milestone 9.1: Upgrade `AnalyticsService` With Cash-Flow Breakdowns & Factual Insights**
   - Add Fixed vs Variable, Essential vs Discretionary, Top Merchants, Average Monthly Spend, Monthly Debt Repayments, Actual Net Savings, Net Cash Flow, Net Financial Position, and Recurring Expense change trends.
   - Generate factual, explainable, non-judgmental insights (`Rule F13`): frequent pre-payday low balance, overdraft usage, repeated emergency-savings withdrawals, rising recurring commitments, upcoming 0% promo expiries, category spikes above historical average, and savings-target shortfall risk.
 - [ ] **Milestone 9.2: Configurable Calm `AlertsModule` (`alert_preferences` & `financial_alerts`)**

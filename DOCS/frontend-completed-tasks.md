@@ -2256,3 +2256,122 @@ npx tsc --noEmit && npm test && npm run lint
 ### Notes / Limitations
 
 - Interactive statement import review UI is scheduled in **Phase 11, Milestone 11.4**.
+
+
+
+---
+
+## 2026-12-07 — Phase 8, Milestone 8.3 Frontend Compatibility Check (`ImportsModule` Review Queue & Idempotent Confirm API — Completes Phase 8)
+
+### What Was Changed
+
+- Verified full frontend compatibility after backend **Phase 8, Milestone 8.3** exposed `GET /imports`, `POST /imports/parse`, `GET /imports/:id`, `PATCH /imports/:id/rows/:rowId`, `POST /imports/:id/confirm`, and `DELETE /imports/:id`, raised Express body limit to `15mb`, added raw-statement log redaction, and completed all of **Phase 8**.
+- Confirmed zero breaking changes to any existing mobile screen, service, or store.
+
+### Why It Was Changed
+
+- Ensures **Cadence** stays 100% regression-free as Phase 8 finishes and confirms the complete `/imports` API contract is ready for **Phase 11, Milestone 11.4** (`StatementImportModal.tsx`).
+
+### How It Works
+
+- All `/imports` endpoints are strictly additive; existing routes and response contracts remain untouched.
+
+### Files Created
+
+- None (backend review queue & confirmation API milestone)
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Added or Updated
+
+- Re-ran the full frontend TypeScript, Jest, and Expo ESLint regression gates.
+
+### Tests Run
+
+```bash
+cd /Users/eduardobrito/Desktop/finance-app
+npx tsc --noEmit && npm test && npm run lint
+```
+
+### Verification Result
+
+- `npx tsc --noEmit`: **0 errors**.
+- Frontend Jest: **8/8 suites, 29/29 tests passed**.
+- `expo lint`: **0 errors** (5 pre-existing warnings).
+
+### Frontend Impact
+
+- Zero regressions across **Dashboard**, **Money Hub**, **Transactions**, and **Analytics**. The interactive **Statement Import & Reconciliation Modal** (`StatementImportModal.tsx`) for HSBC, Chase, and Revolut CSV/PDF files will wire directly into `/imports` in **Phase 11, Milestone 11.4**.
+
+### How to Test This in the Frontend
+
+1. Launch **Cadence** signed into your account and pull-to-refresh **Dashboard**, **Money Hub** (`Accounts`, `Budgets`, `Bills`, `Savings`), **Transactions**, and **Analytics**.
+2. Confirm every tab loads cleanly with live balances and zero error banners.
+
+### Notes / Limitations
+
+- Interactive UK bank statement upload & review UI is scheduled in **Phase 11, Milestone 11.4**.
+
+
+
+---
+
+## 2026-12-07 — Phase 9, Milestone 9.1 Frontend Compatibility Check (`AnalyticsService` v2 Cash-Flow Breakdowns & Factual Insights)
+
+### What Was Changed
+
+- Verified full frontend compatibility after backend **Phase 9, Milestone 9.1** upgraded `GET /analytics` with additive v2 fields (`period`, `fixedVsVariable`, `essentialVsDiscretionary`, `topMerchants`, `cashFlowSummary`, `netFinancialPosition`, `recurringTrend`, and 7 factual `insights[]`) plus optional `cycle_mode=calendar|payday` while keeping `byCategory`, `byNature`, and `summary` 100% backwards compatible.
+- Confirmed zero breaking changes to `AnalyticsScreen.tsx` or any other mobile screen/service.
+
+### Why It Was Changed
+
+- Ensures the live **Cadence** mobile **Analytics** tab continues working seamlessly while preparing the complete Analytics v2 API for **Phase 11, Milestone 11.5** (`SpendingAnalyticsView.tsx`).
+
+### How It Works
+
+- Existing `AnalyticsScreen.tsx` consumes `byCategory`, `byNature`, and `summary` unchanged, ignoring the additive v2 breakdowns until Milestone 11.5 wires them into dedicated UI cards.
+
+### Files Created
+
+- None (backend analytics upgrade milestone)
+
+### Files Modified
+
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/PRD.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/frontend-completed-tasks.md`
+- `/Users/eduardobrito/Desktop/finance-app/DOCS/completed-tasks.md`
+
+### Tests Added or Updated
+
+- Re-ran the full frontend TypeScript, Jest, and Expo ESLint regression gates.
+
+### Tests Run
+
+```bash
+cd /Users/eduardobrito/Desktop/finance-app
+npx tsc --noEmit && npm test && npm run lint
+```
+
+### Verification Result
+
+- `npx tsc --noEmit`: **0 errors**.
+- Frontend Jest: **8/8 suites, 29/29 tests passed**.
+- `expo lint`: **0 errors** (5 pre-existing warnings).
+
+### Frontend Impact
+
+- Zero regressions; **Analytics** renders live category/nature charts and summary cards cleanly. Dedicated Fixed vs Variable, Essential vs Discretionary, Top Merchants, Payday/Calendar switcher, and factual insight cards ship in **Phase 11, Milestone 11.5**.
+
+### How to Test This in the Frontend
+
+1. Launch **Cadence** signed into your account and open the **Analytics** tab.
+2. Switch between **Combined**, **My Share**, and **Household**, switch between **Category** and **Nature**, and browse previous/current months — confirm all charts and totals load cleanly with zero errors.
+3. Pull-to-refresh **Dashboard** and **Transactions** to confirm zero regressions.
+
+### Notes / Limitations
+
+- New Analytics v2 visual cards (`SpendingAnalyticsView.tsx`) are scheduled in **Phase 11, Milestone 11.5**.
