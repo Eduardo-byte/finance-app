@@ -8,13 +8,14 @@ import {
   ActivityIndicator,
 } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react-native";
+import { ChevronLeft, ChevronRight, Plus, Upload } from "lucide-react-native";
 import { useRefreshOnAiMutation } from "../../hooks/useRefreshOnAiMutation";
 import { useTransactionsLedger } from "../../hooks/useTransactionsLedger";
 import { TransactionRecord } from "../../services/transactions/transactions";
 import { TransactionForm } from "../../components/transactions/TransactionForm";
 import { TransactionFilterBar } from "../../components/transactions/TransactionFilterBar";
 import { TransactionRowItem } from "../../components/transactions/TransactionRowItem";
+import { StatementImportModal } from "../../components/imports/StatementImportModal";
 import { formatMonthHeading } from "../../utils/transactionFormatting";
 import { formatGbp } from "../../utils/formatters";
 import { useAppTheme } from "../../theme";
@@ -47,6 +48,7 @@ export const TransactionsScreen = () => {
   } = useTransactionsLedger();
 
   const [isFormVisible, setIsFormVisible] = useState(false);
+  const [isImportVisible, setIsImportVisible] = useState(false);
   const [editingTransaction, setEditingTransaction] =
     useState<TransactionRecord | null>(null);
 
@@ -106,7 +108,26 @@ export const TransactionsScreen = () => {
             <ChevronRight color={colors.textPrimary} size={22} />
           </TouchableOpacity>
         </View>
-        <AiHeaderButton />
+        <View style={styles.headerActions}>
+          <TouchableOpacity
+            onPress={() => setIsImportVisible(true)}
+            style={[
+              styles.importButton,
+              {
+                backgroundColor: colors.surfaceMuted,
+                borderColor: colors.border,
+              },
+            ]}
+            accessibilityLabel="Import bank statement"
+            activeOpacity={0.75}
+          >
+            <Upload size={16} color={colors.primary} />
+            <AppText variant="label" weight="semibold" color="primary">
+              Import
+            </AppText>
+          </TouchableOpacity>
+          <AiHeaderButton />
+        </View>
       </View>
 
       <View
@@ -291,6 +312,12 @@ export const TransactionsScreen = () => {
         onSuccess={fetchTransactions}
         initialData={editingTransaction}
       />
+
+      <StatementImportModal
+        visible={isImportVisible}
+        onClose={() => setIsImportVisible(false)}
+        onImported={fetchTransactions}
+      />
     </AppScreen>
   );
 };
@@ -310,8 +337,23 @@ const styles = StyleSheet.create({
   monthControls: {
     flex: 1,
     flexDirection: "row",
-    justifyContent: "center",
+    justifyContent: "flex-start",
     alignItems: "center",
+  },
+  headerActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  importButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 20,
+    borderWidth: 1,
+    minHeight: 38,
   },
   chevron: {
     padding: 8,

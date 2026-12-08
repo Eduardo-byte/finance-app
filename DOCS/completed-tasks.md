@@ -3015,3 +3015,59 @@ curl -s -m 8 -H "User-Agent: okhttp/4.12.0" -w "\nHTTP %{http_code}\n" https://l
    - Switch to **Transfer** and pick the same account in both **From Account** and **To Account** to confirm the red same-account guard.
    - Switch to **Expense**, enter `£12.00` + a note, pick **Pending**, scroll to **Couple Responsibility & Splits**, test **Reimbursable Split** (`50 / 50`) and **Custom £** live remainder, save, verify it appears under Today, then tap it to open **Edit Transaction** and delete it cleanly.
 5. Toggle **Dark Mode** from the Dashboard and return to **Transactions** to confirm crisp Dark Mode contrast.
+
+
+
+---
+
+## 2026-12-08 — Phase 11, Milestone 11.4: UK Bank Statement Import & Reconciliation Modal (`StatementImportModal.tsx`)
+
+### What Was Changed
+
+- **Frontend (`finance-app`, branch `feat/11.4-statement-import-reconciliation`):**
+  - Installed Expo SDK 55 compatible `expo-document-picker` and `expo-file-system` (using `File(uri).base64()`).
+  - Built typed `src/services/imports/imports.ts`, pure formatting/validation helpers `src/utils/statementImportFormatting.ts`, and `src/hooks/useStatementImport.ts` supporting native CSV/PDF upload, Paste CSV fallback, recent draft resume/discard, live row edits (`PATCH /imports/:id/rows/:rowId`), idempotent confirm (`POST /imports/:id/confirm`), and `useFinanceRefreshStore` refresh broadcast.
+  - Built modular `<440`-line components (`StatementUploadStep.tsx`, `ReconciliationBanner.tsx`, `ImportRowEditorCard.tsx`, `StatementImportModal.tsx`) and wired entry points into `TransactionsScreen.tsx` (`419L`) and `AccountsTab.tsx` (`471L`).
+  - Added `src/tests/statementImport.spec.ts`, marked `[x] Milestone 11.4` in `DOCS/PRD.md`, and committed 8 visually audited `Pixel_10_Pro` screenshots under `DOCS/ED-docs/cadence-prd/tests/milestone-11-4/`.
+- **Backend (`finance-app-backend`, branch `feat/11.4-statement-import-reconciliation`):**
+  - Zero backend source changes required — existing Phase 8 `ImportsModule` verified live (`13/13` PASS, `0` leftover QA rows, `0` external AI calls).
+
+### Verification Result
+
+- **Frontend Phase 1:** `npx tsc --noEmit` (`0`), `npm test` (`20/20` suites, `91/91` tests), `npx expo lint` (`0`), Android Metro bundle (`2,901` modules, `0` errors).
+- **Live Verification:** 8 visually audited `Pixel_10_Pro` screenshots (Accounts entry, Transactions entry, Upload modal, Empty-file validation auto-scroll, Native Android Chase UK CSV parse & penny-exact reconciliation banner, Expanded row manual editor, Unresolved review confirm guard, Dark Mode), live `POST /imports/parse` → `GET` → `PATCH` → `DELETE` teardown (`0` leftover QA imports), `0` `adb logcat` errors, and `13/13` live backend `phase-8` checks PASS.
+
+### How to Test the Changes on the Frontend as a Software User and Human
+
+1. Open Cadence and tap **Import** from **Transactions** (top bar) or **Money Hub → Accounts** (top banner or any account card's `Import` pill).
+2. Confirm selecting an account automatically selects its UK bank format (`HSBC UK`, `Chase UK`, `Revolut UK`, or `Auto-Detect`), and tap **Parse Statement** without a file to confirm the red validation banner.
+3. Tap **Choose CSV or PDF Statement** (or switch to **Paste CSV Text**) with an HSBC UK, Chase UK, or Revolut UK statement and tap **Parse Statement**.
+4. Inspect the **Reconciliation Banner** (Opening/Closing GBP match, Ready/Needs Review/Duplicate/Transfer/Debt counts), filter rows via pills, expand any row to edit Merchant, Type, Category/Transfer Account/Debt and tap **Mark Ready** or **Skip Row**.
+5. Tap **Confirm Import** to post ready rows safely (or **Discard Draft** if testing with sample data), and verify **Dark Mode** contrast.
+
+
+
+---
+
+## 2026-12-08 — Phase 11, Milestone 11.4B: Dynamic Universal UK Bank PDF Parser Engine (All UK Banks CSV & PDF)
+
+### What Was Changed
+
+- **Backend (`finance-app-backend`, branch `feat/11.4-statement-import-reconciliation`):**
+  - Added column-aware PDF visual line extraction in `pdf-text-extractor.util.ts` (`visualPages`) and built the bank-agnostic `dynamic-pdf-table.util.ts` engine supporting split Paid-Out/Paid-In columns (HSBC, Lloyds, Barclays, NatWest, Santander, Nationwide), stacked 3-line & single-line signed layouts (Chase UK, Monzo, Starling, Revolut), kerning-split headings, international FX lines, overdraft `D` markers, and running-balance delta signing.
+  - Enabled universal PDF support inside `GenericCsvStatementParser` (`['csv', 'pdf']`), wired `HsbcUkStatementParser` & `ChaseUkStatementParser` onto the dynamic engine, and added anonymized regression tests in `test/unit/statement-parsers.spec.ts`.
+- **Frontend (`finance-app`, branch `feat/11.4-statement-import-reconciliation`):**
+  - Updated `statementImportFormatting.ts` and `StatementUploadStep.tsx` to label universal fallback cleanly as `"Other Bank"` supporting any UK bank CSV or PDF up to 10 MB.
+
+### Verification Result
+
+- **Backend Phase 1:** `npm run lint` (`0/0`), `npm run build` (`0`), `npm test && TZ=Europe/London npm test` (`41/41` suites, `303/303` tests).
+- **Frontend Phase 1:** `npx tsc --noEmit` (`0`), `npm test` (`20/20` suites, `91/91` tests), `npx expo lint` (`0`), Android Metro export (`0` errors).
+- **Live Real-PDF Simulator & `phase-8` Verification:** Both real 6-page HSBC UK (`86` rows) and 2-page Chase UK (`8` rows) PDFs picked via Android Files reconciled to **`0p` (£0.00 diff)** under both `Auto-Detect` and `Other Bank` mode; both drafts discarded (`0` leftover drafts, `0` `adb logcat` errors, zero personal data/screenshots committed); `phase-8` live suite `13/13` PASS (`0` leftover QA rows, `0` external AI calls).
+
+### How to Test the Changes on the Frontend as a Software User and Human
+
+1. Rebuild and restart your local NestJS backend (`npm run build` then restart your server).
+2. Open Cadence → **Transactions → Import** (or **Money Hub → Accounts → Import**).
+3. Leave **Auto-Detect** selected (or pick **Other Bank** for Monzo, Starling, Lloyds, Barclays, Santander, etc.), tap **Choose CSV or PDF Statement**, select any UK bank PDF or CSV, and tap **Parse Statement**.
+4. Verify the green **`Opening & closing balances match to the penny`** banner, inspect parsed rows/transfers/debt payments, and tap **Confirm Import** or **Discard Draft**.

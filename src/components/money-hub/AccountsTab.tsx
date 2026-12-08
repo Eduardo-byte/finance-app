@@ -13,6 +13,7 @@ import {
   Shield,
   TrendingUp,
   RefreshCw,
+  Upload,
 } from "lucide-react-native";
 import { useRefreshOnAiMutation } from "../../hooks/useRefreshOnAiMutation";
 import {
@@ -36,6 +37,7 @@ import { AppBadge } from "../ui/AppBadge";
 import { AppSectionHeader } from "../ui/AppSectionHeader";
 import { EmptyState } from "../ui/EmptyState";
 import { AccountFormModal } from "./AccountFormModal";
+import { StatementImportModal } from "../imports/StatementImportModal";
 
 export const AccountsTab = () => {
   const { colors, spacing, radius, isDarkMode } = useAppTheme();
@@ -44,6 +46,8 @@ export const AccountsTab = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isModalVisible, setIsModalVisible] = useState(false);
+  const [isImportVisible, setIsImportVisible] = useState(false);
+  const [importAccountId, setImportAccountId] = useState<string | null>(null);
   const [editingAccount, setEditingAccount] = useState<AccountRecord | null>(
     null,
   );
@@ -91,6 +95,11 @@ export const AccountsTab = () => {
   const handleOpenModal = (account: AccountRecord | null = null) => {
     setEditingAccount(account);
     setIsModalVisible(true);
+  };
+
+  const handleOpenImport = (accountId: string | null = null) => {
+    setImportAccountId(accountId);
+    setIsImportVisible(true);
   };
 
   const renderPurposeIcon = (account: AccountRecord) => {
@@ -209,6 +218,32 @@ export const AccountsTab = () => {
       />
 
       {accounts.length > 0 ? (
+        <TouchableOpacity
+          style={[
+            styles.importStrip,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+              borderRadius: radius.md,
+            },
+          ]}
+          onPress={() => handleOpenImport(accounts[0]?.id ?? null)}
+          activeOpacity={0.75}
+          accessibilityLabel="Import bank statement CSV or PDF"
+        >
+          <Upload size={16} color={colors.primary} />
+          <AppText
+            variant="caption"
+            weight="semibold"
+            color="primary"
+            style={{ flex: 1 }}
+          >
+            Import Bank Statement (HSBC, Chase, Revolut CSV / PDF)
+          </AppText>
+        </TouchableOpacity>
+      ) : null}
+
+      {accounts.length > 0 ? (
         <View style={styles.listStack}>
           {accounts.map((account) => {
             const spendable = isAccountSpendable(account);
@@ -291,16 +326,35 @@ export const AccountsTab = () => {
                 </View>
 
                 <View style={[styles.badgeRow, { marginTop: spacing.sm }]}>
-                  <AppBadge
-                    label={spendable ? "Safe to Spend" : "Protected"}
-                    variant={spendable ? "primary" : "neutral"}
-                  />
-                  {account.is_joint ? (
-                    <AppBadge label="Joint 50/50" variant="success" />
-                  ) : null}
-                  {institutionLabel ? (
-                    <AppBadge label={institutionLabel} variant="neutral" />
-                  ) : null}
+                  <View style={styles.badgeLeft}>
+                    <AppBadge
+                      label={spendable ? "Safe to Spend" : "Protected"}
+                      variant={spendable ? "primary" : "neutral"}
+                    />
+                    {account.is_joint ? (
+                      <AppBadge label="Joint 50/50" variant="success" />
+                    ) : null}
+                    {institutionLabel ? (
+                      <AppBadge label={institutionLabel} variant="neutral" />
+                    ) : null}
+                  </View>
+                  <TouchableOpacity
+                    onPress={() => handleOpenImport(account.id)}
+                    style={[
+                      styles.cardImportPill,
+                      {
+                        borderColor: colors.border,
+                        backgroundColor: colors.surfaceMuted,
+                      },
+                    ]}
+                    accessibilityLabel={`Import statement for ${account.name}`}
+                    activeOpacity={0.75}
+                  >
+                    <Upload size={12} color={colors.primary} />
+                    <AppText variant="label" weight="semibold" color="primary">
+                      Import
+                    </AppText>
+                  </TouchableOpacity>
                 </View>
               </TouchableOpacity>
             );
@@ -321,6 +375,13 @@ export const AccountsTab = () => {
         accountTypes={accountTypes}
         onClose={() => setIsModalVisible(false)}
         onSaved={fetchAccounts}
+      />
+
+      <StatementImportModal
+        visible={isImportVisible}
+        initialAccountId={importAccountId}
+        onClose={() => setIsImportVisible(false)}
+        onImported={fetchAccounts}
       />
     </View>
   );
@@ -377,7 +438,34 @@ const styles = StyleSheet.create({
   },
   badgeRow: {
     flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+  badgeLeft: {
+    flexDirection: "row",
     flexWrap: "wrap",
     gap: 6,
+    flex: 1,
+  },
+  importStrip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+    borderWidth: 1,
+    marginTop: 6,
+    marginBottom: 4,
+    minHeight: 44,
+  },
+  cardImportPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+    borderWidth: 1,
   },
 });
