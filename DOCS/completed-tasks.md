@@ -3101,3 +3101,30 @@ curl -s -m 8 -H "User-Agent: okhttp/4.12.0" -w "\nHTTP %{http_code}\n" https://l
 3. Verify Income, Spending, Net Cash Flow, Monthly Debt Repayments, Actual Net Savings (vs monthly target), Cash Flow & Recurring trends, Net Financial Position, **Fixed vs Variable** and **Essential vs Discretionary** bars, **By Category | By Nature** Donut chart, **Top Merchants**, and **Factual Insights & Patterns** (`"Why you are seeing this"`).
 4. Step forward into an empty future month (e.g. `February 2027`) in **Calendar Month** mode to confirm smooth month stepping without skipping February, calm zero-spend copy, and the `"This month"` reset chip.
 5. Check **24-Month Forecast**, **What-If Simulator**, and **Dark Mode** contrast.
+
+
+
+---
+
+## 2026-12-08 — Phase 11, Milestone 11.6: 24-Month Cash Flow Forecast & What-If Simulator Views (`ForecastView.tsx` & `WhatIfSimulatorView.tsx` <500 Lines)
+
+### What Was Changed
+
+- **Frontend (`finance-app`, branch `feat/11.6-forecast-and-what-if-simulator`):**
+  - Built typed `src/services/forecast/forecast.ts` and `src/services/scenarios/scenarios.ts`, pure formatting/SVG geometry helpers (`src/utils/forecastFormatting.ts`), all 13 UK preset templates (`src/utils/scenarioTemplates.ts`), and `useCashflowForecast` / `useWhatIfSimulator` hooks.
+  - Built modular `<485`-line components under `src/components/analytics/`: `ForecastView.tsx`, `ForecastSummarySections.tsx`, `ForecastTrajectoryCard.tsx`, `ForecastMonthDetailModal.tsx`, `WhatIfSimulatorView.tsx`, `SavedScenariosCard.tsx`, `ScenarioEditorModal.tsx`, `ScenarioTemplateFields.tsx`, `ScenarioComparisonCard.tsx`, and `ScenarioConvertDialog.tsx`.
+  - Wired live `ForecastView` and `WhatIfSimulatorView` directly into `AnalyticsScreen.tsx` (`253L`, preserving `useRefreshOnAiMutation`) and removed the Milestone 11.5 `AnalyticsModePreviewCard.tsx` placeholder.
+  - Added `src/tests/forecastAndWhatIf.spec.ts`, marked `[x] Milestone 11.6` in `DOCS/PRD.md`, and saved 9 visually audited `Pixel_10_Pro` screenshots under `DOCS/ED-docs/cadence-prd/tests/milestone-11-6/`.
+- **Backend (`finance-app-backend`, branch `feat/11.6-forecast-and-what-if-simulator`):**
+  - Zero backend source changes required — existing Phase 7 `ForecastModule` and `ScenariosModule` verified live (`14/14` PASS, `0` leftover QA goals/scenarios).
+
+### Verification Result
+
+- **Frontend Phase 1:** `npx tsc --noEmit` (`0`), `npm test` (`22/22` suites, `100/100` tests), `npx expo lint` (`0`), Android Metro bundle (`2,924` modules, `0` errors).
+- **Live Verification:** 9 visually audited `Pixel_10_Pro` screenshots (24M Expected Forecast, SVG Trajectory & Loan-Completion Jumps, Per-Month Derivation Sheet, 12M Household Conservative Forecast, 13 Preset Templates & Saved Scenarios, Editor Validation Auto-Scroll, Isolated Baseline vs Scenario Comparison Overlay, Explicit Convert Confirmation Dialog, Dark Mode), `0` `adb logcat` errors, and `14/14` live backend `phase-7` checks PASS.
+
+### How to Test the Changes on the Frontend as a Software User and Human
+
+1. Open Cadence → **Analytics** → **24-Month Forecast**: test **Personal | Household**, **3M | 6M | 12M | 24M**, **Optimistic | Expected | Conservative**, switch **Balance | Savings | Debt | Net Worth** on the SVG curve, review **Loan-Completion Disposable Jumps**, and tap any monthly row to open its **Per-Month Derivation Sheet**.
+2. Switch to **What-If Simulator**: verify all **13 Preset Templates**, test negative date/name validation inside the **New What-If Scenario** editor, tap **Compare** on a saved scenario to inspect the isolated dual-line **Scenario vs Baseline Curve** + **Unconfirmed Assumptions**, and tap **Convert to Planned Events** to inspect the explicit confirmation dialog (tapping **Cancel** to leave real data unchanged).
+3. Verify **Dark Mode** contrast across Forecast and What-If Simulator.

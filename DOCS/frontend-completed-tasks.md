@@ -3567,3 +3567,47 @@ cd /Users/eduardobrito/Desktop/finance-app-backend && npm test
 4. **Test an edge case (month stepping & empty period):** Switch to **Calendar Month** and tap **`>`** forward twice into a future empty month (e.g. `February 2027`). Confirm the stepper moves month-by-month smoothly without skipping February, shows the `"This month"` quick-reset button, displays calm empty-period copy (`"No spending recorded in this period yet..."`), and jumps right back when you tap **This month**.
 5. Tap **24-Month Forecast** and **What-If Simulator** in the top switcher to inspect their Milestone 11.6 preview cards, then tap **Back to Spending & Cash Flow**.
 6. Toggle **Dark Mode** via the moon icon on Dashboard and return to **Analytics** to verify crisp Dark Mode contrast across cards, charts, progress bars, merchants, and insight cards.
+
+
+
+---
+
+## 2026-12-08 — Phase 11, Milestone 11.6: 24-Month Cash Flow Forecast & What-If Simulator Views (`ForecastView.tsx` & `WhatIfSimulatorView.tsx` <500 Lines)
+
+### What Was Changed
+
+- **Typed Forecast & Scenarios Services (`src/services/forecast/forecast.ts`, `src/services/scenarios/scenarios.ts`):**
+  - Built `ForecastService.getForecast({ months, view, mode, start_date })` strictly via `apiClient` (`Rule 8`) matching Phase 7 `ForecastResult` 1:1.
+  - Built `ScenariosService` (`getAll`, `getById`, `create`, `update`, `delete`, isolated `simulate`, and explicit `{ confirm: true }` `convert`) matching Phase 7 `ScenariosController` 1:1.
+- **Pure Chart Geometry, Milestone Helpers, 13 Preset Templates & Custom Hooks (`src/utils/forecastFormatting.ts`, `src/utils/scenarioTemplates.ts`, `src/hooks/useCashflowForecast.ts`, `src/hooks/useWhatIfSimulator.ts`):**
+  - Built deterministic SVG trajectory math (`buildSvgLineGeometry` with positive-data zero clamping, exact `dataMin`/`dataMax` labels, Safe Buffer reference lines, shortage dot highlighting, and dual-series Baseline vs Scenario overlays).
+  - Defined all **13 PRD What-If preset templates** (`Sofa`, `Vehicle`, `Phone Finance`, `Personal Loan`, `Credit Payoff`, `Balance Transfer`, `Asset Sale`, `Savings Change`, `Holiday`, `Salary Increase`, `Income Loss`, `Unexpected Repair`, `Debt Consolidation`) with integer-pence (`*_minor`) & basis-points (`*_bps`) serialization, form round-trip parsing, and plain-English validation.
+  - Built `useCashflowForecast` and `useWhatIfSimulator` with monotonic request-sequence guards, auto-resimulation on view/mode/horizon changes, and `useFinanceRefreshStore.getState().triggerRefresh("calendar")` after explicit conversion.
+- **Modular Forecast & What-If UI Wired Into `AnalyticsScreen.tsx` (Every `.tsx` Strictly `<500` Lines, Zero Emojis, Zero `supabase.from()`):**
+  - Created `ForecastView.tsx` (`345L`), `ForecastSummarySections.tsx` (`421L`), `ForecastTrajectoryCard.tsx` (`369L`), `ForecastMonthDetailModal.tsx` (`451L`), `WhatIfSimulatorView.tsx` (`480L`), `SavedScenariosCard.tsx` (`181L`), `ScenarioEditorModal.tsx` (`452L` with `keyboardShouldPersistTaps="handled"` & auto-scroll error banner), `ScenarioTemplateFields.tsx` (`96L`), `ScenarioComparisonCard.tsx` (`432L`), and `ScenarioConvertDialog.tsx` (`249L`).
+  - Wired `ForecastView` and `WhatIfSimulatorView` directly into `AnalyticsScreen.tsx` (`253L`, preserving `useRefreshOnAiMutation`) and deleted the temporary Milestone 11.5 `AnalyticsModePreviewCard.tsx` placeholder.
+- **Tests & Proof-of-Work Evidence:**
+  - Added `src/tests/forecastAndWhatIf.spec.ts` (`22/22` suites, `100/100` tests PASS), marked `[x] Milestone 11.6` in `DOCS/PRD.md`, updated `DOCS/ED-docs/cadence-prd/tests/README.md`, and saved 9 visually audited `Pixel_10_Pro` screenshots + report under `DOCS/ED-docs/cadence-prd/tests/milestone-11-6/`.
+
+### Tests Run & Verification Result
+
+- `npx tsc --noEmit`: **PASS** (`0` errors)
+- `npm test`: **PASS** (`22/22` suites, `100/100` tests, `0` skipped)
+- `npx expo lint`: **PASS** (`0` errors, `0` warnings in Milestone 11.6 files)
+- `npx expo export --platform android`: **PASS** (`2,924` modules bundled, `0` errors)
+- **Live `Pixel_10_Pro` Verification:** 9 visually audited screenshots (`24M Personal Expected Forecast`, `SVG Trajectory & Loan-Completion Jumps`, `Jul 2027 Per-Month Derivation Sheet`, `12M Household Conservative Forecast`, `13 Preset Templates & Saved Scenarios`, `Scenario Editor Date Validation Auto-Scroll`, `Isolated Scenario vs Baseline Overlay Comparison`, `Explicit Convert to Planned Events Confirmation Dialog`, `Dark Mode Trajectory & Jumps`), `0` uncaught JS exceptions in `adb logcat`, plus backend `phase-7` live verification (`14/14` PASS, `0` leftover QA goals/scenarios).
+
+### How to Test the Changes on the Frontend as a Software User and Human
+
+1. Open Cadence on your phone or Android emulator and tap the **Analytics** tab.
+2. Tap **24-Month Forecast** in the 3-mode top switcher:
+   - Toggle **Personal | Household**, **3M | 6M | 12M | 24M**, and **Optimistic | Expected | Conservative** and watch the safe-buffer banner, projected ending balances (`Spendable Balance`, `Total Savings`, `Total Debt`, `Net Worth`), and SVG curve update live.
+   - Inside the **Trajectory** card, switch between **Balance**, **Savings**, **Debt**, and **Net Worth** to inspect each curve and the dashed **Safe Buffer** reference line.
+   - Scroll to **Loan-Completion Disposable Jumps** to see when your loans finish and how much extra monthly disposable income frees up (`+£127.23/mo`, `+£185.00/mo`).
+   - Tap any row under **Month-by-Month Projection** (for example **Jul 2027**) to open the **Per-Month Derivation Sheet** showing the exact `+` / `-` / `=` waterfall from opening cash to closing cash.
+3. Tap **What-If Simulator** in the top switcher:
+   - Verify all **13 Preset Templates** (`Sofa`, `Vehicle`, `Phone Finance`, `Personal Loan`, `Credit Payoff`, `Balance Transfer`, `Asset Sale`, `Savings Change`, `Holiday`, `Salary Increase`, `Income Loss`, `Unexpected Repair`, `Debt Consolidation`) appear cleanly.
+   - **Test negative validation:** Tap **Sofa**, enter an invalid date (e.g. `2027-01-01bad`) in **Purchase Date** (or clear **Scenario Name**), and tap **Save & Compare** — confirm the sheet scrolls smoothly to the top with a clear red error banner and does not save invalid data.
+   - Close the modal and tap **Compare** on any saved scenario (or create a quick preview via **Quick Preview Without Saving**): confirm the **Isolated What-If preview** badge, Baseline vs Scenario delta tiles, dual-line **Scenario vs Baseline Curve** (`Spendable Balance | Net Worth`), and **Unconfirmed Assumptions** callout box.
+   - Tap **Convert to Planned Events** on a saved scenario to inspect the explicit **`Convert to Planned Events?`** dialog listing every exact Planned Event or Debt that would be created — tap **Cancel** if you only want to inspect without changing real data, or **Confirm & Convert** when you genuinely want to commit a scenario.
+4. Toggle **Dark Mode** from the Dashboard and return to **Analytics → 24-Month Forecast** and **What-If Simulator** to confirm crisp Dark Mode legibility.

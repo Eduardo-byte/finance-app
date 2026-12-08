@@ -8,12 +8,15 @@ import {
 } from "lucide-react-native";
 import { useRefreshOnAiMutation } from "../../hooks/useRefreshOnAiMutation";
 import { useSpendingAnalytics } from "../../hooks/useSpendingAnalytics";
+import { useCashflowForecast } from "../../hooks/useCashflowForecast";
+import { useWhatIfSimulator } from "../../hooks/useWhatIfSimulator";
 import { useAppTheme } from "../../theme";
 import { AppScreen } from "../../components/ui/AppScreen";
 import { AppText } from "../../components/ui/AppText";
 import { AiHeaderButton } from "../../ai/components/AiHeaderButton";
 import { SpendingAnalyticsView } from "../../components/analytics/SpendingAnalyticsView";
-import { AnalyticsModePreviewCard } from "../../components/analytics/AnalyticsModePreviewCard";
+import { ForecastView } from "../../components/analytics/ForecastView";
+import { WhatIfSimulatorView } from "../../components/analytics/WhatIfSimulatorView";
 
 type AnalyticsMode = "spending" | "forecast" | "what_if";
 
@@ -27,32 +30,53 @@ export const AnalyticsScreen = () => {
   const { colors, spacing, radius } = useAppTheme();
   const [activeMode, setActiveMode] = useState<AnalyticsMode>("spending");
 
-  const {
-    selectedMonthDate,
-    activeFilter,
-    cycleMode,
-    paydayDay,
-    data,
-    isLoading,
-    isRefreshing,
-    loadError,
-    setActiveFilter,
-    setCycleMode,
-    stepMonth,
-    resetToCurrentMonth,
-    fetchAnalytics,
-    handleRefresh,
-  } = useSpendingAnalytics();
+  const spending = useSpendingAnalytics();
+  const forecast = useCashflowForecast();
+  const whatIf = useWhatIfSimulator();
+
+  const { fetchAnalytics, handleRefresh: handleSpendingRefresh } = spending;
+  const { fetchForecast, handleRefresh: handleForecastRefresh } = forecast;
+  const { loadScenarios, handleRefresh: handleWhatIfRefresh } = whatIf;
+
+  const refreshActiveMode = useCallback(async () => {
+    if (activeMode === "spending") {
+      await fetchAnalytics();
+    } else if (activeMode === "forecast") {
+      await fetchForecast();
+    } else {
+      await loadScenarios();
+    }
+  }, [activeMode, fetchAnalytics, fetchForecast, loadScenarios]);
+
+  const handlePullRefresh = useCallback(async () => {
+    if (activeMode === "spending") {
+      await handleSpendingRefresh();
+    } else if (activeMode === "forecast") {
+      await handleForecastRefresh();
+    } else {
+      await handleWhatIfRefresh();
+    }
+  }, [
+    activeMode,
+    handleSpendingRefresh,
+    handleForecastRefresh,
+    handleWhatIfRefresh,
+  ]);
 
   useFocusEffect(
     useCallback(() => {
-      if (activeMode === "spending") {
-        fetchAnalytics();
-      }
-    }, [activeMode, fetchAnalytics]),
+      void refreshActiveMode();
+    }, [refreshActiveMode]),
   );
 
-  useRefreshOnAiMutation(fetchAnalytics);
+  useRefreshOnAiMutation(refreshActiveMode);
+
+  const isRefreshing =
+    activeMode === "spending"
+      ? spending.isRefreshing
+      : activeMode === "forecast"
+        ? forecast.isRefreshing
+        : whatIf.isRefreshing;
 
   const renderModeIcon = (modeId: AnalyticsMode, isSelected: boolean) => {
     const iconColor = isSelected ? colors.primary : colors.textSecondary;
@@ -70,7 +94,7 @@ export const AnalyticsScreen = () => {
       withSafeArea={false}
       containerStyle={{ paddingTop: 0 }}
       scrollable={true}
-      onRefresh={activeMode === "spending" ? handleRefresh : undefined}
+      onRefresh={handlePullRefresh}
       refreshing={isRefreshing}
     >
       <View
@@ -92,7 +116,7 @@ export const AnalyticsScreen = () => {
             color="textSecondary"
             style={{ marginTop: 2 }}
           >
-            Track your spending mix, cash flow trends, and clear patterns.
+            Track your spending mix, 24-month forecast, and What-If decisions.
           </AppText>
         </View>
         <AiHeaderButton />
@@ -146,23 +170,60 @@ export const AnalyticsScreen = () => {
 
       {activeMode === "spending" ? (
         <SpendingAnalyticsView
-          selectedMonthDate={selectedMonthDate}
-          activeFilter={activeFilter}
-          cycleMode={cycleMode}
-          paydayDay={paydayDay}
-          data={data}
-          isLoading={isLoading}
-          loadError={loadError}
-          onSelectFilter={setActiveFilter}
-          onSelectCycleMode={setCycleMode}
-          onStepMonth={stepMonth}
-          onResetToCurrentMonth={resetToCurrentMonth}
-          onRetry={fetchAnalytics}
+          selectedMonthDate={spending.selectedMonthDate}
+          activeFilter={spending.activeFilter}
+          cycleMode={spending.cycleMode}
+          paydayDay={spending.paydayDay}
+          data={spending.data}
+          isLoading={spending.isLoading}
+          loadError={spending.loadError}
+          onSelectFilter={spending.setActiveFilter}
+          onSelectCycleMode={spending.setCycleMode}
+          onStepMonth={spending.stepMonth}
+          onResetToCurrentMonth={spending.resetToCurrentMonth}
+          onRetry={spending.fetchAnalytics}
+        />
+      ) : activeMode === "forecast" ? (
+        <ForecastView
+          view={forecast.view}
+          horizonMonths={forecast.horizonMonths}
+          mode={forecast.mode}
+          selectedMetric={forecast.selectedMetric}
+          selectedMonth={forecast.selectedMonth}
+          data={forecast.data}
+          isLoading={forecast.isLoading}
+          loadError={forecast.loadError}
+          onSelectView={forecast.setView}
+          onSelectHorizon={forecast.setHorizonMonths}
+          onSelectMode={forecast.setMode}
+          onSelectMetric={forecast.setSelectedMetric}
+          onInspectMonth={forecast.setSelectedMonth}
+          onRetry={forecast.fetchForecast}
         />
       ) : (
-        <AnalyticsModePreviewCard
-          mode={activeMode}
-          onBackToSpending={() => setActiveMode("spending")}
+        <WhatIfSimulatorView
+          view={whatIf.view}
+          mode={whatIf.mode}
+          horizonMonths={whatIf.horizonMonths}
+          scenarios={whatIf.scenarios}
+          selectedScenario={whatIf.selectedScenario}
+          selectedScenarioId={whatIf.selectedScenarioId}
+          simulation={whatIf.simulation}
+          isLoadingList={whatIf.isLoadingList}
+          isSimulating={whatIf.isSimulating}
+          isSaving={whatIf.isSaving}
+          isConverting={whatIf.isConverting}
+          errorMessage={whatIf.errorMessage}
+          statusMessage={whatIf.statusMessage}
+          onSelectView={whatIf.setView}
+          onSelectMode={whatIf.setMode}
+          onSelectHorizon={whatIf.setHorizonMonths}
+          onSimulateSaved={whatIf.simulateSavedScenario}
+          onSimulateDraft={whatIf.simulateDraftPreview}
+          onSaveAndSimulate={whatIf.saveAndSimulateScenario}
+          onDeleteScenario={whatIf.deleteScenario}
+          onConvertScenario={whatIf.convertScenarioToPlannedEvents}
+          onRetry={whatIf.loadScenarios}
         />
       )}
     </AppScreen>
