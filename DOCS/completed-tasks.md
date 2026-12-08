@@ -2811,3 +2811,20 @@ curl -s -m 8 -H "User-Agent: okhttp/4.12.0" -w "\nHTTP %{http_code}\n" https://l
 
 1. Reload **Cadence** (`r` in Metro) with the backend running and sign in as **Eduardo** (`primary.member@example.com`).
 2. Verify full greeting (`Hello, Eduardo`), toggle **Personal ⇄ Household** (`£3,204.27` vs `£4,118.27`), expand **"How this is calculated"** on the 5-metric Safe-to-Spend card, inspect **Calm Notices** and dismiss one via `X`, verify **Financial Resilience** (`£3,558.00` Active Debt, `6.0 mo` Emergency Fund, Barclaycard 0% Promo card), tap **Settle Up** on **Couple Ledger** to record a full/partial settlement, inspect **Joint Account Top-Up**, tap a **Smart Insight** to open AI Chat, and verify error + **Try Again** recovery when offline.
+
+
+---
+
+## 2026-12-08 — Part C, Phase 10, Milestone 10.2: Modular SettingsScreen (<500 Lines), HouseholdService, Payday Cycle & Calm Alert Preferences
+
+### What Was Changed
+
+- Branched `feat/10.2-settings-household-alerts` off `develop` across both repos.
+- Fixed `"Settings Cog ⚙️"` → `"Settings"` in `AppNavigator.tsx`, removed the duplicate screen heading and all legacy emojis, and refactored `SettingsScreen.tsx` (629 → **279 lines**) onto 4 modular components (`PaydaySettingsCard`, `AlertPreferencesCard`, `HouseholdSettingsCard`, `SecuritySettingsCard`).
+- Replaced all 7 direct `supabase.from()` queries in Settings with `HouseholdService`, exposed Weekend/UK Bank-Holiday payday adjustment & Reporting Cycle mode (`PUT /user/profile`), and wired Calm Alert Preferences (`90/60/30/7`-day promo notices & toggles via `GET/PUT /alerts/preferences`).
+- Added `src/tests/settingsV2.spec.ts` and verified frontend (`tsc` 0, Jest 13/13 suites / 57 tests, `expo lint` 0, Android Metro 2,836 modules), backend regression (41/41 suites / 295 tests), and 5/5 live Cloud HTTP round-trip checks.
+
+### How to Test This in the Frontend (Human User Guide)
+
+1. Reload **Cadence** (`r` in Metro) with the backend running and open **Settings** from the Dashboard top-right icon.
+2. Confirm clean `"Settings"` header (zero `"Settings Cog ⚙️"` and zero emojis), edit & save **Payday & Reporting Cycle** (Day, Buffer, Weekend/UK Bank Holiday shift, Payday vs Calendar mode), toggle `90/60/30/7` promo windows & calm alert switches under **Calm Alert Preferences** and save, verify **Partner Household Sharing** shows **Monica** via `HouseholdService`, and pull down to refresh to verify live Supabase Cloud persistence.

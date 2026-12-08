@@ -115,7 +115,7 @@ export const AppNavigator = () => {
         name="Settings"
         component={SettingsScreen}
         options={{
-          title: "Settings Cog ⚙️",
+          title: "Settings",
           headerStyle: {
             backgroundColor: colors.surface,
           },

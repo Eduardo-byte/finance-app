@@ -3101,3 +3101,42 @@ cd /Users/eduardobrito/Desktop/finance-app-backend && npm test
    - Tap a **Smart Insight** card to open the AI modal with that prompt, or confirm a test transaction in **AI Assistant**, return to Dashboard, and verify the figures refresh automatically without manual pull-to-refresh.
 8. **Test Error & Retry State:**
    - Temporarily turn off the backend (or airplane mode) on a cold reload and verify the screen shows `"Couldn't load your dashboard"` with a working **Try Again** button instead of spinning forever.
+
+
+---
+
+## 2026-12-08 — Part C, Phase 10, Milestone 10.2: Modular SettingsScreen (<500 Lines), HouseholdService, Payday Cycle & Calm Alert Preferences
+
+### What Was Changed
+
+- **Branching:** Created `feat/10.2-settings-household-alerts` off `develop` across both repositories.
+- **Navigation Header Fix (`src/navigation/AppNavigator.tsx`):** Fixed the legacy `"Settings Cog ⚙️"` stack title to clean `"Settings"` and removed the redundant in-body `"Settings"` heading inside `SettingsScreen.tsx`.
+- **Modular Settings Components (`src/components/settings/`, every `.tsx` strictly `<500` lines, zero emojis, zero `supabase.from()`):**
+  - `PaydaySettingsCard.tsx` (373 lines) — configures Payday Day (`1–31`), Minimum Safe Buffer (`£`), **Weekend & UK Bank Holiday Shift** (`previous_working_day`, `next_working_day`, `none`), and **Reporting Cycle Mode** (`Payday to Payday` vs `Calendar Month`) via `PUT /user/profile`, triggering `useFinanceRefreshStore` on save.
+  - `AlertPreferencesCard.tsx` (329 lines) — wired to `GET/PUT /alerts/preferences` with selectable `90d / 60d / 30d / 7d` 0% promo expiry notice chips (enforcing at least one selected), upcoming bill reminder days (`0–60`), low balance threshold (`£`), and 4 calm notification switches (`Overdraft Risk`, `Loan Completion`, `Missed Savings`, `Annual Expenses`), triggering `useFinanceRefreshStore` on save.
+  - `HouseholdSettingsCard.tsx` (391 lines) — eliminated all 7 direct `supabase.from("profile_shares" | "profiles")` queries (`Rule 8`), replacing them 100% with `HouseholdService` (`getHousehold`, `invitePartner`, `acceptInvite`, `cancelInvite`, `unlinkPartner`), including a new Cancel action on pending sent invites and live refresh on accept/unlink.
+  - `SecuritySettingsCard.tsx` (120 lines) — isolated password update card with length (`>= 6`) and confirmation validation.
+- **Refactored Screen (`src/screens/settings/SettingsScreen.tsx`, 629 → 279 lines):** Clean composition shell with parallel `Promise.allSettled` loading (`UserService.getProfile`, `HouseholdService.getHousehold`, `AlertsService.getPreferences`), pull-to-refresh, inline retry notice on load errors, and zero legacy emojis.
+- **Tests & Verification:**
+  - Added `src/tests/settingsV2.spec.ts` verifying profile & alert-preference DTO contracts plus permanent `<500`-line, zero-`supabase.from()`, zero-emoji, and clean-header guards.
+  - Frontend: `npx tsc --noEmit` (0 errors), Jest **13/13 suites (57/57 tests)**, `npx expo lint` (0 errors), Android Metro **2,836 modules**.
+  - Backend: **41/41 suites (295/295 tests)** + **5/5 live Supabase Cloud round-trip HTTP checks** (`GET/PUT /user/profile`, `GET/PUT /alerts/preferences`, `GET /household`).
+
+### How to Test This in the Frontend (Human User Guide)
+
+1. Ensure the backend is running (`npm run start:dev` in `finance-app-backend`) and reload **Cadence** (`r` in Metro).
+2. Tap the **Settings** gear icon in the top-right corner of the Dashboard:
+   - **Check Header & Copy:** Verify the navigation bar says cleanly **`Settings`** (not `"Settings Cog ⚙️"`), there is no duplicate `"Settings"` heading below it, and there are **zero emojis** anywhere on the screen.
+3. **Test Payday & Reporting Cycle Settings:**
+   - Scroll to **Payday & Reporting Cycle**: confirm your current live settings load (`Payday Day: 25`, `Minimum Safe Buffer: 250`, `Payday to Payday`, `Previous working day`).
+   - Change **Reporting Cycle Mode** to **Calendar Month** (or switch weekend shift to **Next working day**), tap **Save Payday Settings**, confirm the `"Payday settings saved"` alert, navigate back to **Dashboard**, and confirm it refreshes cleanly; then change it back and save again.
+4. **Test Calm Alert Preferences (`90/60/30/7`-day Promo Notices):**
+   - Scroll to **Calm Alert Preferences**: verify `[90 days, 60 days, 30 days, 7 days]` are highlighted, `Upcoming Bill Reminder` shows `14`, and `Low Balance Warning Threshold` shows `250`.
+   - Try tapping all 4 promo chips off — verify the app blocks removing the last threshold with `"Keep at least one 0% promo expiry reminder selected."`.
+   - Toggle one switch (e.g., `Annual & Irregular Expenses`) or adjust bill notice days, tap **Save Alert Preferences**, pull down to refresh Settings, and confirm your change persisted in Supabase Cloud.
+5. **Test Partner Household Sharing (`HouseholdService`):**
+   - Scroll to **Partner Household Sharing**: as Eduardo, confirm it cleanly displays **Linked Partner Account — Monica** (`partner.member@example.com`) without any green circle or people emojis.
+   - *(Optional, on a non-linked test account)* Verify sending an invite shows it under **Pending Sent Invitations** with a **Cancel** button, and receiving an invite shows **Accept** / **Decline**.
+6. **Test Security & Pull-to-Refresh:**
+   - Under **Security**, enter a short password like `123` and tap **Update Password** to verify friendly inline validation (`"Your new password must be at least 6 characters long."`).
+   - Pull down at the top of Settings to confirm smooth refresh across Profile, Alert Preferences, and Household status.
