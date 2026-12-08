@@ -2865,3 +2865,20 @@ curl -s -m 8 -H "User-Agent: okhttp/4.12.0" -w "\nHTTP %{http_code}\n" https://l
 1. Reload **Cadence** (`r` in Metro) with the backend running and open **Money Hub → Budgets**.
 2. Step **`<` / `>`** between **December 2026** and **November 2026** to verify month-scoped budgets & Month/Year badges, filter **`All | Personal | Shared`**, inspect the **Unified Allocation** bar, and create/edit a budget with `Personal/Shared` and `Fixed/Variable` controls.
 3. Switch to **`Holiday Plans (1)`** to inspect **`December Festive & Family Break`** live affordability (`£1,628.00` safe holiday budget, 11 expandable breakdown rows), then create or edit a plan with UK holiday preset items and confirm your standard monthly budgets remain untouched.
+
+
+---
+
+## 2026-12-08 — Part C, Phase 10, Milestone 10.5: Upgrade `SavingsTab.tsx` With Emergency Fund Coverage & Resilience Breakdown *(Phase 10 Complete)*
+
+### What Was Changed
+
+- Branched `feat/10.5-savings-resilience-ui` off `develop` across both repos.
+- Upgraded `SavingsService` (`getResilience`, `getContributions`, `contribute`, `withdraw`) and created `savingsMetrics.ts` (nullish-safe progress math & form helpers).
+- Refactored `SavingsTab.tsx` (296 lines) onto modular, zero-emoji components (`SavingsResilienceCard`, `SavingGoalCard`, `SavingGoalModal`, `SavingTransferModal` — all `<500` lines) with Personal ⇄ Household resilience toggle, Emergency Fund coverage (months), Protected/Allocated/Unallocated 3-bucket partition, repeated-withdrawal warning banner, internal-transfer Contribute/Withdraw modals, lazy-loaded transfer history, and positive non-danger progress bars (zero `autoColor` red bars at ≥90%).
+- Added `src/tests/savingsV2.spec.ts` and verified frontend (`tsc` 0, Jest 16/16 suites / 68 tests, `expo lint` 0, Android Metro 2,854 modules), backend regression (41/41 suites / 295 tests), and 4/4 live Cloud contract checks.
+
+### How to Test This in the Frontend (Human User Guide)
+
+1. Reload **Cadence** (`r` in Metro) with the backend running and open **Money Hub → Savings**.
+2. Switch **Personal ⇄ Household** to see Emergency Fund coverage (`6.0 mo` vs `9.4 mo`), Protected/Allocated/Unallocated totals, and Monthly Net Savings; tap **Contribute** / **Withdraw** to log an internal transfer and tap the **History** icon on the card to view **Recent Transfers**; edit a goal's type, priority, or monthly target and confirm a ≥90% funded goal displays a positive green/accent bar (never red) with zero emojis.

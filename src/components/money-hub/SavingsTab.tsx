@@ -1,476 +1,296 @@
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useEffect, useRef } from "react";
 import {
   View,
   StyleSheet,
   TouchableOpacity,
-  Alert,
-  Modal,
   ActivityIndicator,
 } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
+import { User, Users, RefreshCw } from "lucide-react-native";
 import { useRefreshOnAiMutation } from "../../hooks/useRefreshOnAiMutation";
-import { SavingsService } from "../../services/savings/savings";
-import { Trash2, Edit2, Sparkles } from "lucide-react-native";
+import {
+  SavingGoalRecord,
+  SavingsResilienceResponse,
+  SavingsService,
+} from "../../services/savings/savings";
+import {
+  AccountRecord,
+  AccountsService,
+} from "../../services/accounts/accounts";
+import { DashboardViewMode } from "../../services/dashboard/dashboard";
 import { useAppTheme } from "../../theme";
 
-import { AppText } from "../ui/AppText";
-import { AppButton } from "../ui/AppButton";
 import { AppCard } from "../ui/AppCard";
+import { AppText } from "../ui/AppText";
 import { AppSectionHeader } from "../ui/AppSectionHeader";
-import { AppProgressBar } from "../ui/AppProgressBar";
-import { AmountText } from "../ui/AmountText";
 import { EmptyState } from "../ui/EmptyState";
-import { Input } from "../ui/Input";
+import { SavingsResilienceCard } from "./SavingsResilienceCard";
+import { SavingGoalCard } from "./SavingGoalCard";
+import { SavingGoalModal } from "./SavingGoalModal";
+import {
+  SavingTransferModal,
+  SavingTransferMode,
+} from "./SavingTransferModal";
 
 export const SavingsTab = () => {
   const { colors, spacing, radius } = useAppTheme();
+
+  const [viewMode, setViewMode] = useState<DashboardViewMode>("personal");
   const [isLoading, setIsLoading] = useState(true);
-  const [savingGoals, setSavingGoals] = useState<any[]>([]);
-  const [isModalVisible, setIsModalVisible] = useState(false);
-  const [editingGoal, setEditingGoal] = useState<any>(null);
-  const [goalName, setGoalName] = useState("");
-  const [goalTarget, setGoalTarget] = useState("");
-  const [goalCurrent, setGoalCurrent] = useState("0");
-  const [goalColor, setGoalColor] = useState("#10b981");
-  const [isSaving, setIsSaving] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [savingGoals, setSavingGoals] = useState<SavingGoalRecord[]>([]);
+  const [resilience, setResilience] =
+    useState<SavingsResilienceResponse | null>(null);
+  const [accounts, setAccounts] = useState<AccountRecord[]>([]);
 
-  const [isContributeVisible, setIsContributeVisible] = useState(false);
-  const [selectedGoal, setSelectedGoal] = useState<any>(null);
-  const [contribAmount, setContribAmount] = useState("");
-  const [isContributing, setIsContributing] = useState(false);
+  const [isGoalModalVisible, setIsGoalModalVisible] = useState(false);
+  const [editingGoal, setEditingGoal] = useState<SavingGoalRecord | null>(null);
 
-  const fetchGoals = useCallback(async () => {
-    setIsLoading(true);
+  const [isTransferVisible, setIsTransferVisible] = useState(false);
+  const [transferMode, setTransferMode] =
+    useState<SavingTransferMode>("contribute");
+  const [transferGoal, setTransferGoal] = useState<SavingGoalRecord | null>(
+    null,
+  );
+
+  const mountedRef = useRef(true);
+  const requestSeqRef = useRef(0);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  const loadSavingsData = useCallback(async (targetView: DashboardViewMode) => {
+    const requestId = ++requestSeqRef.current;
     try {
-      const data = await SavingsService.getAll();
-      setSavingGoals(data || []);
+      const [goalsData, resilienceRes, accountsRes] = await Promise.all([
+        SavingsService.getAll(),
+        SavingsService.getResilience(targetView).catch(() => null),
+        AccountsService.getAll().catch(() => [] as AccountRecord[]),
+      ]);
+
+      if (!mountedRef.current || requestId !== requestSeqRef.current) return;
+
+      setSavingGoals(Array.isArray(goalsData) ? goalsData : []);
+      setResilience(resilienceRes);
+      setAccounts(Array.isArray(accountsRes) ? accountsRes : []);
+      setLoadError(null);
     } catch (error) {
-      console.error(error);
+      if (!mountedRef.current || requestId !== requestSeqRef.current) return;
+      const message =
+        error instanceof Error && error.message
+          ? error.message
+          : "We couldn't load your savings goals right now.";
+      setLoadError(message);
     } finally {
-      setIsLoading(false);
+      if (mountedRef.current && requestId === requestSeqRef.current) {
+        setIsLoading(false);
+      }
     }
   }, []);
 
+  const reloadCurrentView = useCallback(() => {
+    return loadSavingsData(viewMode);
+  }, [loadSavingsData, viewMode]);
+
   useFocusEffect(
     useCallback(() => {
-      fetchGoals();
-    }, [fetchGoals]),
+      reloadCurrentView();
+    }, [reloadCurrentView]),
   );
 
-  useRefreshOnAiMutation(fetchGoals);
+  useRefreshOnAiMutation(reloadCurrentView);
 
-  const handleOpenModal = (goal: any = null) => {
-    if (goal) {
-      setEditingGoal(goal);
-      setGoalName(goal.name);
-      setGoalTarget(goal.target_amount.toString());
-      setGoalCurrent(goal.current_amount.toString());
-      setGoalColor(goal.color || "#10b981");
-    } else {
-      setEditingGoal(null);
-      setGoalName("");
-      setGoalTarget("");
-      setGoalCurrent("0");
-      setGoalColor("#10b981");
-    }
-    setIsModalVisible(true);
+  const handleSwitchView = (nextView: DashboardViewMode) => {
+    if (nextView === viewMode) return;
+    setViewMode(nextView);
+    loadSavingsData(nextView);
   };
 
-  const handleSaveGoal = async () => {
-    if (!goalName.trim()) {
-      Alert.alert("Error", "Name is required");
-      return;
-    }
-    const parsedTarget = parseFloat(goalTarget) || 0;
-    const parsedCurrent = parseFloat(goalCurrent) || 0;
-
-    setIsSaving(true);
-    try {
-      const payload = {
-        id: editingGoal?.id,
-        name: goalName.trim(),
-        target_amount: parsedTarget,
-        current_amount: parsedCurrent,
-        color: goalColor,
-      };
-
-      if (editingGoal) {
-        await SavingsService.update(payload);
-      } else {
-        await SavingsService.create(payload);
-      }
-      setIsModalVisible(false);
-      fetchGoals();
-    } catch {
-      Alert.alert("Error", "Failed to save savings pot.");
-    } finally {
-      setIsSaving(false);
-    }
+  const handleOpenGoalModal = (goal: SavingGoalRecord | null = null) => {
+    setEditingGoal(goal);
+    setIsGoalModalVisible(true);
   };
 
-  const handleDeleteGoal = async () => {
-    if (!editingGoal) return;
-    Alert.alert("Delete Pot", `Delete "${editingGoal.name}"?`, [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Delete",
-        style: "destructive",
-        onPress: async () => {
-          setIsSaving(true);
-          try {
-            await SavingsService.delete({ id: editingGoal.id });
-            setIsModalVisible(false);
-            fetchGoals();
-          } catch {
-            Alert.alert("Error", "Failed to delete pot.");
-          } finally {
-            setIsSaving(false);
-          }
-        },
-      },
-    ]);
+  const handleOpenTransferModal = (
+    goal: SavingGoalRecord,
+    mode: SavingTransferMode,
+  ) => {
+    setTransferGoal(goal);
+    setTransferMode(mode);
+    setIsTransferVisible(true);
   };
 
-  const handleOpenContribute = (goal: any) => {
-    setSelectedGoal(goal);
-    setContribAmount("");
-    setIsContributeVisible(true);
-  };
-
-  const handleSaveContribution = async () => {
-    const amount = parseFloat(contribAmount) || 0;
-    if (amount <= 0) {
-      Alert.alert("Error", "Enter a valid amount");
-      return;
-    }
-
-    setIsContributing(true);
-    try {
-      await SavingsService.update({
-        ...selectedGoal,
-        current_amount: selectedGoal.current_amount + amount,
-      });
-      setIsContributeVisible(false);
-      fetchGoals();
-    } catch {
-      Alert.alert("Error", "Failed to save contribution");
-    } finally {
-      setIsContributing(false);
-    }
-  };
-
-  if (isLoading)
+  if (isLoading && savingGoals.length === 0 && !resilience) {
     return (
       <View style={styles.loading}>
         <ActivityIndicator size="small" color={colors.primary} />
       </View>
     );
+  }
+
+  const resilienceByGoalId = new Map(
+    (resilience?.goals ?? []).map((item) => [item.id, item]),
+  );
 
   return (
     <View style={styles.container}>
-      <AppSectionHeader
-        title="Savings Goals 🏺"
-        actionTitle="+ Pot"
-        onActionPress={() => handleOpenModal()}
-      />
-      {savingGoals.length > 0 ? (
-        savingGoals.map((goal) => {
-          const ratio =
-            goal.target_amount > 0
-              ? goal.current_amount / goal.target_amount
-              : 0;
-          const percent = Math.min(100, Math.round(ratio * 100));
-
-          return (
-            <AppCard key={goal.id} variant="default" style={styles.card}>
-              <View style={styles.cardHeader}>
-                <View style={{ flexDirection: "row", alignItems: "center" }}>
-                  <View
-                    style={[
-                      styles.colorDot,
-                      { backgroundColor: goal.color || "#10b981" },
-                    ]}
-                  />
-                  <AppText variant="cardTitle" weight="bold">
-                    {goal.name}
-                  </AppText>
-                </View>
-                <TouchableOpacity
-                  onPress={() => handleOpenModal(goal)}
-                  style={{ padding: 4 }}
-                >
-                  <Edit2 size={16} color={colors.textSecondary} />
-                </TouchableOpacity>
-              </View>
-              <View style={styles.pricingRow}>
-                <View>
-                  <AppText variant="caption" color="textSecondary">
-                    Saved / Target
-                  </AppText>
-                  <View
-                    style={{ flexDirection: "row", alignItems: "baseline" }}
-                  >
-                    <AmountText
-                      value={goal.current_amount}
-                      showSign={false}
-                      weight="bold"
-                    />
-                    <AppText variant="body" color="textSecondary">
-                      {" "}
-                      of{" "}
-                    </AppText>
-                    <AmountText
-                      value={goal.target_amount}
-                      showSign={false}
-                      style={{ color: colors.textSecondary }}
-                      weight="medium"
-                    />
-                  </View>
-                </View>
-                <View style={{ alignItems: "flex-end" }}>
-                  <AppText variant="caption" color="textSecondary">
-                    Progress
-                  </AppText>
-                  <AppText variant="body" weight="bold">
-                    {percent}%
-                  </AppText>
-                </View>
-              </View>
-              <AppProgressBar
-                progress={ratio}
-                autoColor
-                style={{ marginVertical: spacing.xs }}
-              />
-              <View
-                style={{
-                  flexDirection: "row",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  marginTop: spacing.xs,
-                }}
-              >
-                <AppText variant="caption" color="textSecondary">
-                  {percent >= 100
-                    ? "🎉 Goal Achieved!"
-                    : `£${(goal.target_amount - goal.current_amount).toFixed(2)} left`}
-                </AppText>
-                <TouchableOpacity
-                  onPress={() => handleOpenContribute(goal)}
-                  style={[
-                    styles.contributeBtn,
-                    {
-                      backgroundColor: colors.surfaceMuted,
-                      borderColor: colors.border,
-                      borderRadius: radius.sm,
-                    },
-                  ]}
-                >
-                  <Sparkles size={12} color={colors.accent} />
-                  <AppText
-                    variant="caption"
-                    weight="bold"
-                    color="accent"
-                    style={{ marginLeft: 4 }}
-                  >
-                    Contribute
-                  </AppText>
-                </TouchableOpacity>
-              </View>
-            </AppCard>
-          );
-        })
-      ) : (
-        <EmptyState
-          title="No savings pots set"
-          description="Configure savings targets to track your joint or personal pots."
-          buttonTitle="Add Savings Pot"
-          onButtonPress={() => handleOpenModal()}
-        />
-      )}
-      <Modal visible={isModalVisible} animationType="slide" transparent={true}>
-        <View style={styles.modalOverlay}>
-          <View
-            style={[
-              styles.modalContent,
-              { backgroundColor: colors.surface, borderColor: colors.border },
-            ]}
+      {/* Personal / Household Resilience View Switcher */}
+      <View
+        style={[
+          styles.viewBar,
+          {
+            backgroundColor: colors.surfaceMuted,
+            borderRadius: radius.md,
+            marginBottom: spacing.md,
+          },
+        ]}
+      >
+        <TouchableOpacity
+          onPress={() => handleSwitchView("personal")}
+          style={[
+            styles.viewTab,
+            { borderRadius: radius.sm },
+            viewMode === "personal" && { backgroundColor: colors.surface },
+          ]}
+        >
+          <User
+            size={14}
+            color={
+              viewMode === "personal" ? colors.primary : colors.textSecondary
+            }
+          />
+          <AppText
+            variant="caption"
+            weight="bold"
+            color={viewMode === "personal" ? "primary" : "textSecondary"}
+            style={{ marginLeft: 5 }}
           >
-            <View style={styles.modalHeader}>
-              <AppText variant="sectionTitle" weight="bold">
-                {editingGoal ? "Edit Savings Pot" : "New Savings Pot"}
-              </AppText>
-              {editingGoal && (
-                <TouchableOpacity
-                  onPress={handleDeleteGoal}
-                  style={{ padding: 4 }}
-                >
-                  <Trash2 color={colors.danger} size={20} />
-                </TouchableOpacity>
-              )}
-            </View>
-            <Input
-              label="Pot Name"
-              placeholder="e.g. Holiday in Portugal"
-              value={goalName}
-              onChangeText={setGoalName}
-            />
-            <Input
-              label="Target Amount (£)"
-              placeholder="0.00"
-              keyboardType="numeric"
-              value={goalTarget}
-              onChangeText={setGoalTarget}
-            />
-            <Input
-              label="Current Saved (£)"
-              placeholder="0.00"
-              keyboardType="numeric"
-              value={goalCurrent}
-              onChangeText={setGoalCurrent}
-            />
+            Personal
+          </AppText>
+        </TouchableOpacity>
 
-            <View style={{ marginBottom: spacing.md }}>
+        <TouchableOpacity
+          onPress={() => handleSwitchView("household")}
+          style={[
+            styles.viewTab,
+            { borderRadius: radius.sm },
+            viewMode === "household" && { backgroundColor: colors.surface },
+          ]}
+        >
+          <Users
+            size={14}
+            color={
+              viewMode === "household" ? colors.primary : colors.textSecondary
+            }
+          />
+          <AppText
+            variant="caption"
+            weight="bold"
+            color={viewMode === "household" ? "primary" : "textSecondary"}
+            style={{ marginLeft: 5 }}
+          >
+            Household
+          </AppText>
+        </TouchableOpacity>
+      </View>
+
+      {loadError ? (
+        <TouchableOpacity activeOpacity={0.8} onPress={reloadCurrentView}>
+          <AppCard
+            variant="muted"
+            accentBorder="warning"
+            style={{ marginBottom: spacing.sm }}
+          >
+            <View style={styles.errorRow}>
+              <RefreshCw size={15} color={colors.warning} />
               <AppText
                 variant="caption"
-                weight="bold"
                 color="textSecondary"
-                style={{ marginBottom: spacing.xs }}
+                style={{ flex: 1, marginLeft: 8 }}
               >
-                Color Theme
-              </AppText>
-              <View style={{ flexDirection: "row", gap: 12 }}>
-                {["#10b981", "#3b82f6", "#f59e0b", "#ec4899", "#8b5cf6"].map(
-                  (color) => (
-                    <TouchableOpacity
-                      key={color}
-                      style={[
-                        styles.colorSelect,
-                        {
-                          backgroundColor: color,
-                          borderColor:
-                            goalColor === color
-                              ? colors.textPrimary
-                              : "transparent",
-                          borderWidth: 2,
-                          borderRadius: 16,
-                        },
-                      ]}
-                      onPress={() => setGoalColor(color)}
-                    />
-                  ),
-                )}
-              </View>
-            </View>
-
-            <View style={styles.modalButtons}>
-              <AppButton
-                title="Cancel"
-                variant="outline"
-                onPress={() => setIsModalVisible(false)}
-                style={{ flex: 1, marginRight: spacing.sm }}
-              />
-              <AppButton
-                title={editingGoal ? "Update" : "Create"}
-                onPress={handleSaveGoal}
-                isLoading={isSaving}
-                style={{ flex: 1 }}
-              />
-            </View>
-          </View>
-        </View>
-      </Modal>
-
-      <Modal
-        visible={isContributeVisible}
-        animationType="slide"
-        transparent={true}
-      >
-        <View style={styles.modalOverlay}>
-          <View
-            style={[
-              styles.modalContent,
-              { backgroundColor: colors.surface, borderColor: colors.border },
-            ]}
-          >
-            <View style={styles.modalHeader}>
-              <AppText variant="sectionTitle" weight="bold">
-                Contribute to {selectedGoal?.name}
+                {loadError} Tap to retry.
               </AppText>
             </View>
-            <Input
-              label="Contribution Amount (£)"
-              placeholder="0.00"
-              keyboardType="numeric"
-              value={contribAmount}
-              onChangeText={setContribAmount}
-            />
-            <View style={styles.modalButtons}>
-              <AppButton
-                title="Cancel"
-                variant="outline"
-                onPress={() => setIsContributeVisible(false)}
-                style={{ flex: 1, marginRight: spacing.sm }}
-              />
-              <AppButton
-                title="Contribute"
-                onPress={handleSaveContribution}
-                isLoading={isContributing}
-                style={{ flex: 1 }}
-              />
-            </View>
-          </View>
-        </View>
-      </Modal>
+          </AppCard>
+        </TouchableOpacity>
+      ) : null}
+
+      {/* Emergency Fund Coverage & 3-Bucket Resilience Breakdown */}
+      <SavingsResilienceCard resilience={resilience} />
+
+      <AppSectionHeader
+        title="Savings Goals"
+        actionTitle="+ Goal"
+        onActionPress={() => handleOpenGoalModal(null)}
+      />
+
+      {savingGoals.length > 0 ? (
+        savingGoals.map((goal) => (
+          <SavingGoalCard
+            key={goal.id}
+            goal={goal}
+            resilienceItem={resilienceByGoalId.get(goal.id)}
+            onEdit={() => handleOpenGoalModal(goal)}
+            onContribute={() => handleOpenTransferModal(goal, "contribute")}
+            onWithdraw={() => handleOpenTransferModal(goal, "withdraw")}
+          />
+        ))
+      ) : (
+        <EmptyState
+          title="No savings goals yet"
+          description="Set up your emergency fund or savings pots to track coverage months and progress."
+          buttonTitle="Add Savings Goal"
+          onButtonPress={() => handleOpenGoalModal(null)}
+        />
+      )}
+
+      <SavingGoalModal
+        visible={isGoalModalVisible}
+        editingGoal={editingGoal}
+        accounts={accounts}
+        onClose={() => setIsGoalModalVisible(false)}
+        onSaved={reloadCurrentView}
+      />
+
+      <SavingTransferModal
+        visible={isTransferVisible}
+        mode={transferMode}
+        goal={transferGoal}
+        accounts={accounts}
+        onClose={() => setIsTransferVisible(false)}
+        onCompleted={reloadCurrentView}
+      />
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { marginBottom: 20 },
+  container: {
+    marginBottom: 20,
+  },
   loading: {
     paddingVertical: 40,
     justifyContent: "center",
     alignItems: "center",
   },
-  card: { marginBottom: 14, padding: 14 },
-  cardHeader: {
+  viewBar: {
     flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 12,
+    padding: 4,
+    gap: 4,
   },
-  pricingRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-end",
-    marginBottom: 10,
-  },
-  modalOverlay: {
+  viewTab: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.5)",
-    justifyContent: "flex-end",
-  },
-  modalContent: {
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    borderWidth: 1,
-    padding: 24,
-    paddingBottom: 40,
-  },
-  modalHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 20,
-  },
-  modalButtons: { flexDirection: "row", marginTop: 20 },
-  colorDot: { width: 12, height: 12, borderRadius: 6, marginRight: 8 },
-  colorSelect: { width: 32, height: 32 },
-  contributeBtn: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderWidth: 1,
+    justifyContent: "center",
+    paddingVertical: 8,
+  },
+  errorRow: {
+    flexDirection: "row",
+    alignItems: "center",
   },
 });

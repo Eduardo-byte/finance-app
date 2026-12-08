@@ -3227,3 +3227,37 @@ cd /Users/eduardobrito/Desktop/finance-app-backend && npm test
    - Verify **`December Festive & Family Break`** displays with **`Affordable`**, **`Safe Holiday Budget £1,628.00`**, **`Planned Holiday Spend £225.00`**, and **`Headroom Left £1,403.00`**.
    - Tap **"How this is calculated"** to expand all 11 step-by-step affordability breakdown rows.
    - Tap **`+ Holiday Plan`** (or **Edit** on the existing plan), tap a quick UK preset chip like **`+ Airport Parking`** or **`+ Car Rental`**, enter a `£` amount, save, and confirm the live affordability card recalculates immediately while your **Monthly Budgets** tab stays 100% unchanged!
+
+
+---
+
+## 2026-12-08 — Part C, Phase 10, Milestone 10.5: Upgrade `SavingsTab.tsx` With Emergency Fund Coverage & Resilience Breakdown *(Completes Phase 10 — 5/5 Milestones)*
+
+### What Was Changed
+
+- **Branching:** Created `feat/10.5-savings-resilience-ui` off `develop` across both repositories.
+- **Typed Service & Pure Helpers (`finance-app`):**
+  - Upgraded `src/services/savings/savings.ts` wiring `GET /savings/resilience?view=personal|household`, `GET /savings/:id/contributions`, `POST /savings/:id/contribute`, and `POST /savings/:id/withdraw` alongside full typed CRUD payloads (`goal_type`, `priority`, `monthly_contribution`, `target_date`, `is_protected`, `is_shared`, `linked_account_id`).
+  - Created `src/utils/savingsMetrics.ts` with goal types (`Emergency Fund`, `Holiday`, `Vehicle`, `Annual MOT`, `Christmas`, `House Deposit`, `General`, `Custom`), priority levels (`P1`–`P5`), withdrawal reasons (`goal_transfer`, `emergency_use`, `ordinary_spending_cover`), nullish-safe `computeGoalProgress`, and form state/validation helpers.
+- **Modular Savings Components (every `.tsx` strictly `<500` lines, zero emojis, zero `autoColor` red progress bars):**
+  - `SavingsTab.tsx` (296 lines) — Personal ⇄ Household resilience view toggle, error/retry banner, stale-request protection, `useFocusEffect`, and `useRefreshOnAiMutation`.
+  - `SavingsResilienceCard.tsx` (338 lines) — **Emergency Fund Coverage (months)** headline card (`3-month` & `6-month` target status vs essential monthly costs), **Protected vs Allocated vs Unallocated** 3-bucket savings partition, **Monthly Savings Pace** (`Planned` vs `Actual Net`), and calm **Repeated Emergency Fund Withdrawals** warning banner.
+  - `SavingGoalCard.tsx` (406 lines) — positive non-danger progress bar (`color={achieved ? colors.success : goal.color || colors.primary}` — fixing the legacy red bar at ≥90%), goal type / `Protected` / `Shared` / `P1–P5` / `£/mo` badges, estimated months to target, **Contribute** & **Withdraw** buttons, and collapsible lazy-loaded **Recent Transfers** history (`GET /savings/:id/contributions`).
+  - `SavingGoalModal.tsx` (489 lines) — full create/edit/delete modal with strict nullish guards (`String(goal.target_amount ?? 0)`), Goal Type & Priority pickers, Monthly Target (`£/mo`), Target Date, Linked Account selector, `Protected` & `Shared Household` switches, accent colour swatches, and `useFinanceRefreshStore` trigger.
+  - `SavingTransferModal.tsx` (354 lines) — internal-transfer Contribute (`POST /savings/:id/contribute`) & Withdraw (`POST /savings/:id/withdraw`) modal with optional bank account selector, Withdrawal Reason picker (`Planned Goal Use | True Emergency | Everyday Spending Cover`), balance cap validation, and `useFinanceRefreshStore` trigger.
+- **Tests & Verification:**
+  - Added `src/tests/savingsV2.spec.ts` verifying all `/savings` endpoints, nullish-safe progress calculations, `<500`-line cap, zero emojis, zero `autoColor` on savings bars, and `useRefreshOnAiMutation`.
+  - Frontend: `npx tsc --noEmit` (0 errors), Jest **16/16 suites (68/68 tests)**, `npx expo lint` (0 errors), Android Metro **2,854 modules**.
+  - Backend: **41/41 suites (295/295 tests)** + **4/4 live Cloud contract checks** (`GET /savings`, `GET /savings/resilience?view=personal`, `GET /savings/resilience?view=household`, `GET /savings/:id/contributions`).
+
+### How to Test This in the Frontend (Human User Guide)
+
+1. Start the backend (`npm run start:dev` in `finance-app-backend`) and reload **Cadence** (`r` in Metro).
+2. Open **Money Hub → Savings**:
+   - **Test Emergency Fund Coverage & Resilience Card:** Verify **Personal** view displays **`6.0 mo`** Emergency Fund coverage, **`Protected £4,200.00`**, **`Allocated £1,630.00`**, **`Unallocated £0.00`**, and **`Month net +£150.00`**. Tap **Household** at the top and verify coverage switches smoothly to **`9.4 mo`** (`Total savings £8,230.00`), then switch back to **Personal**.
+   - **Test Positive Progress Bars (No Red at ≥90%) & Zero Emojis:** Inspect all 4 goal cards (`House Deposit ISA`, `Emergency Fund (6 Months)`, `Summer Portugal Holiday`, `Annual MOT & Car Fund`) — confirm clean type/priority/`Protected`/`Shared` badges and zero emojis. Try creating or editing a test goal to 95% or 100% funded and verify the progress bar stays positive green/accent (never red) and shows `Goal achieved` with a checkmark icon.
+   - **Test Contribute & Withdraw Internal Transfers + History:**
+     - Tap **Contribute** on a goal (e.g. `Annual MOT & Car Fund`), enter `£20`, keep `Goal ledger only` (or choose an account), add a note, and tap **Confirm Deposit** — verify the goal balance and Monthly Net Savings update immediately.
+     - Tap the **History** (clock) icon on that goal card to expand **Recent Transfers** and see your logged deposit immediately.
+     - Tap **Withdraw**, select a **Reason for Withdrawal** (`Planned Goal Use`, `True Emergency`, or `Everyday Spending Cover`), enter `£20`, and tap **Confirm Withdrawal** — verify the balance updates cleanly without inflating consumption spending on Dashboard.
+   - **Test Goal Edit Nullish Safety:** Tap the edit pencil icon on any goal, update its **Goal Type**, **Priority (`P1–P5`)**, or **Monthly Target (`£/mo`)**, save, and confirm changes persist after switching tabs and returning.
