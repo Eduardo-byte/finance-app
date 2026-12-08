@@ -639,7 +639,7 @@ The roadmap merges all existing and new milestones into ONE sequential execution
   - Add **Personal ⇄ Household** view switcher, remove arbitrary `Budget Health Score (0–100)` & legacy emojis, add error/retry state, subscribe to `useFinanceRefreshStore`, and fix greeting truncation.
 - [x] **Milestone 10.2: Refactor `SettingsScreen.tsx` (<500 Lines) Onto `HouseholdService`, Payday & Calm Alerts**
   - Replace all direct `supabase.from()` calls with `src/services/household/household.ts` (`Rule 8`), add Payday Day + Weekend/UK Bank-Holiday adjustment + Reporting Cycle Mode (`Payday` vs `Calendar`), add Calm Alert Preferences (`90/60/30/7`-day promo notices via `GET/PUT /alerts/preferences`), remove legacy emojis, and fix duplicate `"Settings Cog"` header.
-- [ ] **Milestone 10.3: Upgrade `AccountsTab.tsx` & `CategoriesTab.tsx`**
+- [x] **Milestone 10.3: Upgrade `AccountsTab.tsx` & `CategoriesTab.tsx`**
   - `AccountsTab`: Account purpose selector (`Spending`, `Savings`, `Emergency Fund`, `Credit Card`, `Investment`), Safe-to-Spend switch, credit/overdraft limit fields, institution selector (`HSBC`, `Chase`, `Revolut`, `Lloyds`, `Monzo`), Joint `50/50` badge, Liquid Spendable vs Total Net Worth header, and `useFinanceRefreshStore` subscription.
   - `CategoriesTab`: Income/Expense toggle, Fixed/Variable & Essential/Discretionary defaults, shared partner categories visibility, and style spread fix.
 - [ ] **Milestone 10.4: Upgrade `BudgetsTab.tsx` With Month/Payday Switcher, Duplicate Prevention, Shared Budgets & Holiday Override Planner**

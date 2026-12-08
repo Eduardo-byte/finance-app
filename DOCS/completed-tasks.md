@@ -2828,3 +2828,22 @@ curl -s -m 8 -H "User-Agent: okhttp/4.12.0" -w "\nHTTP %{http_code}\n" https://l
 
 1. Reload **Cadence** (`r` in Metro) with the backend running and open **Settings** from the Dashboard top-right icon.
 2. Confirm clean `"Settings"` header (zero `"Settings Cog ⚙️"` and zero emojis), edit & save **Payday & Reporting Cycle** (Day, Buffer, Weekend/UK Bank Holiday shift, Payday vs Calendar mode), toggle `90/60/30/7` promo windows & calm alert switches under **Calm Alert Preferences** and save, verify **Partner Household Sharing** shows **Monica** via `HouseholdService`, and pull down to refresh to verify live Supabase Cloud persistence.
+
+
+---
+
+## 2026-12-08 — Part C, Phase 10, Milestone 10.3: Upgrade `AccountsTab.tsx` & `CategoriesTab.tsx`
+
+### What Was Changed
+
+- Branched `feat/10.3-accounts-categories-v2` off `develop` across both repos.
+- Added idempotent Supabase migration `20261208140000_category_classification_defaults.sql` (`default_expense_kind`, `default_priority` on `public.categories`) + wired backend `CreateCategoryDto`, `UpdateCategoryDto`, `CategoriesMapper`, and unit tests.
+- Upgraded `AccountsTab.tsx` (383 lines) + extracted `AccountFormModal.tsx` (461 lines), `accountMetrics.ts`, and `ChipOptionGroup.tsx` (86 lines) with Liquid Spendable vs Total Net Worth header, Account Purpose selector, Safe-to-Spend switch, Credit/Overdraft limits, UK Institutions (`HSBC`, `Chase`, `Revolut`, `Lloyds`, `Monzo`, `Other`), and `Joint 50/50` badge.
+- Upgraded `CategoriesTab.tsx` (479 lines) + extracted `CategoryItemModal.tsx` (413 lines) with Income/Expense toggle, Fixed/Variable & Essential/Discretionary defaults, Shared by Partner read-only visibility, zero emojis, and the `...radius` style spread fix.
+- Added `src/tests/accountsAndCategories.spec.ts` and verified frontend (`tsc` 0, Jest 14/14 suites / 61 tests, `expo lint` 0, Android Metro 2,840 modules) and backend (41/41 suites / 295 tests, ESLint 0/0, `nest build`).
+
+### How to Test This in the Frontend (Human User Guide)
+
+1. Run `20261208140000_category_classification_defaults.sql` in Supabase Dashboard SQL Editor, restart the backend (`npm run start:dev`), and reload **Cadence** (`r` in Metro).
+2. Open **Money Hub → Accounts**: verify **Liquid Spendable** vs **Total Net Worth** cards, UK institution & `Joint 50/50` / `Protected` badges, and create/edit an account with purpose, credit/overdraft limit, and Safe-to-Spend switch.
+3. Open **Money Hub → Categories**: filter `All | Expense | Income`, create/edit an Income category and an Expense category with **Fixed/Variable** + **Essential/Discretionary** defaults, verify smooth sub-toggle tabs (`Categories | Natures | Account Types`) with zero emojis, and verify partner-owned items appear under **Shared by Partner**.

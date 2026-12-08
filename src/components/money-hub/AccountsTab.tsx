@@ -1,59 +1,82 @@
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useRef, useEffect } from "react";
 import {
   View,
   StyleSheet,
   TouchableOpacity,
-  Alert,
-  Modal,
   ActivityIndicator,
-  Switch,
 } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
-import { useRefreshOnAiMutation } from "../../hooks/useRefreshOnAiMutation";
-import { AccountsService } from "../../services/accounts/accounts";
-import { AccountTypesService } from "../../services/accounts/accountTypes";
-import { dedupeAccountTypeNames } from "../../utils/dedupeOptions";
 import {
   Wallet,
-  Trash2,
   CreditCard,
-  Coins,
-  Landmark,
+  PiggyBank,
+  Shield,
+  TrendingUp,
+  RefreshCw,
 } from "lucide-react-native";
+import { useRefreshOnAiMutation } from "../../hooks/useRefreshOnAiMutation";
+import {
+  AccountRecord,
+  AccountsService,
+} from "../../services/accounts/accounts";
+import { AccountTypesService } from "../../services/accounts/accountTypes";
+import {
+  formatAccountPurposeLabel,
+  formatInstitutionLabel,
+  inferAccountPurpose,
+  isAccountSpendable,
+  summarizeAccountsPortfolio,
+} from "../../utils/accountMetrics";
+import { formatGbp } from "../../utils/formatters";
 import { useAppTheme } from "../../theme";
 
+import { AppCard } from "../ui/AppCard";
 import { AppText } from "../ui/AppText";
-import { AppButton } from "../ui/AppButton";
+import { AppBadge } from "../ui/AppBadge";
 import { AppSectionHeader } from "../ui/AppSectionHeader";
-import { AmountText } from "../ui/AmountText";
 import { EmptyState } from "../ui/EmptyState";
-import { Input } from "../ui/Input";
+import { AccountFormModal } from "./AccountFormModal";
 
 export const AccountsTab = () => {
-  const { colors, spacing, radius } = useAppTheme();
-  const [accounts, setAccounts] = useState<any[]>([]);
-  const [accountTypes, setAccountTypes] = useState<any[]>([]);
+  const { colors, spacing, radius, isDarkMode } = useAppTheme();
+  const [accounts, setAccounts] = useState<AccountRecord[]>([]);
+  const [accountTypes, setAccountTypes] = useState<{ name: string }[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [isModalVisible, setIsModalVisible] = useState(false);
-  const [editingAccount, setEditingAccount] = useState<any>(null);
-  const [accName, setAccName] = useState("");
-  const [accType, setAccType] = useState("bank");
-  const [accBalance, setAccBalance] = useState("");
-  const [isJoint, setIsJoint] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
+  const [editingAccount, setEditingAccount] = useState<AccountRecord | null>(
+    null,
+  );
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const fetchAccounts = useCallback(async () => {
-    setIsLoading(true);
     try {
-      const data = await AccountsService.getAll();
-      setAccounts(data || []);
-
-      const typesData = await AccountTypesService.getAll();
-      setAccountTypes(typesData || []);
-    } catch (err) {
-      console.error(err);
+      const [accountsRes, typesRes] = await Promise.all([
+        AccountsService.getAll(),
+        AccountTypesService.getAll().catch(() => []),
+      ]);
+      if (!mountedRef.current) return;
+      setAccounts(Array.isArray(accountsRes) ? accountsRes : []);
+      setAccountTypes(Array.isArray(typesRes) ? typesRes : []);
+      setLoadError(null);
+    } catch (error) {
+      if (!mountedRef.current) return;
+      const message =
+        error instanceof Error && error.message
+          ? error.message
+          : "We couldn't load your accounts right now.";
+      setLoadError(message);
     } finally {
-      setIsLoading(false);
+      if (mountedRef.current) {
+        setIsLoading(false);
+      }
     }
   }, []);
 
@@ -65,287 +88,296 @@ export const AccountsTab = () => {
 
   useRefreshOnAiMutation(fetchAccounts);
 
-  const handleOpenModal = (account: any = null) => {
+  const handleOpenModal = (account: AccountRecord | null = null) => {
     setEditingAccount(account);
-    setAccName(account ? account.name : "");
-    setAccType(account ? account.type || "bank" : "bank");
-    setAccBalance(account ? account.balance?.toString() || "0" : "");
-    setIsJoint(account ? account.is_joint || false : false);
     setIsModalVisible(true);
   };
 
-  const handleSaveAccount = async () => {
-    if (!accName.trim()) {
-      Alert.alert("Error", "Name is required");
-      return;
+  const renderPurposeIcon = (account: AccountRecord) => {
+    const purpose = inferAccountPurpose(account);
+    if (purpose === "credit_card") {
+      return <CreditCard size={18} color={colors.warning} />;
     }
-    setIsSaving(true);
-    try {
-      const payload = {
-        id: editingAccount?.id,
-        name: accName.trim(),
-        type: accType,
-        balance: parseFloat(accBalance) || 0,
-        is_joint: isJoint,
-      };
-      if (editingAccount) {
-        await AccountsService.update(payload);
-      } else {
-        await AccountsService.create(payload);
-      }
-      setIsModalVisible(false);
-      fetchAccounts();
-    } catch {
-      Alert.alert("Error", "Failed to save account");
-    } finally {
-      setIsSaving(false);
+    if (purpose === "emergency_fund") {
+      return <Shield size={18} color={colors.primary} />;
     }
+    if (purpose === "savings") {
+      return <PiggyBank size={18} color={colors.primary} />;
+    }
+    if (purpose === "investment") {
+      return <TrendingUp size={18} color={colors.accent} />;
+    }
+    return <Wallet size={18} color={colors.primary} />;
   };
 
-  const handleDeleteAccount = async () => {
-    if (!editingAccount) return;
-    Alert.alert("Delete Account", `Delete "${editingAccount.name}"?`, [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Delete",
-        style: "destructive",
-        onPress: async () => {
-          setIsSaving(true);
-          try {
-            await AccountsService.delete({ id: editingAccount.id });
-            setIsModalVisible(false);
-            fetchAccounts();
-          } catch {
-            Alert.alert("Error", "Failed to delete account");
-          } finally {
-            setIsSaving(false);
-          }
-        },
-      },
-    ]);
-  };
-
-  if (isLoading)
+  if (isLoading && accounts.length === 0) {
     return (
       <View style={styles.loading}>
         <ActivityIndicator size="small" color={colors.primary} />
       </View>
     );
+  }
+
+  const portfolio = summarizeAccountsPortfolio(accounts);
 
   return (
     <View style={styles.container}>
-      <AppSectionHeader
-        title="Your Bank Accounts 🏦"
-        actionTitle="+ Account"
-        onActionPress={() => handleOpenModal()}
-      />
-      {accounts.length > 0 ? (
-        <View style={styles.grid}>
-          {accounts.map((acc) => (
-            <TouchableOpacity
-              key={acc.id}
-              style={[
-                styles.card,
-                {
-                  backgroundColor: colors.surface,
-                  borderColor: colors.border,
-                  borderRadius: radius.md,
-                },
-              ]}
-              onPress={() => handleOpenModal(acc)}
-            >
-              <View style={styles.cardHeader}>
-                {acc.type === "credit_card" ? (
-                  <CreditCard size={18} color={colors.primary} />
-                ) : acc.type === "cash" ? (
-                  <Coins size={18} color={colors.primary} />
-                ) : acc.type === "investment" || acc.type === "isa" ? (
-                  <Landmark size={18} color={colors.primary} />
-                ) : (
-                  <Wallet size={18} color={colors.primary} />
-                )}
-                <AppText
-                  variant="caption"
-                  weight="bold"
-                  color="textSecondary"
-                  style={{ textTransform: "capitalize" }}
-                >
-                  {acc.type}
-                </AppText>
-              </View>
-              <AppText
-                variant="body"
-                weight="bold"
-                numberOfLines={1}
-                style={{ marginTop: spacing.xs }}
-              >
-                {acc.name}
-              </AppText>
-              <AmountText
-                value={acc.balance}
-                weight="bold"
-                style={{ marginTop: spacing.xs }}
-              />
-            </TouchableOpacity>
-          ))}
-        </View>
-      ) : (
-        <EmptyState
-          title="No accounts"
-          description="Link account to monitor liquidity."
-          buttonTitle="Link Account"
-          onButtonPress={() => handleOpenModal()}
-        />
-      )}
-
-      <Modal visible={isModalVisible} animationType="slide" transparent={true}>
-        <View style={styles.modalOverlay}>
-          <View
-            style={[
-              styles.modalContent,
-              { backgroundColor: colors.surface, borderColor: colors.border },
-            ]}
+      {/* Liquid Spendable vs Total Net Worth Header */}
+      <View style={[styles.summaryRow, { marginBottom: spacing.md }]}>
+        <AppCard variant="elevated" accentBorder="primary" style={styles.summaryCard}>
+          <AppText
+            variant="label"
+            weight="bold"
+            color="textSecondary"
+            style={styles.summaryLabel}
           >
-            <View style={styles.modalHeader}>
-              <AppText variant="sectionTitle" weight="bold">
-                {editingAccount ? "Edit Account" : "New Account"}
-              </AppText>
-              {editingAccount && (
-                <TouchableOpacity
-                  onPress={handleDeleteAccount}
-                  style={{ padding: 4 }}
-                >
-                  <Trash2 color={colors.danger} size={20} />
-                </TouchableOpacity>
-              )}
-            </View>
-            <Input
-              label="Account Name"
-              placeholder="e.g. Current Account"
-              value={accName}
-              onChangeText={setAccName}
-            />
-            <View style={{ marginBottom: spacing.md }}>
+            Liquid Spendable
+          </AppText>
+          <AppText
+            variant="sectionTitle"
+            weight="bold"
+            color={portfolio.liquidSpendable < 0 ? "danger" : "primary"}
+            style={{ marginTop: 4 }}
+            numberOfLines={1}
+          >
+            {formatGbp(portfolio.liquidSpendable)}
+          </AppText>
+          <AppText
+            variant="label"
+            color="textSecondary"
+            style={{ marginTop: 4 }}
+          >
+            {portfolio.spendableCount}{" "}
+            {portfolio.spendableCount === 1 ? "account" : "accounts"} in Safe to
+            Spend
+          </AppText>
+        </AppCard>
+
+        <AppCard variant="elevated" style={styles.summaryCard}>
+          <AppText
+            variant="label"
+            weight="bold"
+            color="textSecondary"
+            style={styles.summaryLabel}
+          >
+            Total Net Worth
+          </AppText>
+          <AppText
+            variant="sectionTitle"
+            weight="bold"
+            color={portfolio.totalNetWorth < 0 ? "danger" : "textPrimary"}
+            style={{ marginTop: 4 }}
+            numberOfLines={1}
+          >
+            {formatGbp(portfolio.totalNetWorth)}
+          </AppText>
+          <AppText
+            variant="label"
+            color="textSecondary"
+            style={{ marginTop: 4 }}
+          >
+            {formatGbp(portfolio.protectedBalance)} ring-fenced
+          </AppText>
+        </AppCard>
+      </View>
+
+      {loadError ? (
+        <TouchableOpacity activeOpacity={0.8} onPress={fetchAccounts}>
+          <AppCard
+            variant="muted"
+            accentBorder="warning"
+            style={{ marginBottom: spacing.sm }}
+          >
+            <View style={styles.errorRow}>
+              <RefreshCw size={15} color={colors.warning} />
               <AppText
                 variant="caption"
-                weight="bold"
                 color="textSecondary"
-                style={{ marginBottom: spacing.xs }}
+                style={{ flex: 1, marginLeft: 8 }}
               >
-                Type
+                {loadError} Tap to retry.
               </AppText>
-              <View style={styles.typeOptions}>
-                {dedupeAccountTypeNames(accountTypes).map((t) => (
-                  <TouchableOpacity
-                    key={t.toLowerCase()}
+            </View>
+          </AppCard>
+        </TouchableOpacity>
+      ) : null}
+
+      <AppSectionHeader
+        title="Bank & Savings Accounts"
+        actionTitle="+ Account"
+        onActionPress={() => handleOpenModal(null)}
+      />
+
+      {accounts.length > 0 ? (
+        <View style={styles.listStack}>
+          {accounts.map((account) => {
+            const spendable = isAccountSpendable(account);
+            const purposeLabel = formatAccountPurposeLabel(
+              account.account_purpose,
+              account.type,
+            );
+            const institutionLabel = formatInstitutionLabel(
+              account.institution,
+            );
+            const limitText =
+              account.credit_limit_minor && account.credit_limit_minor > 0
+                ? `Credit limit ${formatGbp(account.credit_limit_minor / 100, { decimals: 0 })}`
+                : account.overdraft_limit_minor &&
+                    account.overdraft_limit_minor > 0
+                  ? `Overdraft ${formatGbp(account.overdraft_limit_minor / 100, { decimals: 0 })}`
+                  : null;
+
+            return (
+              <TouchableOpacity
+                key={account.id}
+                style={[
+                  styles.accountCard,
+                  {
+                    backgroundColor: colors.surface,
+                    borderColor: colors.border,
+                    borderRadius: radius.lg,
+                    padding: spacing.md,
+                  },
+                ]}
+                onPress={() => handleOpenModal(account)}
+                activeOpacity={0.75}
+              >
+                <View style={styles.accountMainRow}>
+                  <View
                     style={[
-                      styles.typeBtn,
+                      styles.iconTile,
                       {
-                        backgroundColor:
-                          accType === t ? colors.primary : colors.surfaceMuted,
-                        borderColor: colors.border,
+                        backgroundColor: isDarkMode ? "#1E293B" : "#F1F5F9",
                         borderRadius: radius.md,
                       },
                     ]}
-                    onPress={() => setAccType(t)}
                   >
+                    {renderPurposeIcon(account)}
+                  </View>
+
+                  <View style={styles.accountInfoCol}>
+                    <AppText variant="cardTitle" weight="bold" numberOfLines={1}>
+                      {account.name}
+                    </AppText>
                     <AppText
                       variant="caption"
-                      weight="bold"
-                      color={accType === t ? "white" : "textSecondary"}
-                      style={{ textTransform: "capitalize" }}
+                      color="textSecondary"
+                      style={{ marginTop: 2 }}
                     >
-                      {t}
+                      {institutionLabel
+                        ? `${institutionLabel} • ${purposeLabel}`
+                        : purposeLabel}
                     </AppText>
-                  </TouchableOpacity>
-                ))}
-              </View>
-            </View>
+                  </View>
 
-            {/* Is Joint Account Row */}
-            <View style={[styles.switchRow, { marginBottom: spacing.md }]}>
-              <View style={{ flex: 1, paddingRight: spacing.sm }}>
-                <AppText variant="body" weight="semibold">
-                  Joint Account 👥
-                </AppText>
-                <AppText variant="caption" color="textSecondary" style={{ marginTop: 2 }}>
-                  Shared 50/50 with your partner for Safe-to-Spend assets and tracking.
-                </AppText>
-              </View>
-              <Switch
-                value={isJoint}
-                onValueChange={setIsJoint}
-                trackColor={{ false: colors.border, true: colors.primary }}
-                thumbColor={isJoint ? "#fff" : "#f4f3f4"}
-              />
-            </View>
+                  <View style={styles.balanceCol}>
+                    <AppText
+                      variant="cardTitle"
+                      weight="bold"
+                      color={account.balance < 0 ? "danger" : "textPrimary"}
+                    >
+                      {formatGbp(account.balance)}
+                    </AppText>
+                    {limitText ? (
+                      <AppText
+                        variant="label"
+                        color="textSecondary"
+                        style={{ marginTop: 2 }}
+                      >
+                        {limitText}
+                      </AppText>
+                    ) : null}
+                  </View>
+                </View>
 
-            <Input
-              label="Current Balance (£)"
-              placeholder="0.00"
-              keyboardType="numeric"
-              value={accBalance}
-              onChangeText={setAccBalance}
-            />
-            <View style={styles.modalButtons}>
-              <AppButton
-                title="Cancel"
-                variant="outline"
-                onPress={() => setIsModalVisible(false)}
-                style={{ flex: 1, marginRight: spacing.sm }}
-              />
-              <AppButton
-                title={editingAccount ? "Update" : "Create"}
-                onPress={handleSaveAccount}
-                isLoading={isSaving}
-                style={{ flex: 1 }}
-              />
-            </View>
-          </View>
+                <View style={[styles.badgeRow, { marginTop: spacing.sm }]}>
+                  <AppBadge
+                    label={spendable ? "Safe to Spend" : "Protected"}
+                    variant={spendable ? "primary" : "neutral"}
+                  />
+                  {account.is_joint ? (
+                    <AppBadge label="Joint 50/50" variant="success" />
+                  ) : null}
+                  {institutionLabel ? (
+                    <AppBadge label={institutionLabel} variant="neutral" />
+                  ) : null}
+                </View>
+              </TouchableOpacity>
+            );
+          })}
         </View>
-      </Modal>
+      ) : (
+        <EmptyState
+          title="No accounts yet"
+          description="Add your bank accounts, savings pots, or cards to track liquid cash and net worth."
+          buttonTitle="Add Account"
+          onButtonPress={() => handleOpenModal(null)}
+        />
+      )}
+
+      <AccountFormModal
+        visible={isModalVisible}
+        editingAccount={editingAccount}
+        accountTypes={accountTypes}
+        onClose={() => setIsModalVisible(false)}
+        onSaved={fetchAccounts}
+      />
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { marginBottom: 20 },
+  container: {
+    marginBottom: 20,
+  },
   loading: {
     paddingVertical: 40,
     justifyContent: "center",
     alignItems: "center",
   },
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: 12, marginTop: 10 },
-  card: { width: "48%", padding: 14, borderWidth: 1 },
-  cardHeader: {
+  summaryRow: {
     flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
+    gap: 10,
   },
-  modalOverlay: {
+  summaryCard: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.5)",
-    justifyContent: "flex-end",
+    marginVertical: 0,
   },
-  modalContent: {
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+  summaryLabel: {
+    textTransform: "uppercase",
+    letterSpacing: 0.4,
+  },
+  errorRow: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  listStack: {
+    gap: 10,
+    marginTop: 8,
+  },
+  accountCard: {
     borderWidth: 1,
-    padding: 24,
-    paddingBottom: 40,
   },
-  modalHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 20,
-  },
-  switchRow: {
+  accountMainRow: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+    gap: 12,
   },
-  typeOptions: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  typeBtn: { paddingVertical: 8, paddingHorizontal: 12, borderWidth: 1 },
-  modalButtons: { flexDirection: "row", marginTop: 20 },
+  iconTile: {
+    width: 40,
+    height: 40,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  accountInfoCol: {
+    flex: 1,
+  },
+  balanceCol: {
+    alignItems: "flex-end",
+  },
+  badgeRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 6,
+  },
 });

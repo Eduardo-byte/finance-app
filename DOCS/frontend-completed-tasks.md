@@ -3140,3 +3140,53 @@ cd /Users/eduardobrito/Desktop/finance-app-backend && npm test
 6. **Test Security & Pull-to-Refresh:**
    - Under **Security**, enter a short password like `123` and tap **Update Password** to verify friendly inline validation (`"Your new password must be at least 6 characters long."`).
    - Pull down at the top of Settings to confirm smooth refresh across Profile, Alert Preferences, and Household status.
+
+
+---
+
+## 2026-12-08 — Part C, Phase 10, Milestone 10.3: Upgrade `AccountsTab.tsx` & `CategoriesTab.tsx`
+
+### What Was Changed
+
+- **Branching:** Created `feat/10.3-accounts-categories-v2` off `develop` across both repositories.
+- **Full-Stack Category Classification Defaults (Backend + Migration):**
+  - Added idempotent SQL migration `finance-app-backend/supabase/migrations/20261208140000_category_classification_defaults.sql` adding `default_expense_kind` (`'fixed' | 'variable'`) and `default_priority` (`'essential' | 'discretionary'`) to `public.categories`.
+  - Updated `CreateCategoryDto`, `UpdateCategoryDto`, `CategoriesMapper` (also removing non-existent `color` column), and `dto-mappers-batch1.spec.ts`.
+- **Typed Frontend Services & Shared Helpers:**
+  - Upgraded `src/services/accounts/accounts.ts` (`AccountPurpose`, `AccountInstitution`, `AccountRecord`, full `AccountPayload`) and `src/services/categories/categories.ts` (`CategoryType`, `CategoryExpenseKind`, `CategoryPriority`, `CategoryRecord`).
+  - Added `src/utils/accountMetrics.ts` mirroring backend Safe-to-Spend eligibility to compute **Liquid Spendable** vs **Total Net Worth** & **Protected** balances cleanly in integer pence.
+  - Added reusable `src/components/ui/ChipOptionGroup.tsx` (86 lines).
+- **Upgraded `AccountsTab.tsx` (383 lines) & `AccountFormModal.tsx` (461 lines) — zero emojis:**
+  - Added **Liquid Spendable vs Total Net Worth** summary cards header at top.
+  - Enhanced account rows with purpose icons, UK institution badges (`HSBC`, `Chase`, `Revolut`, `Lloyds`, `Monzo`, `Other`), **`Joint 50/50`** badge, **`Safe to Spend` / `Protected`** badge, and credit/overdraft limit subtitles.
+  - Upgraded create/edit modal with Account Purpose selector (`Spending`, `Savings`, `Emergency Fund`, `Credit Card`, `Investment`), Institution selector, Safe-to-Spend switch (automatically locked off for `Credit Card`), Joint `50/50` switch, Credit Limit / Overdraft Limit (`£` → integer pence), and `useFinanceRefreshStore` trigger.
+- **Upgraded `CategoriesTab.tsx` (479 lines) & `CategoryItemModal.tsx` (413 lines) — zero emojis:**
+  - Fixed legacy `...radius` style spread bug on the 3 sub-toggle buttons (`borderRadius: radius.sm`).
+  - Added **Income / Expense** category type toggle (plus `All | Expense | Income` filter pills) and **Fixed / Variable** + **Essential / Discretionary** default selectors for expense categories.
+  - Added **Shared by Partner** read-only section (badged `Partner`) showing partner-owned categories, expense natures, and account types visible via RLS instead of filtering them out.
+- **Tests & Verification:**
+  - Added `src/tests/accountsAndCategories.spec.ts` covering service payloads, Liquid Spendable vs Net Worth calculations, `<500`-line cap, zero emojis, zero `...radius` spread, and `useRefreshOnAiMutation`.
+  - Frontend: `npx tsc --noEmit` (0 errors), Jest **14/14 suites (61/61 tests)**, `npx expo lint` (0 errors), Android Metro **2,840 modules**.
+  - Backend: **41/41 suites (295/295 tests)**, ESLint 0/0, `nest build` clean, **4/4 live Cloud contract checks**.
+
+### How to Test This in the Frontend (Human User Guide)
+
+1. **Apply the 5-line SQL migration first** in Supabase Dashboard → SQL Editor (file: `finance-app-backend/supabase/migrations/20261208140000_category_classification_defaults.sql`):
+   ```sql
+   ALTER TABLE public.categories
+     ADD COLUMN IF NOT EXISTS default_expense_kind TEXT NOT NULL DEFAULT 'variable'
+       CHECK (default_expense_kind IN ('fixed', 'variable')),
+     ADD COLUMN IF NOT EXISTS default_priority TEXT NOT NULL DEFAULT 'discretionary'
+       CHECK (default_priority IN ('essential', 'discretionary'));
+   ```
+2. Restart the NestJS backend (`npm run start:dev`) and reload **Cadence** (`r` in Metro).
+3. **Test `Money Hub → Accounts`:**
+   - Confirm the top header displays **Liquid Spendable** alongside **Total Net Worth** (showing `Marcus Emergency Fund` & `Barclaycard 0% Promo` ring-fenced from spendable cash).
+   - Verify your 5 accounts show clean purpose icons, institution badges (`HSBC`, `Chase`, `Lloyds`), **`Joint 50/50`** on `Lloyds Joint Bills`, and **`Protected`** on `Marcus Emergency Fund` and `Barclaycard 0% Promo` — with zero emojis.
+   - Tap `+ Account` (or tap an existing account): test switching **Account Purpose** (`Credit Card` locks **Include in Safe to Spend** off and shows **Credit Limit (£)**; `Spending` shows **Agreed Overdraft Limit (£)**), select a UK institution, toggle **Joint Account (50/50)**, save, and confirm both Money Hub and Dashboard update automatically.
+4. **Test `Money Hub → Categories`:**
+   - Switch between **Categories**, **Natures**, and **Account Types** and confirm clean rounded sub-toggle styling (no `...radius` warning/glitch) and zero emojis.
+   - Test the **`All | Expense | Income`** filter pills.
+   - Tap `+ Category`, choose **Income**, create e.g. `"Side Hustle"`, tap it again to confirm it stays **Income** (no longer overwritten to `expense`).
+   - Tap an **Expense** category (e.g. `Council Tax` or `Groceries`), set **Fixed / Essential** or **Variable / Essential**, save, and confirm its subtitle badge updates (`Fixed • Essential`) and persists across pull-to-refresh.
+   - *(With a partner-created category)* Sign in as **Monica**, add a category, then view **Categories** as **Eduardo** to confirm it appears cleanly under **Shared by Partner** with a read-only `Partner` badge.
