@@ -2,102 +2,93 @@ import React, { useState, useCallback } from "react";
 import {
   View,
   StyleSheet,
-  ScrollView,
   TouchableOpacity,
   ActivityIndicator,
 } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
-import {
-  Sun,
-  Moon,
-  Award,
-  ChevronRight,
-  TrendingUp,
-  Sparkles,
-  Settings,
-} from "lucide-react-native";
+import { AlertTriangle, RefreshCw } from "lucide-react-native";
 import { useAuthStore } from "../../store/useAuthStore";
 import { useAppTheme } from "../../theme";
-import { DashboardService } from "../../services/dashboard/dashboard";
-import { useSettingsStore } from "../../store/useSettingsStore";
 import { useRefreshOnAiMutation } from "../../hooks/useRefreshOnAiMutation";
 import { useThemeStore } from "../../store/useThemeStore";
+import { useDashboardCockpit } from "../../hooks/useDashboardCockpit";
 
-// UI Components
+// UI Primitives
 import { AppScreen } from "../../components/ui/AppScreen";
 import { AppCard } from "../../components/ui/AppCard";
 import { AppText } from "../../components/ui/AppText";
-import { AppIconButton } from "../../components/ui/AppIconButton";
-import { AppBadge } from "../../components/ui/AppBadge";
-import { AppProgressBar } from "../../components/ui/AppProgressBar";
-import { AmountText } from "../../components/ui/AmountText";
-import { ListRow } from "../../components/ui/ListRow";
+import { AppButton } from "../../components/ui/AppButton";
 import { StatCard } from "../../components/ui/StatCard";
-import { EmptyState } from "../../components/ui/EmptyState";
 import { AppAiChatModal } from "../../ai/components/AppAiChatModal";
-import { AiHeaderButton } from "../../ai/components/AiHeaderButton";
 
-interface DashboardData {
-  totalBalance: number;
-  safeToSpendBalance: number;
-  monthlyIncome: number;
-  monthlyExpenses: number;
-  recentTransactions: any[];
-  safeToSpend: number;
-  budgetHealth: number;
-  daysUntilPayday?: number;
-  paydayProgress?: number;
-  nextPaydayDate?: string;
-  insights?: string[];
-  upcomingBills?: any[];
-  partnerDebt?: {
-    netOwedToMe: number;
-    partnerName: string | null;
-  };
+// Modular Dashboard Components
+import { DashboardHeader } from "../../components/dashboard/DashboardHeader";
+import { SafeToSpendHeroCard } from "../../components/dashboard/SafeToSpendHeroCard";
+import { CalmAlertsBanner } from "../../components/dashboard/CalmAlertsBanner";
+import { ResilienceSummaryRow } from "../../components/dashboard/ResilienceSummaryRow";
+import { CoupleLedgerCard } from "../../components/dashboard/CoupleLedgerCard";
+import { SettleUpModal } from "../../components/dashboard/SettleUpModal";
+import { JointTopUpCard } from "../../components/dashboard/JointTopUpCard";
+import { DashboardActivitySection } from "../../components/dashboard/DashboardActivitySection";
+
+function resolveGreetingName(
+  firstName: string | null,
+  email?: string | null,
+): string {
+  const cleanedFirst = firstName?.trim();
+  if (cleanedFirst) return cleanedFirst;
+
+  const emailLocal = email?.split("@")[0]?.split(".")[0]?.trim();
+  if (emailLocal) {
+    return emailLocal.charAt(0).toUpperCase() + emailLocal.slice(1);
+  }
+  return "there";
 }
 
 export const DashboardScreen = ({ navigation }: { navigation: any }) => {
-  const { colors, spacing, isDarkMode } = useAppTheme();
-  const [data, setData] = useState<DashboardData | null>(null);
-  const [refreshing, setRefreshing] = useState(false);
-  const [selectedInsight, setSelectedInsight] = useState<string | null>(null);
-  const [isChatVisible, setIsChatVisible] = useState(false);
-
+  const { colors, spacing } = useAppTheme();
   const user = useAuthStore((state) => state.user);
   const { toggleTheme: globalToggleTheme } = useThemeStore();
 
-  const fetchDashboardData = useCallback(async () => {
-    try {
-      const showAiInsights = useSettingsStore.getState().showAiInsights;
-      const result = await DashboardService.getSummary({
-        showAiInsights: showAiInsights ? "true" : "false",
-      });
-      setData(result);
-    } catch (error) {
-      console.error("Error fetching dashboard data:", error);
-    }
-  }, []);
+  const {
+    viewMode,
+    data,
+    alerts,
+    dismissingAlertIds,
+    household,
+    jointTopUp,
+    accounts,
+    profileFirstName,
+    isLoading,
+    isSwitchingView,
+    refreshing,
+    loadError,
+    fetchDashboardData,
+    fetchCurrentView,
+    handleRefresh,
+    handleViewSwitch,
+    handleRetry,
+    handleDismissAlert,
+  } = useDashboardCockpit();
 
-  const onRefresh = async () => {
-    setRefreshing(true);
-    await fetchDashboardData();
-    setRefreshing(false);
-  };
+  const [selectedInsight, setSelectedInsight] = useState<string | null>(null);
+  const [isChatVisible, setIsChatVisible] = useState(false);
+  const [isSettleModalVisible, setIsSettleModalVisible] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
-      fetchDashboardData();
-    }, [fetchDashboardData]),
+      fetchCurrentView();
+    }, [fetchCurrentView]),
   );
 
-  useRefreshOnAiMutation(fetchDashboardData);
+  useRefreshOnAiMutation(fetchCurrentView);
 
-  if (!data) {
+  if (isLoading && !data) {
     return (
       <View
         style={[
-          styles.loadingContainer,
-          { backgroundColor: colors.background },
+          styles.centeredState,
+          { backgroundColor: colors.background, padding: spacing.lg },
         ]}
       >
         <ActivityIndicator size="large" color={colors.primary} />
@@ -106,434 +97,174 @@ export const DashboardScreen = ({ navigation }: { navigation: any }) => {
           color="textSecondary"
           style={{ marginTop: spacing.sm }}
         >
-          Connecting to secure vault...
+          Loading your financial cockpit...
         </AppText>
       </View>
     );
   }
 
-  const userName = user?.email?.split("@")[0] || "Member";
-  const capitalizedName = userName.charAt(0).toUpperCase() + userName.slice(1);
-
-  const shortName = `${userName.charAt(0).toUpperCase()}${userName.slice(1)}`.length > 5
-    ? `${userName.charAt(0).toUpperCase()}${userName.slice(1)}`.slice(0, 5) + '...'
-    : `${userName.charAt(0).toUpperCase()}${userName.slice(1)}`;
-
-  // Safe to Spend Health Logic
-  const safeToSpendVal = data.safeToSpend ?? 0;
-  let safeToSpendStatus: "success" | "warning" | "danger" = "success";
-  let safeToSpendStatusLabel = "Healthy";
-  if (safeToSpendVal <= 0) {
-    safeToSpendStatus = "danger";
-    safeToSpendStatusLabel = "Risk";
-  } else if (safeToSpendVal < 200) {
-    safeToSpendStatus = "warning";
-    safeToSpendStatusLabel = "Watch";
+  if (!data) {
+    return (
+      <View
+        style={[
+          styles.centeredState,
+          { backgroundColor: colors.background, padding: spacing.lg },
+        ]}
+      >
+        <AppCard variant="elevated" accentBorder="danger">
+          <View style={styles.errorHeader}>
+            <AlertTriangle size={20} color={colors.danger} />
+            <AppText
+              variant="cardTitle"
+              weight="bold"
+              style={{ marginLeft: 8 }}
+            >
+              Couldn&apos;t load your dashboard
+            </AppText>
+          </View>
+          <AppText
+            variant="caption"
+            color="textSecondary"
+            style={{ marginTop: spacing.xs, lineHeight: 18 }}
+          >
+            {loadError || "Please check your connection and try again."}
+          </AppText>
+          <AppButton
+            title="Try Again"
+            onPress={handleRetry}
+            style={{ marginTop: spacing.md }}
+          />
+        </AppCard>
+      </View>
+    );
   }
 
-  // Budget Health Description Logic
-  const budgetScore = data.budgetHealth ?? 100;
-  let budgetScoreText =
-    "You are sticking to your monthly category limits perfectly!";
-  if (budgetScore < 50) {
-    budgetScoreText =
-      "Budget overspending risk. Review your category limits soon.";
-  } else if (budgetScore < 80) {
-    budgetScoreText =
-      "You are doing okay, but some categories are near their limits.";
-  }
+  const greetingName = resolveGreetingName(profileFirstName, user?.email);
+  const partnerName =
+    data.partnerDebt?.partnerName || household?.partner?.displayName || null;
+  const partnerId = household?.partner?.id ?? null;
 
   return (
     <AppScreen
-      scrollable={true}
+      scrollable
       refreshing={refreshing}
-      onRefresh={onRefresh}
-      withSafeArea={true}
+      onRefresh={handleRefresh}
+      withSafeArea
       containerStyle={{ backgroundColor: colors.background }}
     >
-      {/* Elegant Header Row */}
-      <View style={[styles.header, { padding: spacing.md }]}>
-        <View>
-          <AppText variant="screenTitle" weight="bold">
-            Hello, {shortName}
-          </AppText>
-          <AppText
-            variant="caption"
-            color="textSecondary"
-            style={{ marginTop: 2 }}
-          >
-            {new Date().toLocaleDateString(undefined, {
-              weekday: "long",
-              month: "long",
-              day: "numeric",
-            })}
-          </AppText>
-        </View>
-        <View style={styles.headerActions}>
-          <AiHeaderButton />
-          <AppIconButton
-            icon={
-              isDarkMode ? (
-                <Sun color={colors.primary} size={20} />
-              ) : (
-                <Moon color={colors.primary} size={20} />
-              )
-            }
-            onPress={globalToggleTheme}
-          />
-          <AppIconButton
-            icon={<Settings color={colors.primary} size={20} />}
-            onPress={() => navigation.navigate("Settings")}
-          />
-        </View>
-      </View>
+      <DashboardHeader
+        greetingName={greetingName}
+        viewMode={viewMode}
+        isSwitchingView={isSwitchingView}
+        onSwitchView={handleViewSwitch}
+        onToggleTheme={globalToggleTheme}
+        onPressSettings={() => navigation.navigate("Settings")}
+      />
 
       <View style={{ paddingHorizontal: spacing.md }}>
-        {/* Safe to Spend HERO Card */}
-        <AppCard
-          variant="elevated"
-          accentBorder={safeToSpendStatus}
-          style={styles.heroCard}
-        >
-          <View style={styles.heroHeader}>
-            <AppText
-              variant="caption"
-              weight="bold"
-              color="primary"
-              style={{ textTransform: "uppercase", letterSpacing: 1 }}
-            >
-              Safe To Spend
-            </AppText>
-            <AppBadge
-              label={safeToSpendStatusLabel}
-              variant={safeToSpendStatus}
-            />
-          </View>
-
-          <AmountText
-            value={safeToSpendVal}
-            variant="display"
-            weight="bold"
-            showSign={true}
-            style={{ marginVertical: spacing.xs }}
-          />
-
-          <AppText
-            variant="caption"
-            color="textSecondary"
-            style={{ lineHeight: 18 }}
+        {loadError && (
+          <TouchableOpacity
+            activeOpacity={0.8}
+            onPress={() => fetchDashboardData(viewMode)}
           >
-            Actual disposable cash flow left after factoring in upcoming bills,
-            category budgets, and savings goals.
-          </AppText>
-
-          {/* Payday Progress Bar */}
-          {data.daysUntilPayday !== undefined && (
-            <View style={{ marginTop: spacing.sm }}>
-              <View
-                style={{
-                  flexDirection: "row",
-                  justifyContent: "space-between",
-                  marginBottom: 4,
-                }}
-              >
-                <AppText variant="caption" color="textSecondary">
-                  Payday countdown
-                </AppText>
-                <AppText variant="caption" weight="semibold" color="primary">
-                  {data.daysUntilPayday}{" "}
-                  {data.daysUntilPayday === 1 ? "day" : "days"} left
-                </AppText>
-              </View>
-              <AppProgressBar
-                progress={data.paydayProgress ?? 0}
-                color={colors.primary}
-                height={6}
-              />
-            </View>
-          )}
-        </AppCard>
-
-        {/* Partner Debt Card */}
-        {data.partnerDebt && data.partnerDebt.partnerName && (
-          <AppCard
-            variant="elevated"
-            accentBorder={
-              data.partnerDebt.netOwedToMe > 0
-                ? "success"
-                : data.partnerDebt.netOwedToMe < 0
-                  ? "warning"
-                  : "none"
-            }
-            style={{ marginVertical: spacing.sm }}
-          >
-            <View
-              style={{
-                flexDirection: "row",
-                justifyContent: "space-between",
-                alignItems: "center",
-              }}
+            <AppCard
+              variant="muted"
+              accentBorder="warning"
+              style={{ marginVertical: spacing.xs }}
             >
-              <View style={{ flex: 1, paddingRight: spacing.sm }}>
+              <View style={styles.inlineErrorRow}>
+                <RefreshCw size={15} color={colors.warning} />
                 <AppText
                   variant="caption"
-                  weight="bold"
                   color="textSecondary"
-                  style={{ textTransform: "uppercase", letterSpacing: 0.5 }}
+                  style={{ flex: 1, marginLeft: 8 }}
                 >
-                  Couple Ledger 🤝
-                </AppText>
-                <AppText variant="body" weight="medium" style={{ marginTop: 4 }}>
-                  {data.partnerDebt.netOwedToMe > 0
-                    ? `${data.partnerDebt.partnerName} owes you`
-                    : data.partnerDebt.netOwedToMe < 0
-                      ? `You owe ${data.partnerDebt.partnerName}`
-                      : "You and your partner are all settled up!"}
+                  {loadError} Tap to retry.
                 </AppText>
               </View>
-              {data.partnerDebt.netOwedToMe !== 0 && (
-                <AmountText
-                  value={Math.abs(data.partnerDebt.netOwedToMe)}
-                  variant="sectionTitle"
-                  weight="bold"
-                  type={
-                    data.partnerDebt.netOwedToMe > 0 ? "positive" : "negative"
-                  }
-                />
-              )}
-            </View>
-          </AppCard>
+            </AppCard>
+          </TouchableOpacity>
         )}
 
-        {/* Grid stats cards: Balances, Income, Expenses */}
-        <View style={[styles.statsGrid, { marginVertical: spacing.sm }]}>
-          <StatCard label="Total Balance" value={data.totalBalance} />
-        </View>
+        <SafeToSpendHeroCard
+          viewMode={viewMode}
+          safeToSpendToday={data.safeToSpendToday ?? data.safeToSpend ?? 0}
+          availableCashToday={
+            data.availableCashToday ?? data.safeToSpendBalance ?? 0
+          }
+          committedBeforePayday={data.committedBeforePayday ?? 0}
+          projectedBeforePayday={data.projectedBeforePayday ?? 0}
+          projectedAfterPayday={data.projectedAfterPayday ?? 0}
+          excludedNonSpendableBalance={data.excludedNonSpendableBalance ?? 0}
+          daysUntilPayday={data.daysUntilPayday}
+          paydayProgress={data.paydayProgress}
+          nextPaydayDate={data.nextPaydayDate}
+          liquidityMetrics={data.liquidityMetrics}
+          breakdown={data.safeToSpendBreakdown ?? []}
+        />
 
-        <View style={[styles.statsRow, { marginBottom: spacing.md }]}>
-          <StatCard label="Income" value={data.monthlyIncome} type="income" />
+        <CalmAlertsBanner
+          alerts={alerts}
+          dismissingIds={dismissingAlertIds}
+          onDismiss={handleDismissAlert}
+        />
+
+        <CoupleLedgerCard
+          partnerDebt={data.partnerDebt}
+          canSettle={Boolean(partnerName && partnerId)}
+          onPressSettleUp={() => setIsSettleModalVisible(true)}
+        />
+
+        <JointTopUpCard jointTopUp={jointTopUp} />
+
+        <View style={[styles.statsRow, { marginTop: spacing.sm }]}>
+          <StatCard label="Total Balance" value={data.totalBalance ?? 0} />
+        </View>
+        <View style={[styles.statsRow, { marginTop: spacing.xs }]}>
           <StatCard
-            label="Expenses"
-            value={data.monthlyExpenses}
+            label="Cycle Income"
+            value={data.monthlyIncome ?? 0}
+            type="income"
+          />
+          <StatCard
+            label="Cycle Expenses"
+            value={data.monthlyExpenses ?? 0}
             type="expense"
           />
         </View>
 
-        {/* Upcoming Bills Section */}
-        {data.upcomingBills && data.upcomingBills.length > 0 && (
-          <View style={styles.section}>
-            <View style={styles.sectionHeader}>
-              <AppText variant="sectionTitle" weight="bold">
-                Upcoming Bills 📅
-              </AppText>
-              <AppText variant="caption" color="textSecondary">
-                Next 3 recurring items
-              </AppText>
-            </View>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.billsCarousel}
-            >
-              {data.upcomingBills.slice(0, 3).map((bill) => {
-                const billDueDate = new Date(bill.dueDate);
-                const diffTime = billDueDate.getTime() - new Date().getTime();
-                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+        <ResilienceSummaryRow
+          debtSummary={data.debtSummary}
+          emergencyFundMonths={data.emergencyFundMonths ?? null}
+          savingsResilienceSummary={data.savingsResilienceSummary}
+          upcomingBillsCount={data.upcomingBills?.length ?? 0}
+          onPressMoneyHub={() => navigation.navigate("MoneyHub")}
+        />
 
-                let badgeVal = "Upcoming";
-                let badgeVar: "success" | "warning" | "danger" | "neutral" =
-                  "neutral";
-                if (diffDays <= 3) {
-                  badgeVal = "Due Soon";
-                  badgeVar = "danger";
-                } else if (diffDays <= 7) {
-                  badgeVal = "Due Week";
-                  badgeVar = "warning";
-                }
-
-                return (
-                  <AppCard
-                    key={bill.id}
-                    variant="default"
-                    style={styles.billCard}
-                  >
-                    <View style={{ flex: 1, justifyContent: "space-between" }}>
-                      <View>
-                        <AppText
-                          variant="cardTitle"
-                          weight="bold"
-                          numberOfLines={1}
-                        >
-                          {bill.name}
-                        </AppText>
-                        <AppText
-                          variant="caption"
-                          color="textSecondary"
-                          style={{ marginTop: 2 }}
-                        >
-                          {billDueDate.toLocaleDateString(undefined, {
-                            month: "short",
-                            day: "numeric",
-                          })}
-                        </AppText>
-                      </View>
-                      <View
-                        style={{
-                          marginTop: spacing.md,
-                          alignItems: "flex-start",
-                        }}
-                      >
-                        <AmountText
-                          value={bill.amount}
-                          type="expense"
-                          variant="cardTitle"
-                          weight="bold"
-                        />
-                        <AppBadge
-                          label={badgeVal}
-                          variant={badgeVar}
-                          style={{ marginTop: spacing.xs }}
-                        />
-                      </View>
-                    </View>
-                  </AppCard>
-                );
-              })}
-            </ScrollView>
-          </View>
-        )}
-
-        {/* Budget Health Card */}
-        <View style={styles.section}>
-          <AppCard variant="elevated" style={styles.healthCard}>
-            <View style={styles.healthHeader}>
-              <View style={styles.healthTitleContainer}>
-                <Award size={18} color={colors.primary} />
-                <AppText
-                  variant="cardTitle"
-                  weight="bold"
-                  style={{ marginLeft: spacing.xs }}
-                >
-                  Budget Health Score
-                </AppText>
-              </View>
-              <AppText variant="sectionTitle" weight="bold" color="primary">
-                {budgetScore}/100
-              </AppText>
-            </View>
-            <AppProgressBar
-              progress={budgetScore / 100}
-              autoColor
-              style={{ marginVertical: spacing.sm }}
-            />
-            <AppText
-              variant="caption"
-              color="textSecondary"
-              style={{ lineHeight: 18 }}
-            >
-              {budgetScoreText}
-            </AppText>
-          </AppCard>
-        </View>
-
-        {/* Insights List */}
-        {data.insights && data.insights.length > 0 && (
-          <View style={styles.section}>
-            <View style={styles.sectionHeader}>
-              <AppText variant="sectionTitle" weight="bold">
-                Smart Insights 💡
-              </AppText>
-            </View>
-            {data.insights.slice(0, 3).map((insight, idx) => (
-              <TouchableOpacity
-                key={idx}
-                activeOpacity={0.8}
-                onPress={() => {
-                  setSelectedInsight(insight);
-                  setIsChatVisible(true);
-                }}
-              >
-                <AppCard variant="muted" style={styles.insightCard}>
-                  <View style={styles.insightRow}>
-                    <Sparkles
-                      size={16}
-                      color={colors.accent}
-                      style={{ marginRight: spacing.sm }}
-                    />
-                    <AppText
-                      variant="body"
-                      weight="medium"
-                      style={{ flex: 1, lineHeight: 20 }}
-                    >
-                      {insight}
-                    </AppText>
-                  </View>
-                </AppCard>
-              </TouchableOpacity>
-            ))}
-          </View>
-        )}
-
-        {/* Recent Transactions List */}
-        <View style={[styles.section, { marginBottom: spacing.xl }]}>
-          <View style={styles.sectionHeaderWithLink}>
-            <AppText variant="sectionTitle" weight="bold">
-              Recent Transactions
-            </AppText>
-            <TouchableOpacity
-              style={styles.seeAllBtn}
-              onPress={() => navigation.navigate("Transactions")}
-            >
-              <AppText variant="caption" weight="semibold" color="primary">
-                See All
-              </AppText>
-              <ChevronRight size={14} color={colors.primary} />
-            </TouchableOpacity>
-          </View>
-
-          {data.recentTransactions.length > 0 ? (
-            data.recentTransactions.slice(0, 5).map((tx) => (
-              <ListRow
-                key={tx.id}
-                title={tx.note || tx.categories?.name || "Transaction"}
-                subtitle={`${new Date(tx.date).toLocaleDateString()} • ${tx.accounts?.name || "Account"}`}
-                leftIcon={
-                  <View
-                    style={[
-                      styles.iconDot,
-                      {
-                        backgroundColor:
-                          tx.type === "income" ? "#E6FBF4" : "#FEE2E2",
-                      },
-                    ]}
-                  >
-                    <TrendingUp
-                      size={16}
-                      color={
-                        tx.type === "income" ? colors.success : colors.danger
-                      }
-                      style={{
-                        transform: [
-                          { rotate: tx.type === "income" ? "0deg" : "180deg" },
-                        ],
-                      }}
-                    />
-                  </View>
-                }
-                rightElement={
-                  <AmountText value={tx.amount} type={tx.type} weight="bold" />
-                }
-                onPress={() => navigation.navigate("Transactions")}
-              />
-            ))
-          ) : (
-            <EmptyState
-              title="No transactions yet"
-              description="Add transactions on the ledger tab to populate your secure dashboard."
-            />
-          )}
-        </View>
+        <DashboardActivitySection
+          upcomingBills={data.upcomingBills ?? []}
+          insights={data.insights ?? []}
+          recentTransactions={data.recentTransactions ?? []}
+          onSelectInsight={(insight) => {
+            setSelectedInsight(insight);
+            setIsChatVisible(true);
+          }}
+          onPressTransactions={() => navigation.navigate("Transactions")}
+        />
       </View>
+
+      {partnerName ? (
+        <SettleUpModal
+          visible={isSettleModalVisible}
+          onClose={() => setIsSettleModalVisible(false)}
+          onSettled={() => fetchDashboardData(viewMode)}
+          currentUserId={user?.id ?? ""}
+          partnerId={partnerId}
+          partnerName={partnerName}
+          netOwedToMe={data.partnerDebt?.netOwedToMe ?? 0}
+          accounts={accounts}
+        />
+      ) : null}
 
       <AppAiChatModal
         visible={isChatVisible}
@@ -548,91 +279,21 @@ export const DashboardScreen = ({ navigation }: { navigation: any }) => {
 };
 
 const styles = StyleSheet.create({
-  loadingContainer: {
+  centeredState: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
   },
-  header: {
+  errorHeader: {
     flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    borderBottomWidth: 1,
-    borderBottomColor: "transparent",
-  },
-  headerActions: {
-    flexDirection: "row",
-    gap: 12,
-  },
-  heroCard: {
-    marginVertical: 6,
-  },
-  heroHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
   },
-  statsGrid: {
+  inlineErrorRow: {
     flexDirection: "row",
-    width: "100%",
+    alignItems: "center",
   },
   statsRow: {
     flexDirection: "row",
     width: "100%",
-  },
-  section: {
-    marginTop: 18,
-  },
-  sectionHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 10,
-  },
-  sectionHeaderWithLink: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 10,
-  },
-  seeAllBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 4,
-  },
-  billsCarousel: {
-    gap: 12,
-    paddingVertical: 6,
-  },
-  billCard: {
-    width: 155,
-    height: 135,
-    marginVertical: 0,
-  },
-  healthCard: {
-    marginVertical: 0,
-  },
-  healthHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  healthTitleContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  insightCard: {
-    marginVertical: 4,
-  },
-  insightRow: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  iconDot: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: "center",
-    justifyContent: "center",
   },
 });

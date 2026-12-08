@@ -3049,3 +3049,55 @@ cd /Users/eduardobrito/Desktop/finance-app-backend && npm test
 1. Restart the NestJS backend (`npm run start:dev`) and reload **Cadence** (`r` in Metro).
 2. Log in as **Eduardo** (`primary.member@example.com`): verify Dashboard (`£3,204.27` Personal Safe to Spend, `+£50.00` owed by Monica), Money Hub (7 accounts incl. Lloyds Joint 50/50, budgets, bills, 4 savings goals), Transactions (agreed bills, 50/50 splits, transfer, refund, private gift), Analytics (Nov & Dec trends), and AI Assistant (alerts, debts, 0% promo countdown, emergency fund 6.01 months, 24-month forecast, holiday budget).
 3. Log in as **Monica** (`partner.member@example.com`): verify her Personal Safe to Spend (`£1,205.50`), symmetrical Couple Ledger (`-£50.00`), and strict RLS privacy shield (neither partner can view the other's private gift).
+
+
+---
+
+## 2026-12-08 — Part C, Phase 10, Milestone 10.1: Modular Dashboard Cockpit v2 (<500 Lines)
+
+### What Was Changed
+
+- **Git Branching Workflow Setup:** Created `develop` off `main` and active feature branch `feat/10.1-dashboard-cockpit-v2` off `develop` across both repositories.
+- **Typed Domain Services (`finance-app/src/services/`):**
+  - Updated `src/services/dashboard/dashboard.ts` with full typed `DashboardSummaryResponse` interfaces and `view` (`personal | household`) + `cycle` (`payday | calendar`) query serialization.
+  - Created `src/services/alerts/alerts.ts` (`getAlerts`, `dismissAlert`, `getPreferences`, `updatePreferences`).
+  - Created `src/services/settlements/settlements.ts` (`getAll`, `create`, `delete`).
+  - Created `src/services/household/household.ts` (`getHousehold`, `getJointTopUp`, `invitePartner`, `acceptInvite`, `cancelInvite`, `unlinkPartner`).
+- **Shared Formatters & Cockpit Hook:**
+  - Created `src/utils/formatters.ts` (`formatGbp`, `formatShortDateUtc`, `formatMonthYearUtc`, `daysUntilUtcDate`) for consistent UK `£` formatting and UTC-safe dates without UK BST day drift.
+  - Created `src/hooks/useDashboardCockpit.ts` with parallel secondary fetches (`Promise.allSettled`), monotonic request-sequence guards (preventing stale Personal/Household view overwrites), optimistic alert dismissal with rollback, and clean error/retry handling.
+- **Modular Dashboard Components (`src/components/dashboard/`, every `.tsx` strictly `<500` lines, zero emojis):**
+  - `DashboardHeader.tsx` (193 lines) — full first-name greeting (`Hello, Eduardo` from `UserService.getProfile()` fixing legacy `Hello, Edbri...` truncation) + **Personal ⇄ Household** segmented switcher.
+  - `SafeToSpendHeroCard.tsx` (424 lines) — status badge (`Healthy | Watch | Risk`), primary `Safe to Spend Today` figure, 4 companion metrics (`Available Cash`, `Committed`, `Before Payday`, `After Payday`), payday countdown bar, ring-fenced savings note, and expandable `"How this is calculated"` derivation rows.
+  - `CalmAlertsBanner.tsx` (215 lines) — active calm notices (`action_needed | notice | info`) with expand toggle and 1-tap `Dismiss` wired to `POST /alerts/:id/dismiss`.
+  - `ResilienceSummaryRow.tsx` (321 lines) — replaces the removed arbitrary `Budget Health Score (0–100)` with deterministic **Active Debt**, **Emergency Fund (months)**, **Upcoming Milestones / 0% Promo Expiry**, and repeated emergency-withdrawal notice.
+  - `CoupleLedgerCard.tsx` (163 lines) + `SettleUpModal.tsx` (467 lines) — symmetrical partner ledger with `"Settle Up"` modal wired to `POST /settlements` (direction switcher, pre-filled amount, optional payer/recipient bank account pickers, inline validation, and live refresh).
+  - `JointTopUpCard.tsx` (183 lines) — shows joint account balance, monthly joint bills, and recommended partner top-up split when joint accounts exist.
+  - `DashboardActivitySection.tsx` (342 lines) — zero-emoji Upcoming Bills carousel, tappable Smart Insights cards (opening AI chat), and type-aware Recent Transactions (`income`, `expense`, `transfer`, `refund`, `settlement`).
+- **Refactored Screen (`src/screens/dashboard/DashboardScreen.tsx`, 638 → 299 lines):** Clean composition shell with Error + Retry screen, pull-to-refresh, `useFocusEffect`, and `useRefreshOnAiMutation`.
+- **Tests & Verification:**
+  - Added `src/tests/dashboardV2.spec.ts` (service contracts, GBP/UTC formatters, `<500`-line cap, zero emojis, zero `Budget Health Score`, `useRefreshOnAiMutation`, error/retry state).
+  - Frontend: `npx tsc --noEmit` (0 errors), Jest **12/12 suites (54/54 tests)**, `npx expo lint` (0 errors), Android Metro **2,832 modules**.
+  - Backend regression: **41/41 suites (295/295 tests)** + **8/8 live Cloud HTTP contract checks** against Eduardo's seeded Supabase Cloud data.
+
+### How to Test This in the Frontend (Human User Guide)
+
+1. Ensure the backend is running (`npm run start:dev` in `finance-app-backend`) and reload **Cadence** (`r` in Metro on your Android emulator/phone).
+2. **Check Greeting & Header:** Confirm the header displays your full name (`Hello, Eduardo` or `Hello, Monica`) instead of a truncated 5-letter email prefix, with zero emojis anywhere on the Dashboard.
+3. **Test Personal ⇄ Household Switcher:**
+   - Start in **Personal** view: verify `Safe to Spend Today` shows `£3,204.27` alongside `Available Cash` (`£4,560.70`), `Committed` (`£1,106.43`), `Before Payday` (`£3,454.27`), and `After Payday` (`£6,654.27`).
+   - Tap **"How this is calculated"** inside the hero card and verify the 11 step-by-step calculation rows expand and collapse cleanly.
+   - Switch to **Household** view: verify `Household Safe to Spend` updates smoothly to `£4,118.27` and switches back to `Personal` without flickering or stale data.
+4. **Test Calm Notices & Dismiss:**
+   - Scroll to **Calm Notices**: verify the top 3 active notices show with a `"Show all 8 notices"` toggle.
+   - Tap the `X` dismiss button on one notice and verify it disappears immediately and stays dismissed after pulling down to refresh.
+5. **Test Financial Resilience (No Budget Health Score):**
+   - Scroll to **Financial Resilience** and confirm the old `Budget Health Score (0–100)` is gone, replaced by **Active Debt** (`£3,558.00`), **Emergency Fund** (`6.0 mo`), and the **0% Promo Expiry** card (`Barclaycard`).
+6. **Test Couple Ledger & Settle Up Modal:**
+   - On the **Couple Ledger** card (`Monica owes you £50.00`), tap **Settle Up**.
+   - Verify the modal defaults to `Monica paid me` with `50.00` pre-filled; try changing to a partial settlement (e.g., `10.00`) or leaving `Ledger only` selected, add a note, and tap **Confirm Settlement**. Confirm the Couple Ledger updates immediately to `£40.00`!
+7. **Test Joint Account Top-Up, Insights & AI Auto-Refresh:**
+   - Check the **Joint Account Top-Up** card shows `Lloyds Joint Current` balance (`£1,345.00`) and coverage status.
+   - Tap a **Smart Insight** card to open the AI modal with that prompt, or confirm a test transaction in **AI Assistant**, return to Dashboard, and verify the figures refresh automatically without manual pull-to-refresh.
+8. **Test Error & Retry State:**
+   - Temporarily turn off the backend (or airplane mode) on a cold reload and verify the screen shows `"Couldn't load your dashboard"` with a working **Try Again** button instead of spinning forever.

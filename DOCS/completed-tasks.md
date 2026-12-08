@@ -2795,3 +2795,19 @@ curl -s -m 8 -H "User-Agent: okhttp/4.12.0" -w "\nHTTP %{http_code}\n" https://l
 
 1. Restart the NestJS backend (`npm run start:dev`) and reload **Cadence** (`r` in Metro).
 2. Explore **Dashboard**, **Money Hub**, **Transactions**, **Analytics**, and **AI Assistant** as **Eduardo** (`primary.member@example.com`) and **Monica** (`partner.member@example.com`) — test Personal vs Household queries in AI Assistant, check the symmetrical `£50.00` Couple Ledger, and confirm strict RLS privacy on each partner's private gift transaction.
+
+
+---
+
+## 2026-12-08 — Part C, Phase 10, Milestone 10.1: Modular Dashboard Cockpit v2 (<500 Lines)
+
+### What Was Changed
+
+- Set up portfolio Git branching (`develop` off `main` and `feat/10.1-dashboard-cockpit-v2` off `develop`) in both repos.
+- Added typed frontend domain services (`dashboard.ts`, `alerts.ts`, `settlements.ts`, `household.ts`), shared UK GBP/UTC formatters (`formatters.ts`), `useDashboardCockpit.ts`, and 8 modular Dashboard components (`DashboardHeader`, `SafeToSpendHeroCard`, `CalmAlertsBanner`, `ResilienceSummaryRow`, `CoupleLedgerCard`, `SettleUpModal`, `JointTopUpCard`, `DashboardActivitySection`), refactoring `DashboardScreen.tsx` from 638 lines down to **299 lines** with zero emojis and removing `Budget Health Score (0–100)`.
+- Added `src/tests/dashboardV2.spec.ts` and verified frontend (`tsc` 0, Jest 12/12 suites / 54 tests, `expo lint` 0, Android Metro 2,832 modules), backend regression (41/41 suites / 295 tests), and 8/8 live Cloud endpoint checks.
+
+### How to Test This in the Frontend (Human User Guide)
+
+1. Reload **Cadence** (`r` in Metro) with the backend running and sign in as **Eduardo** (`primary.member@example.com`).
+2. Verify full greeting (`Hello, Eduardo`), toggle **Personal ⇄ Household** (`£3,204.27` vs `£4,118.27`), expand **"How this is calculated"** on the 5-metric Safe-to-Spend card, inspect **Calm Notices** and dismiss one via `X`, verify **Financial Resilience** (`£3,558.00` Active Debt, `6.0 mo` Emergency Fund, Barclaycard 0% Promo card), tap **Settle Up** on **Couple Ledger** to record a full/partial settlement, inspect **Joint Account Top-Up**, tap a **Smart Insight** to open AI Chat, and verify error + **Try Again** recovery when offline.
