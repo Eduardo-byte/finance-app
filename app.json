@@ -7,7 +7,10 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSFaceIDUsageDescription": "Allow Cadence to use Face ID or Touch ID to sign in and unlock your finances securely."
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -22,7 +25,16 @@
     "web": {
       "favicon": "./assets/favicon.png"
     },
-    "plugins": ["expo-secure-store", "@react-native-community/datetimepicker"],
+    "plugins": [
+      "expo-secure-store",
+      "@react-native-community/datetimepicker",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Allow Cadence to use Face ID or Touch ID to sign in and unlock your finances securely."
+        }
+      ]
+    ],
     "extra": {
       "eas": {
         "projectId": "42e5fada-b5f5-4192-aae3-fe760a0f336e"

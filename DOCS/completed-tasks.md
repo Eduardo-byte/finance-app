@@ -3128,3 +3128,31 @@ curl -s -m 8 -H "User-Agent: okhttp/4.12.0" -w "\nHTTP %{http_code}\n" https://l
 1. Open Cadence → **Analytics** → **24-Month Forecast**: test **Personal | Household**, **3M | 6M | 12M | 24M**, **Optimistic | Expected | Conservative**, switch **Balance | Savings | Debt | Net Worth** on the SVG curve, review **Loan-Completion Disposable Jumps**, and tap any monthly row to open its **Per-Month Derivation Sheet**.
 2. Switch to **What-If Simulator**: verify all **13 Preset Templates**, test negative date/name validation inside the **New What-If Scenario** editor, tap **Compare** on a saved scenario to inspect the isolated dual-line **Scenario vs Baseline Curve** + **Unconfirmed Assumptions**, and tap **Convert to Planned Events** to inspect the explicit confirmation dialog (tapping **Cancel** to leave real data unchanged).
 3. Verify **Dark Mode** contrast across Forecast and What-If Simulator.
+
+
+
+---
+
+## 2026-12-08 — Phase 11, Milestone 11.7: Biometric Sign-In & App Unlock (`expo-local-authentication` + Secure Session Restore)
+
+### What Was Changed
+
+- **Frontend (`finance-app`, branch `feat/11.7-biometric-signin-and-app-unlock`):**
+  - Installed Expo SDK 55 `expo-local-authentication` and configured plugin + `NSFaceIDUsageDescription` in `app.json`.
+  - Built `src/services/auth/biometricAuth.ts` and extended `src/store/useAuthStore.ts` to store only the rotated encrypted Supabase `refresh_token` in `expo-secure-store` (zero plaintext passwords), strictly gated behind `LocalAuthentication.authenticateAsync({ disableDeviceFallback: false })`, with automatic rotation sync, expired-token cleanup, and cross-user isolation.
+  - Wired 1-tap **"Sign in with Fingerprint / Face"** into `LoginScreen.tsx` (`383L`), first-sign-in `BiometricEnrollPromptModal.tsx` (`166L`), cold-launch & background-resume `BiometricLockOverlay.tsx` (`194L`, with `3s` grace window in `App.tsx`), and `BiometricSecuritySection.tsx` (`326L`) inside `SecuritySettingsCard.tsx` (`130L`) with **Biometric Sign-In**, **Lock App on Launch & Resume**, and **"Forget This Device"**.
+  - Added `src/tests/biometricAuth.spec.ts`, marked `[x] Milestone 11.7` in `DOCS/PRD.md`, and saved 4 visually audited `Pixel_10_Pro` screenshots under `DOCS/ED-docs/cadence-prd/tests/milestone-11-7/`.
+- **Backend (`finance-app-backend`, branch `feat/11.7-biometric-signin-and-app-unlock`):**
+  - Zero backend source changes required — verified live `POST /auth/refresh` token rotation (`HTTP 201` + `HTTP 200` `/user/profile` + `HTTP 401` invalid token) and `phase-0-to-2` suite (`22/22` PASS, `0` leftover QA records).
+
+### Verification Result
+
+- **Frontend Phase 1:** `npx tsc --noEmit` (`0`), `npm test` (`23/23` suites, `105/105` tests), `npx expo lint` (`0`), Android Metro bundle (`2,931` modules, `0` errors).
+- **Live Verification:** 4 visually audited `Pixel_10_Pro` screenshots (`Settings → Security Light`, `Unenrolled Fingerprint Guard`, `Forget This Device Dialog`, `Dark Mode Security`), `0` `adb logcat` errors, live `POST /auth/refresh` rotation verified, and `22/22` `phase-0-to-2` checks PASS.
+
+### How to Test the Changes on the Frontend as a Software User and Human
+
+1. On a Pixel 11 / Pixel 9a (or iPhone with Face ID / Touch ID enrolled), sign in with email and password, accept the **"Enable Fingerprint / Face Sign-In?"** modal, and verify with your biometric sensor or device PIN.
+2. Open **Settings → Security** to inspect the green hardware status pill, **Biometric Sign-In** toggle, **Lock App on Launch & Resume** toggle, and **Forget This Device** reset.
+3. Log out and verify the 1-tap **"Sign in with Fingerprint / Face"** button on **Login** signs you back in cleanly without typing credentials, and cancelling falls back seamlessly to email & password.
+4. Background the app for `>= 4` seconds with App Lock enabled to verify the **Unlock Cadence** overlay, then check **Dark Mode** contrast in **Settings → Security**.

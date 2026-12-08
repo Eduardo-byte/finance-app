@@ -7,6 +7,7 @@ import { AppCard } from "../ui/AppCard";
 import { AppText } from "../ui/AppText";
 import { AppButton } from "../ui/AppButton";
 import { Input } from "../ui/Input";
+import { BiometricSecuritySection } from "./BiometricSecuritySection";
 import AppLogger from "../../utils/logger";
 
 export const SecuritySettingsCard = () => {
@@ -48,7 +49,10 @@ export const SecuritySettingsCard = () => {
         AppLogger.auth("Password updated successfully");
         setNewPassword("");
         setConfirmPassword("");
-        Alert.alert("Password updated", "Your account password has been changed.");
+        Alert.alert(
+          "Password updated",
+          "Your account password has been changed.",
+        );
       }
     } finally {
       isUpdatingRef.current = false;
@@ -64,6 +68,12 @@ export const SecuritySettingsCard = () => {
           Security
         </AppText>
       </View>
+
+      <BiometricSecuritySection />
+
+      <AppText variant="body" weight="semibold">
+        Change Password
+      </AppText>
 
       <Input
         label="New Password"

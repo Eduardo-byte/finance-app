@@ -3611,3 +3611,46 @@ cd /Users/eduardobrito/Desktop/finance-app-backend && npm test
    - Close the modal and tap **Compare** on any saved scenario (or create a quick preview via **Quick Preview Without Saving**): confirm the **Isolated What-If preview** badge, Baseline vs Scenario delta tiles, dual-line **Scenario vs Baseline Curve** (`Spendable Balance | Net Worth`), and **Unconfirmed Assumptions** callout box.
    - Tap **Convert to Planned Events** on a saved scenario to inspect the explicit **`Convert to Planned Events?`** dialog listing every exact Planned Event or Debt that would be created — tap **Cancel** if you only want to inspect without changing real data, or **Confirm & Convert** when you genuinely want to commit a scenario.
 4. Toggle **Dark Mode** from the Dashboard and return to **Analytics → 24-Month Forecast** and **What-If Simulator** to confirm crisp Dark Mode legibility.
+
+
+
+---
+
+## 2026-12-08 — Phase 11, Milestone 11.7: Biometric Sign-In & App Unlock (`expo-local-authentication` + Secure Session Restore)
+
+### What Was Changed
+
+- **Native Biometrics Dependency & App Config (`package.json`, `app.json`):**
+  - Installed Expo SDK 55 `expo-local-authentication` (compatible with Expo Go SDK 55, Pixel 11 / Pixel 9a Android BiometricPrompt, and iOS Face ID / Touch ID with automatic device PIN/pattern fallback).
+  - Configured the `expo-local-authentication` plugin and `ios.infoPlist.NSFaceIDUsageDescription` in `app.json`.
+- **Hardware-Backed Biometric Vault & Auth Store (`src/services/auth/biometricAuth.ts`, `src/store/useAuthStore.ts`):**
+  - Built `biometricAuth.ts` storing ONLY the encrypted Supabase `refresh_token` + user metadata (`cadence_biometric_vault_v1`) in `expo-secure-store` (zero plaintext passwords ever stored).
+  - Enforced a strict verification gate: `unlockAndExchangeBiometricSession()` verifies `LocalAuthentication.authenticateAsync({ disableDeviceFallback: false })` BEFORE reading the vault or calling `POST /auth/refresh`, automatically rotates single-use GoTrue refresh tokens back into the vault, clears stale vaults on `401` expiry, and wipes any prior user's vault if a different user signs in on the same device.
+  - Extended `useAuthStore` with biometric capability state, first-sign-in opt-in prompt trigger (`fromPasswordLogin: true`), `enableBiometricSignIn`, `disableBiometricSignIn`, `setAppLockEnabled`, `signInWithBiometrics`, `unlockAppWithBiometrics`, `lockAppIfEnabled`, and `forgetDeviceBiometrics` while keeping `useSettingsStore` and `useThemeStore` 100% cloud-backed.
+- **Modular Biometric UI Across Login, Settings & App Root (Every `.tsx` Strictly `<500` Lines, Zero Emojis):**
+  - Updated `LoginScreen.tsx` (`383L`) with a 1-tap **"Sign in with Fingerprint / Face"** card showing the saved account email, a `"Forget device"` link, and seamless email/password fallback on cancel, hardware failure, or expired session.
+  - Created `BiometricEnrollPromptModal.tsx` (`166L`) prompting eligible first-time password sign-ins to enable biometric sign-in after verifying biometrics once.
+  - Created `BiometricLockOverlay.tsx` (`194L`) locking the app on cold launch or background resume (`>= 3` second grace window in `App.tsx` so opening the Android file picker during bank statement import never spuriously locks mid-task), with a **"Sign In With Password Instead"** fallback.
+  - Created `BiometricSecuritySection.tsx` (`326L`) inside `SecuritySettingsCard.tsx` (`130L`) with live hardware status detection, **Biometric Sign-In** and **Lock App on Launch & Resume** switches, inline guidance banners, and a **"Forget This Device"** confirmation dialog.
+- **Tests & Proof-of-Work Evidence:**
+  - Added `src/tests/biometricAuth.spec.ts` (`23/23` suites, `105/105` tests PASS), marked `[x] Milestone 11.7` in `DOCS/PRD.md`, updated `DOCS/ED-docs/cadence-prd/tests/README.md`, and committed 4 visually audited `Pixel_10_Pro` screenshots + evidence report under `DOCS/ED-docs/cadence-prd/tests/milestone-11-7/`.
+
+### Tests Run & Verification Result
+
+- `npx tsc --noEmit`: **PASS** (`0` errors)
+- `npm test`: **PASS** (`23/23` suites, `105/105` tests, `0` skipped)
+- `npx expo lint`: **PASS** (`0` errors, `0` warnings in Milestone 11.7 files)
+- `npx expo export --platform android`: **PASS** (`2,931` modules bundled, `0` errors)
+- **Live `Pixel_10_Pro` & Backend Auth Verification:** 4 visually audited screenshots (`Settings → Security Light`, `Unenrolled Fingerprint Guard`, `Forget This Device Dialog`, `Dark Mode Security`), `0` uncaught JS exceptions in `adb logcat`, live `POST /auth/refresh` verified (`HTTP 201` rotated token → `HTTP 200` `/user/profile`; invalid token → `HTTP 401`), plus `phase-0-to-2` live suite (`22/22` PASS, `0` leftover QA records).
+
+### How to Test the Changes on the Frontend as a Software User and Human
+
+1. **Test on your real Pixel 11 / Pixel 9a (with Fingerprint / Face Unlock enrolled in Android Settings):**
+   - Open Cadence and sign in with your email and password on **Login**.
+   - Immediately after signing in, confirm the **"Enable Fingerprint / Face Sign-In?"** modal appears explaining that zero passwords are saved — tap **Enable** and verify with your fingerprint, face, or device PIN.
+   - Open **Settings → Security**: confirm the green status pill shows **`Fingerprint ready on this device`** (or Face Unlock), **Biometric Sign-In** is ON showing `Active for <your email>`, and optionally switch on **Lock App on Launch & Resume**.
+   - **Test background-resume lock:** With **Lock App on Launch & Resume** ON, send Cadence to the background for at least 4 seconds, then reopen it — confirm the branded **Unlock Cadence** screen appears and unlocks cleanly with your fingerprint/face/PIN (or falls back smoothly if you tap **Sign In With Password Instead**).
+   - **Test 1-tap returning Sign-In:** Tap **Log Out** in Settings. On **Login**, confirm the prominent **"Sign in with Fingerprint"** button appears with `"Saved for <your email>"`. Tap it once, touch your fingerprint sensor, and confirm you sign straight back into your Dashboard without typing your email or password.
+   - **Test cancel & Forget This Device:** Log out, tap **Sign in with Fingerprint**, cancel the prompt — confirm a calm message appears and your email/password fields work right away. Sign back in, open **Settings → Security**, and tap **Forget This Device** → confirm the alert clears your saved biometric token while keeping your cloud account safe.
+2. **Test on a device or emulator without biometrics enrolled:**
+   - Open **Settings → Security**, confirm the status banner honestly explains that biometrics are not enrolled yet, tap **Biometric Sign-In** to see the calm amber guidance banner without any crash, and toggle **Dark Mode** from Dashboard to verify Dark Mode contrast.
