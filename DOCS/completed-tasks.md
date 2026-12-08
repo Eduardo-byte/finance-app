@@ -2847,3 +2847,21 @@ curl -s -m 8 -H "User-Agent: okhttp/4.12.0" -w "\nHTTP %{http_code}\n" https://l
 1. Run `20261208140000_category_classification_defaults.sql` in Supabase Dashboard SQL Editor, restart the backend (`npm run start:dev`), and reload **Cadence** (`r` in Metro).
 2. Open **Money Hub → Accounts**: verify **Liquid Spendable** vs **Total Net Worth** cards, UK institution & `Joint 50/50` / `Protected` badges, and create/edit an account with purpose, credit/overdraft limit, and Safe-to-Spend switch.
 3. Open **Money Hub → Categories**: filter `All | Expense | Income`, create/edit an Income category and an Expense category with **Fixed/Variable** + **Essential/Discretionary** defaults, verify smooth sub-toggle tabs (`Categories | Natures | Account Types`) with zero emojis, and verify partner-owned items appear under **Shared by Partner**.
+
+
+---
+
+## 2026-12-08 — Part C, Phase 10, Milestone 10.4: Upgrade `BudgetsTab.tsx` With Month/Year Switcher, Duplicate Prevention, Shared Budgets & Holiday Override Planner
+
+### What Was Changed
+
+- Branched `feat/10.4-budgets-holiday-planner` off `develop` across both repos.
+- Upgraded `BudgetsService` (`month`/`year` filtering, `is_shared`, `expense_kind`), created `TemporaryBudgetsService` (`/temporary-budgets` & `/:id/affordability`), and added `budgetMetrics.ts` + `holidayPlanForm.ts`.
+- Refactored `BudgetsTab.tsx` (364 lines) onto modular, zero-emoji components (`MonthlyBudgetsControls`, `BudgetCardItem`, `BudgetFormModal`, `HolidayPlansSection`, `HolidayPlanModal`, `HolidayPlanItemRow` — all `<500` lines) with Month/Year stepping, `All | Personal | Shared` filters, Unified Allocation progress bar, Fixed/Variable selector, duplicate prevention, and full Holiday Override Planner.
+- Added `src/tests/budgetsAndHoliday.spec.ts` and verified frontend (`tsc` 0, Jest 15/15 suites / 65 tests, `expo lint` 0, Android Metro 2,849 modules), backend regression (41/41 suites / 295 tests), and 4/4 live Cloud contract checks.
+
+### How to Test This in the Frontend (Human User Guide)
+
+1. Reload **Cadence** (`r` in Metro) with the backend running and open **Money Hub → Budgets**.
+2. Step **`<` / `>`** between **December 2026** and **November 2026** to verify month-scoped budgets & Month/Year badges, filter **`All | Personal | Shared`**, inspect the **Unified Allocation** bar, and create/edit a budget with `Personal/Shared` and `Fixed/Variable` controls.
+3. Switch to **`Holiday Plans (1)`** to inspect **`December Festive & Family Break`** live affordability (`£1,628.00` safe holiday budget, 11 expandable breakdown rows), then create or edit a plan with UK holiday preset items and confirm your standard monthly budgets remain untouched.

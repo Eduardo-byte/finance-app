@@ -3190,3 +3190,40 @@ cd /Users/eduardobrito/Desktop/finance-app-backend && npm test
    - Tap `+ Category`, choose **Income**, create e.g. `"Side Hustle"`, tap it again to confirm it stays **Income** (no longer overwritten to `expense`).
    - Tap an **Expense** category (e.g. `Council Tax` or `Groceries`), set **Fixed / Essential** or **Variable / Essential**, save, and confirm its subtitle badge updates (`Fixed • Essential`) and persists across pull-to-refresh.
    - *(With a partner-created category)* Sign in as **Monica**, add a category, then view **Categories** as **Eduardo** to confirm it appears cleanly under **Shared by Partner** with a read-only `Partner` badge.
+
+
+---
+
+## 2026-12-08 — Part C, Phase 10, Milestone 10.4: Upgrade `BudgetsTab.tsx` With Month/Year Switcher, Duplicate Prevention, Shared Budgets & Holiday Override Planner
+
+### What Was Changed
+
+- **Branching:** Created `feat/10.4-budgets-holiday-planner` off `develop` across both repositories.
+- **Typed Frontend Services & Helpers (`finance-app`):**
+  - Upgraded `src/services/budgets/budgets.ts` to serialize `month` & `year` on `GET /budgets` and send `is_shared` & `expense_kind` on create/update.
+  - Created `src/services/budgets/temporaryBudgets.ts` wired to `GET/POST/PUT/DELETE /temporary-budgets` and `GET /temporary-budgets/:id/affordability`.
+  - Created `src/utils/budgetMetrics.ts` (safe `stepMonthYear` Dec↔Jan rollovers, refund-netted integer-pence `calculateBudgetUsage` excluding transfers/settlements, and `summarizeBudgetsTotals`) and `src/utils/holidayPlanForm.ts` (holiday plan form initialization, UK presets, and validation).
+- **Modular Budgets & Holiday Planner Components (every `.tsx` strictly `<500` lines, zero emojis):**
+  - `BudgetsTab.tsx` (364 lines) — top **Monthly Budgets | Holiday Plans** switcher, stale-request sequence protection on rapid month stepping, error/retry banner, `useFocusEffect`, and `useRefreshOnAiMutation`.
+  - `MonthlyBudgetsControls.tsx` (192 lines) — `< December 2026 >` Month/Year switcher (`Current` badge), `All | Personal | Shared` scope filter pills, and **Unified Allocation** summary progress bar.
+  - `BudgetCardItem.tsx` (171 lines) — clear Month/Year (`Dec 2026`), `Shared | Personal`, and `Fixed | Variable` badges, refund-netted spent/limit/remaining figures, and status indicator (`On Track | Near Limit | Over Budget`).
+  - `BudgetFormModal.tsx` (417 lines) — target month header pill, category duplicate guard filtering out categories already budgeted in the selected month, auto-defaulting `Fixed | Variable` from category `default_expense_kind`, `Personal | Shared Household` scope toggle, inline `409 Conflict` server error display, and `useFinanceRefreshStore` trigger.
+  - `HolidayPlansSection.tsx` (420 lines) — displays temporary/holiday monthly plans with live affordability (`Safe Holiday Budget`, `Planned Holiday Spend`, `Headroom Left`, `Savings + Buffer Kept`), expandable `"How this is calculated"` breakdown, and explicit `"standard monthly budgets stay unchanged"` reassurance.
+  - `HolidayPlanModal.tsx` (470 lines) + `HolidayPlanItemRow.tsx` (238 lines) — full creator/editor/deleter for dated holiday & temporary override plans with 1-tap UK presets (`Groceries (away)`, `Fuel (reduced)`, `Airport Parking`, `Travel & Flights`, `Accommodation`, `Car Rental`, `Holiday Spending`, `Bills While Away`), `Replaces standard category` toggle + category picker, savings/buffer inputs, and optional income/fixed overrides.
+- **Tests & Verification:**
+  - Added `src/tests/budgetsAndHoliday.spec.ts` covering `BudgetsService`, `TemporaryBudgetsService`, month rollovers, refund netting, `<500`-line cap, zero emojis, `month`/`year` query wiring, and `useRefreshOnAiMutation`.
+  - Frontend: `npx tsc --noEmit` (0 errors), Jest **15/15 suites (65/65 tests)**, `npx expo lint` (0 errors), Android Metro **2,849 modules**.
+  - Backend: **41/41 suites (295/295 tests)** + **4/4 live Cloud contract checks** (`GET /budgets?month=12&year=2026`, `GET /budgets?month=11&year=2026`, `GET /temporary-budgets`, `GET /temporary-budgets/:id/affordability`).
+
+### How to Test This in the Frontend (Human User Guide)
+
+1. Start the backend (`npm run start:dev` in `finance-app-backend`) and reload **Cadence** (`r` in Metro).
+2. Open **Money Hub → Budgets**:
+   - **Test Month / Year Switcher & Duplicate Fix:** Confirm the switcher starts on **December 2026 (`Current`)** showing only December's 5 budgets (each badged **`Dec 2026`**) — not November's mixed in. Tap **`<`** to step to **November 2026** and verify November's separate 5 budgets and November spending load cleanly, then step back to December.
+   - **Test Unified Allocation & Scope Filters:** Check the **Unified Allocation** progress bar at the top, then tap **`Personal`** and **`Shared`** filter pills to verify the list and unified progress bar update immediately.
+   - **Test Create/Edit Budget & Duplicate Prevention:** Tap **`+ Budget`** for December 2026 — confirm categories that already have a December budget are excluded from the picker (and editing any existing card lets you toggle **`Personal` vs `Shared Household`** and **`Fixed` vs `Variable`** without emojis).
+3. **Test Holiday / Override Planner:**
+   - Tap **`Holiday Plans (1)`** at the top of Budgets.
+   - Verify **`December Festive & Family Break`** displays with **`Affordable`**, **`Safe Holiday Budget £1,628.00`**, **`Planned Holiday Spend £225.00`**, and **`Headroom Left £1,403.00`**.
+   - Tap **"How this is calculated"** to expand all 11 step-by-step affordability breakdown rows.
+   - Tap **`+ Holiday Plan`** (or **Edit** on the existing plan), tap a quick UK preset chip like **`+ Airport Parking`** or **`+ Car Rental`**, enter a `£` amount, save, and confirm the live affordability card recalculates immediately while your **Monthly Budgets** tab stays 100% unchanged!

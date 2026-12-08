@@ -1,400 +1,364 @@
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useEffect, useRef } from "react";
 import {
   View,
   StyleSheet,
   ActivityIndicator,
   TouchableOpacity,
-  Alert,
-  Modal,
-  ScrollView,
 } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
+import { RefreshCw } from "lucide-react-native";
 import { useRefreshOnAiMutation } from "../../hooks/useRefreshOnAiMutation";
-import { BudgetsService } from "../../services/budgets/budgets";
-import { CategoriesService } from "../../services/categories/categories";
+import {
+  BudgetRecord,
+  BudgetsService,
+} from "../../services/budgets/budgets";
+import {
+  TemporaryBudgetAffordability,
+  TemporaryBudgetPlan,
+  TemporaryBudgetsService,
+} from "../../services/budgets/temporaryBudgets";
+import {
+  CategoriesService,
+  CategoryRecord,
+} from "../../services/categories/categories";
 import { TransactionsService } from "../../services/transactions/transactions";
-import { Flame, CheckCircle, AlertTriangle, Trash2 } from "lucide-react-native";
+import {
+  BudgetTransactionRef,
+  calculateBudgetUsage,
+  formatShortMonthYear,
+  stepMonthYear,
+  summarizeBudgetsTotals,
+} from "../../utils/budgetMetrics";
 import { useAppTheme } from "../../theme";
 
 import { AppText } from "../ui/AppText";
 import { AppSectionHeader } from "../ui/AppSectionHeader";
 import { EmptyState } from "../ui/EmptyState";
 import { AppCard } from "../ui/AppCard";
-import { AppProgressBar } from "../ui/AppProgressBar";
-import { AmountText } from "../ui/AmountText";
-import { Input } from "../ui/Input";
-import { AppButton } from "../ui/AppButton";
+import { BudgetCardItem } from "./BudgetCardItem";
+import { BudgetFormModal } from "./BudgetFormModal";
+import {
+  BudgetScopeFilter,
+  MonthlyBudgetsControls,
+} from "./MonthlyBudgetsControls";
+import { HolidayPlansSection } from "./HolidayPlansSection";
+import { HolidayPlanModal } from "./HolidayPlanModal";
+
+type BudgetsSubView = "monthly" | "holiday";
 
 export const BudgetsTab = () => {
   const { colors, spacing, radius } = useAppTheme();
+
+  const now = new Date();
+  const todayMonth = now.getMonth() + 1;
+  const todayYear = now.getFullYear();
+
+  const [activeView, setActiveView] = useState<BudgetsSubView>("monthly");
+  const [selectedMonth, setSelectedMonth] = useState(todayMonth);
+  const [selectedYear, setSelectedYear] = useState(todayYear);
+  const [scopeFilter, setScopeFilter] = useState<BudgetScopeFilter>("all");
+
   const [isLoading, setIsLoading] = useState(true);
-  const [budgets, setBudgets] = useState<any[]>([]);
-  const [transactions, setTransactions] = useState<any[]>([]);
-  const [categories, setCategories] = useState<any[]>([]);
-  const [isModalVisible, setIsModalVisible] = useState(false);
-  const [editingBudget, setEditingBudget] = useState<any>(null);
-  const [selectedCategory, setSelectedCategory] = useState("");
-  const [budgetAmount, setBudgetAmount] = useState("");
-  const [isSaving, setIsSaving] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [budgets, setBudgets] = useState<BudgetRecord[]>([]);
+  const [transactions, setTransactions] = useState<BudgetTransactionRef[]>([]);
+  const [categories, setCategories] = useState<CategoryRecord[]>([]);
+  const [holidayPlans, setHolidayPlans] = useState<TemporaryBudgetPlan[]>([]);
+  const [affordabilityByPlanId, setAffordabilityByPlanId] = useState<
+    Record<string, TemporaryBudgetAffordability>
+  >({});
 
-  const currentDate = new Date();
-  const currentMonth = currentDate.getMonth() + 1;
-  const currentYear = currentDate.getFullYear();
+  const [isBudgetModalVisible, setIsBudgetModalVisible] = useState(false);
+  const [editingBudget, setEditingBudget] = useState<BudgetRecord | null>(null);
+  const [isHolidayModalVisible, setIsHolidayModalVisible] = useState(false);
+  const [editingHolidayPlan, setEditingHolidayPlan] =
+    useState<TemporaryBudgetPlan | null>(null);
 
-  const loadData = useCallback(async () => {
-    setIsLoading(true);
+  const mountedRef = useRef(true);
+  const requestSeqRef = useRef(0);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  const loadData = useCallback(async (month: number, year: number) => {
+    const requestId = ++requestSeqRef.current;
     try {
-      const budgetsData = await BudgetsService.getAll();
-      const cats = await CategoriesService.getAll();
-      const txs = await TransactionsService.getAll({
-        month: currentMonth.toString(),
-        year: currentYear.toString(),
-      });
-      setBudgets(budgetsData || []);
-      setCategories((cats || []).filter((c: any) => c.type === "expense"));
-      setTransactions(txs || []);
+      const [budgetsData, catsData, txsData, plansResult] = await Promise.all([
+        BudgetsService.getAll({ month, year }),
+        CategoriesService.getAll(),
+        TransactionsService.getAll({
+          month: String(month),
+          year: String(year),
+        }),
+        TemporaryBudgetsService.getAll().catch(() => [] as TemporaryBudgetPlan[]),
+      ]);
+
+      if (!mountedRef.current || requestId !== requestSeqRef.current) return;
+
+      const normalizedBudgets = Array.isArray(budgetsData) ? budgetsData : [];
+      const normalizedPlans = Array.isArray(plansResult) ? plansResult : [];
+
+      setBudgets(normalizedBudgets);
+      setCategories(
+        (Array.isArray(catsData) ? catsData : []).filter(
+          (cat) => cat.type === "expense",
+        ),
+      );
+      setTransactions(
+        Array.isArray(txsData) ? (txsData as BudgetTransactionRef[]) : [],
+      );
+      setHolidayPlans(normalizedPlans);
+      setLoadError(null);
+
+      if (normalizedPlans.length > 0) {
+        const affordabilityResults = await Promise.allSettled(
+          normalizedPlans.map((plan) =>
+            TemporaryBudgetsService.getAffordability(plan.id),
+          ),
+        );
+        if (!mountedRef.current || requestId !== requestSeqRef.current) return;
+
+        const nextMap: Record<string, TemporaryBudgetAffordability> = {};
+        affordabilityResults.forEach((result, index) => {
+          if (result.status === "fulfilled" && result.value) {
+            nextMap[normalizedPlans[index].id] = result.value;
+          }
+        });
+        setAffordabilityByPlanId(nextMap);
+      } else {
+        setAffordabilityByPlanId({});
+      }
     } catch (error) {
-      console.error(error);
+      if (!mountedRef.current || requestId !== requestSeqRef.current) return;
+      const message =
+        error instanceof Error && error.message
+          ? error.message
+          : "We couldn't load your budgets right now.";
+      setLoadError(message);
     } finally {
-      setIsLoading(false);
+      if (mountedRef.current && requestId === requestSeqRef.current) {
+        setIsLoading(false);
+      }
     }
-  }, [currentMonth, currentYear]);
+  }, []);
+
+  const reloadCurrentPeriod = useCallback(() => {
+    return loadData(selectedMonth, selectedYear);
+  }, [loadData, selectedMonth, selectedYear]);
 
   useFocusEffect(
     useCallback(() => {
-      loadData();
-    }, [loadData]),
+      reloadCurrentPeriod();
+    }, [reloadCurrentPeriod]),
   );
 
-  useRefreshOnAiMutation(loadData);
-  const handleOpenModal = (budget: any = null) => {
-    if (budget) {
-      setEditingBudget(budget);
-      setSelectedCategory(budget.category_id);
-      setBudgetAmount(budget.amount.toString());
-    } else {
-      setEditingBudget(null);
-      setSelectedCategory("");
-      setBudgetAmount("");
-    }
-    setIsModalVisible(true);
+  useRefreshOnAiMutation(reloadCurrentPeriod);
+
+  const handleStepMonth = (delta: number) => {
+    const next = stepMonthYear(selectedMonth, selectedYear, delta);
+    setSelectedMonth(next.month);
+    setSelectedYear(next.year);
   };
 
-  const handleSaveBudget = async () => {
-    if (!selectedCategory) {
-      Alert.alert("Error", "Select a category.");
-      return;
-    }
-    const parsedAmount = parseFloat(budgetAmount) || 0;
-    if (parsedAmount <= 0) {
-      Alert.alert("Error", "Enter a valid amount.");
-      return;
-    }
+  const filteredBudgets = budgets.filter((item) => {
+    if (scopeFilter === "shared") return Boolean(item.is_shared);
+    if (scopeFilter === "personal") return !item.is_shared;
+    return true;
+  });
 
-    setIsSaving(true);
-    try {
-      if (editingBudget) {
-        await BudgetsService.update({
-          id: editingBudget.id,
-          amount: parsedAmount,
-        });
-      } else {
-        await BudgetsService.create({
-          category_id: selectedCategory,
-          amount: parsedAmount,
-          month: currentMonth,
-          year: currentYear,
-        });
-      }
-      setIsModalVisible(false);
-      loadData();
-    } catch {
-      Alert.alert("Error", "Failed to save budget.");
-    } finally {
-      setIsSaving(false);
-    }
-  };
+  const totals = summarizeBudgetsTotals(filteredBudgets, transactions);
+  const isCurrentPeriod =
+    selectedMonth === todayMonth && selectedYear === todayYear;
 
-  const handleDeleteBudget = async () => {
-    if (!editingBudget) return;
-    Alert.alert("Delete Budget", "Delete this budget limits cap?", [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Delete",
-        style: "destructive",
-        onPress: async () => {
-          setIsSaving(true);
-          try {
-            await BudgetsService.delete({ id: editingBudget.id });
-            setIsModalVisible(false);
-            loadData();
-          } catch {
-            Alert.alert("Error", "Failed to delete budget.");
-          } finally {
-            setIsSaving(false);
-          }
-        },
-      },
-    ]);
-  };
-
-  if (isLoading)
+  if (isLoading && budgets.length === 0 && holidayPlans.length === 0) {
     return (
       <View style={styles.loading}>
         <ActivityIndicator size="small" color={colors.primary} />
       </View>
     );
+  }
 
   return (
     <View style={styles.container}>
-      <AppSectionHeader
-        title="Category Budgets 🔥"
-        actionTitle="+ Budget"
-        onActionPress={() => handleOpenModal()}
-      />
-      {budgets.length > 0 ? (
-        budgets.map((item) => {
-          const catTxs = transactions.filter(
-            (t) => t.category_id === item.category_id && t.type === "expense",
-          );
-          const spent = catTxs.reduce((sum, t) => sum + Math.abs(t.amount), 0);
-          const remaining = item.amount - spent;
-          const progress = item.amount > 0 ? spent / item.amount : 0;
+      <View
+        style={[
+          styles.subViewBar,
+          {
+            backgroundColor: colors.surfaceMuted,
+            borderRadius: radius.md,
+            marginBottom: spacing.md,
+          },
+        ]}
+      >
+        <TouchableOpacity
+          onPress={() => setActiveView("monthly")}
+          style={[
+            styles.subViewTab,
+            { borderRadius: radius.sm },
+            activeView === "monthly" && { backgroundColor: colors.surface },
+          ]}
+        >
+          <AppText
+            variant="caption"
+            weight="bold"
+            color={activeView === "monthly" ? "primary" : "textSecondary"}
+          >
+            Monthly Budgets
+          </AppText>
+        </TouchableOpacity>
 
-          let badgeVariant: "success" | "warning" | "danger" = "success";
-          let statusLabel = "On Track";
-          let statusIcon = <CheckCircle size={16} color={colors.success} />;
+        <TouchableOpacity
+          onPress={() => setActiveView("holiday")}
+          style={[
+            styles.subViewTab,
+            { borderRadius: radius.sm },
+            activeView === "holiday" && { backgroundColor: colors.surface },
+          ]}
+        >
+          <AppText
+            variant="caption"
+            weight="bold"
+            color={activeView === "holiday" ? "primary" : "textSecondary"}
+          >
+            Holiday Plans ({holidayPlans.length})
+          </AppText>
+        </TouchableOpacity>
+      </View>
 
-          if (progress > 1.0) {
-            badgeVariant = "danger";
-            statusLabel = "Over Budget";
-            statusIcon = <Flame size={16} color={colors.danger} />;
-          } else if (progress > 0.8) {
-            badgeVariant = "warning";
-            statusLabel = "Near Limit";
-            statusIcon = <AlertTriangle size={16} color={colors.warning} />;
-          }
-
-          return (
-            <TouchableOpacity
-              key={item.id}
-              onPress={() => handleOpenModal(item)}
-              activeOpacity={0.85}
-            >
-              <AppCard
-                variant="elevated"
-                accentBorder={badgeVariant}
-                style={styles.card}
+      {loadError ? (
+        <TouchableOpacity activeOpacity={0.8} onPress={reloadCurrentPeriod}>
+          <AppCard
+            variant="muted"
+            accentBorder="warning"
+            style={{ marginBottom: spacing.sm }}
+          >
+            <View style={styles.errorRow}>
+              <RefreshCw size={15} color={colors.warning} />
+              <AppText
+                variant="caption"
+                color="textSecondary"
+                style={{ flex: 1, marginLeft: 8 }}
               >
-                <View style={styles.cardHeader}>
-                  <AppText variant="cardTitle" weight="bold">
-                    {item.categories?.name || "Category"}
-                  </AppText>
-                  <View style={{ flexDirection: "row", alignItems: "center" }}>
-                    {statusIcon}
-                    <AppText
-                      variant="caption"
-                      weight="bold"
-                      color={badgeVariant}
-                      style={{ marginLeft: 4 }}
-                    >
-                      {statusLabel}
-                    </AppText>
-                  </View>
-                </View>
-                <View style={styles.pricingRow}>
-                  <View>
-                    <AppText variant="caption" color="textSecondary">
-                      Spent / Limit
-                    </AppText>
-                    <View
-                      style={{ flexDirection: "row", alignItems: "baseline" }}
-                    >
-                      <AmountText
-                        value={spent}
-                        showSign={false}
-                        weight="bold"
-                      />
-                      <AppText variant="body" color="textSecondary">
-                        {" "}
-                        of{" "}
-                      </AppText>
-                      <AmountText
-                        value={item.amount}
-                        showSign={false}
-                        style={{ color: colors.textSecondary }}
-                        weight="medium"
-                      />
-                    </View>
-                  </View>
-                  <View style={{ alignItems: "flex-end" }}>
-                    <AppText variant="caption" color="textSecondary">
-                      Remaining
-                    </AppText>
-                    <AmountText
-                      value={remaining}
-                      showSign={remaining < 0}
-                      type={remaining >= 0 ? "positive" : "negative"}
-                      weight="bold"
-                    />
-                  </View>
-                </View>
-                <AppProgressBar
-                  progress={progress}
-                  autoColor
-                  style={{ marginVertical: spacing.xs }}
-                />
-                <AppText variant="caption" color="textSecondary">
-                  {catTxs.length} transaction{catTxs.length === 1 ? "" : "s"}
-                </AppText>
-              </AppCard>
-            </TouchableOpacity>
-          );
-        })
+                {loadError} Tap to retry.
+              </AppText>
+            </View>
+          </AppCard>
+        </TouchableOpacity>
+      ) : null}
+
+      {activeView === "monthly" ? (
+        <View>
+          <MonthlyBudgetsControls
+            selectedMonth={selectedMonth}
+            selectedYear={selectedYear}
+            isCurrentPeriod={isCurrentPeriod}
+            scopeFilter={scopeFilter}
+            totals={totals}
+            hasBudgets={filteredBudgets.length > 0}
+            onStepMonth={handleStepMonth}
+            onChangeScopeFilter={setScopeFilter}
+          />
+
+          <AppSectionHeader
+            title="Monthly Budgets"
+            actionTitle="+ Budget"
+            onActionPress={() => {
+              setEditingBudget(null);
+              setIsBudgetModalVisible(true);
+            }}
+          />
+
+          {filteredBudgets.length > 0 ? (
+            filteredBudgets.map((item) => (
+              <BudgetCardItem
+                key={item.id}
+                budget={item}
+                usage={calculateBudgetUsage(item, transactions)}
+                selectedMonth={selectedMonth}
+                selectedYear={selectedYear}
+                onPress={() => {
+                  setEditingBudget(item);
+                  setIsBudgetModalVisible(true);
+                }}
+              />
+            ))
+          ) : (
+            <EmptyState
+              title={`No budgets for ${formatShortMonthYear(selectedMonth, selectedYear)}`}
+              description="Set category limits for this month to track fixed and variable spending."
+              buttonTitle="Add Budget"
+              onButtonPress={() => {
+                setEditingBudget(null);
+                setIsBudgetModalVisible(true);
+              }}
+            />
+          )}
+        </View>
       ) : (
-        <EmptyState
-          title="No budgets set"
-          description="Configure spending caps for monthly categories."
-          buttonTitle="Add Budget"
-          onButtonPress={() => handleOpenModal()}
+        <HolidayPlansSection
+          plans={holidayPlans}
+          affordabilityByPlanId={affordabilityByPlanId}
+          onCreatePlan={() => {
+            setEditingHolidayPlan(null);
+            setIsHolidayModalVisible(true);
+          }}
+          onEditPlan={(plan) => {
+            setEditingHolidayPlan(plan);
+            setIsHolidayModalVisible(true);
+          }}
         />
       )}
-      <Modal visible={isModalVisible} animationType="slide" transparent={true}>
-        <View style={styles.modalOverlay}>
-          <View
-            style={[
-              styles.modalContent,
-              { backgroundColor: colors.surface, borderColor: colors.border },
-            ]}
-          >
-            <View style={styles.modalHeader}>
-              <AppText variant="sectionTitle" weight="bold">
-                {editingBudget ? "Edit Budget" : "New Budget"}
-              </AppText>
-              {editingBudget && (
-                <TouchableOpacity
-                  onPress={handleDeleteBudget}
-                  style={{ padding: 4 }}
-                >
-                  <Trash2 color={colors.danger} size={20} />
-                </TouchableOpacity>
-              )}
-            </View>
-            {!editingBudget && (
-              <View style={{ marginBottom: spacing.md }}>
-                <AppText
-                  variant="caption"
-                  weight="bold"
-                  color="textSecondary"
-                  style={{ marginBottom: spacing.xs }}
-                >
-                  Category
-                </AppText>
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={{ gap: 8 }}
-                >
-                  {categories
-                    .filter((c) => !budgets.some((b) => b.category_id === c.id))
-                    .map((cat) => (
-                      <TouchableOpacity
-                        key={cat.id}
-                        style={[
-                          styles.chip,
-                          {
-                            backgroundColor:
-                              selectedCategory === cat.id
-                                ? colors.primary
-                                : colors.surfaceMuted,
-                            borderColor: colors.border,
-                            borderRadius: radius.md,
-                          },
-                        ]}
-                        onPress={() => setSelectedCategory(cat.id)}
-                      >
-                        <AppText
-                          variant="caption"
-                          weight="bold"
-                          color={
-                            selectedCategory === cat.id
-                              ? "white"
-                              : "textSecondary"
-                          }
-                        >
-                          {cat.name}
-                        </AppText>
-                      </TouchableOpacity>
-                    ))}
-                </ScrollView>
-              </View>
-            )}
-            <Input
-              label="Monthly Limit Target (£)"
-              placeholder="0.00"
-              keyboardType="numeric"
-              value={budgetAmount}
-              onChangeText={setBudgetAmount}
-            />
-            <View style={styles.modalButtons}>
-              <AppButton
-                title="Cancel"
-                variant="outline"
-                onPress={() => setIsModalVisible(false)}
-                style={{ flex: 1, marginRight: spacing.sm }}
-              />
-              <AppButton
-                title={editingBudget ? "Update" : "Create"}
-                onPress={handleSaveBudget}
-                isLoading={isSaving}
-                style={{ flex: 1 }}
-              />
-            </View>
-          </View>
-        </View>
-      </Modal>
+
+      <BudgetFormModal
+        visible={isBudgetModalVisible}
+        editingBudget={editingBudget}
+        selectedMonth={selectedMonth}
+        selectedYear={selectedYear}
+        categories={categories}
+        existingBudgetsForMonth={budgets}
+        onClose={() => setIsBudgetModalVisible(false)}
+        onSaved={reloadCurrentPeriod}
+      />
+
+      <HolidayPlanModal
+        visible={isHolidayModalVisible}
+        editingPlan={editingHolidayPlan}
+        selectedMonth={selectedMonth}
+        selectedYear={selectedYear}
+        categories={categories}
+        onClose={() => setIsHolidayModalVisible(false)}
+        onSaved={reloadCurrentPeriod}
+      />
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { marginBottom: 20 },
+  container: {
+    marginBottom: 20,
+  },
   loading: {
     paddingVertical: 40,
     justifyContent: "center",
     alignItems: "center",
   },
-  card: { marginBottom: 14, padding: 14 },
-  cardHeader: {
+  subViewBar: {
     flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 12,
+    padding: 4,
+    gap: 4,
   },
-  pricingRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-end",
-    marginBottom: 10,
-  },
-  modalOverlay: {
+  subViewTab: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.5)",
-    justifyContent: "flex-end",
-  },
-  modalContent: {
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    borderWidth: 1,
-    padding: 24,
-    paddingBottom: 40,
-  },
-  modalHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 20,
+    justifyContent: "center",
+    paddingVertical: 8,
   },
-  chip: { paddingVertical: 8, paddingHorizontal: 12, borderWidth: 1 },
-  modalButtons: { flexDirection: "row", marginTop: 20 },
+  errorRow: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
 });
