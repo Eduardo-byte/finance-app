@@ -2983,3 +2983,35 @@ curl -s -m 8 -H "User-Agent: okhttp/4.12.0" -w "\nHTTP %{http_code}\n" https://l
 4. Tap **0% Transfer Simulator**, pick `Barclaycard 0% Balance Transfer`, choose `18m 0%`, and tap **Run 0% Transfer Comparison** to compare all 4 options and read the amber **Unconfirmed Assumptions** callout.
 5. Tap **+ Add Debt**, leave Creditor blank and tap **Save Debt** to confirm the inline validation error; optionally add a test debt, record a payment, mark paid off, and delete it.
 6. Switch to **Dark Mode** from the Dashboard and return to **Money Hub → Debts** to confirm crisp Dark Mode styling.
+
+
+
+---
+
+## 2026-12-08 — Phase 11, Milestone 11.3: Modular `TransactionForm.tsx` & `TransactionsScreen.tsx` (<500 Lines) With Splits, Transfers, Refunds & Responsibilities
+
+### What Was Changed
+
+- **Frontend (`finance-app`, branch `feat/11.3-modular-transactions-splits-transfers`):**
+  - Expanded `src/services/transactions/transactions.ts` with full typed payloads (`expense | income | transfer | refund`, `responsibility_type`, `paid_by_id`, `allocation_mode`, `allocations`, `transfer_to_account_id`, `status`, and 3-way `scope`).
+  - Added pure helpers in `src/utils/transactionFormatting.ts` (BST-safe local date formatting/parsing, `Rule F5` transfer exclusion & refund netting, 9-pill filtering, UTC date grouping, and penny-exact validation) plus custom hooks `src/hooks/useTransactionsLedger.ts` and `src/hooks/useTransactionForm.ts` (fixing the async-account form wipe bug).
+  - Refactored `TransactionForm.tsx` (`755` → `350` lines) and `TransactionsScreen.tsx` (`580` → `377` lines) using modular components (`CoupleSplitSelector.tsx`, `TransferFields.tsx`, `AccountCategoryPickers.tsx`, `TransactionFilterBar.tsx`, `TransactionRowItem.tsx`), fixing UK BST date shifts, `$` → `£` account balances, double top safe-area inset, validation error auto-scroll, and keeping `useRefreshOnAiMutation` wired.
+  - Added `src/tests/transactionsV2.spec.ts`, marked `[x] Milestone 11.3` in `DOCS/PRD.md`, and committed 8 visually audited `Pixel_10_Pro` screenshots under `DOCS/ED-docs/cadence-prd/tests/milestone-11-3/`.
+- **Backend (`finance-app-backend`, branch `feat/11.3-modular-transactions-splits-transfers`):**
+  - Zero backend source changes required — existing Phases 2 & 3 `TransactionsModule` verified live (`9/9` PASS, `0` leftover QA rows).
+
+### Verification Result
+
+- **Frontend Phase 1:** `npx tsc --noEmit` (`0`), `npm test` (`19/19` suites, `86/86` tests), `npx expo lint` (`0`), Android Metro bundle (`2,883` modules, `0` errors).
+- **Live Verification:** 8 visually audited `Pixel_10_Pro` screenshots (Flush Light Ledger, Transfers Filter, New Transaction Top, Empty-Amount Validation Auto-Scroll, Couple Splits & GBP Accounts, Transfer Same-Account Guard, Live Persisted Pending Split + Refund, Flush Dark Mode), `0` `adb logcat` uncaught JS exceptions, `0` leftover QA records, and `9/9` live backend `phase-3` checks PASS.
+
+### How to Test the Changes on the Frontend as a Software User and Human
+
+1. Open Cadence and tap **Transactions** on the bottom tab bar.
+2. Verify the monthly summary (`Income`, `Expenses`, `Net Balance`) excludes internal transfers and nets refunds (with the grey footnote below the totals), and inspect Transfer (`From → To`), Refund (`+£`), 3-way privacy (`Shared | Household | Private`), `Pending`, and `Agreed` / `Split` badges on rows.
+3. Test the search box and horizontal filter pills (**All**, **Expenses**, **Income**, **Transfers**, **Refunds**, **Pending**, **Shared**, **Household**, **Private**).
+4. Tap **`+`** to open **New Transaction**:
+   - Tap **Save Transaction** with an empty amount to confirm auto-scroll to the red `"Enter a valid amount of at least £0.01."` banner.
+   - Switch to **Transfer** and pick the same account in both **From Account** and **To Account** to confirm the red same-account guard.
+   - Switch to **Expense**, enter `£12.00` + a note, pick **Pending**, scroll to **Couple Responsibility & Splits**, test **Reimbursable Split** (`50 / 50`) and **Custom £** live remainder, save, verify it appears under Today, then tap it to open **Edit Transaction** and delete it cleanly.
+5. Toggle **Dark Mode** from the Dashboard and return to **Transactions** to confirm crisp Dark Mode contrast.

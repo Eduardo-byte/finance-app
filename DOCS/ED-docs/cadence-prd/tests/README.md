@@ -1,9 +1,9 @@
-# Cadence Frontend — Master PRD Proof-of-Work Evidence Index (Phases 0–11.2)
+# Cadence Frontend — Master PRD Proof-of-Work Evidence Index (Phases 0–11.3)
 
 - **Updated:** 2026-12-08
-- **Completed PRD Scope Covered:** All shipped frontend milestones across **Part A (`Phases 0–2`)**, **Part B2 (`Phase 9B` AI Copilot)**, and **Part C (`Phase 10` `10.1–10.5` + `Phase 11` `11.1`, `11.1B` & `11.2`)**
-- **Automated Gate (`finance-app`):** `npx tsc --noEmit` (`0` errors) · Jest **`18/18` suites (`79/79` tests)** · `npx expo lint` (`0` errors) · Android Metro bundle (`2,876` modules, `0` errors)
-- **Live Android Emulator Gate (`Pixel_10_Pro` / `emulator-5554`):** **38 visually verified live screenshots** across Light & Dark themes, happy + error/retry negative states, and **`0` uncaught JS exceptions** in `adb logcat`
+- **Completed PRD Scope Covered:** All shipped frontend milestones across **Part A (`Phases 0–2`)**, **Part B2 (`Phase 9B` AI Copilot)**, and **Part C (`Phase 10` `10.1–10.5` + `Phase 11` `11.1`, `11.1B`, `11.2` & `11.3`)**
+- **Automated Gate (`finance-app`):** `npx tsc --noEmit` (`0` errors) · Jest **`19/19` suites (`86/86` tests)** · `npx expo lint` (`0` errors) · Android Metro bundle (`2,883` modules, `0` errors)
+- **Live Android Emulator Gate (`Pixel_10_Pro` / `emulator-5554`):** **46 visually verified live screenshots** across Light & Dark themes, happy + error/retry negative states, and **`0` uncaught JS exceptions** in `adb logcat`
 
 ---
 
@@ -17,6 +17,7 @@
 | **`milestone-11-1`** | Part C (`11.1`) — Financial Calendar (`Month \| Week \| Timeline`), Daily Projected Balances, All 13 Event Types, Planned Event Modal & Validation, Recurring Bills (`Pay Now`), Income Sources & Dark Mode | `8` PNGs | `0` JS errors | [`milestone-11-1-evidence.md`](./milestone-11-1/milestone-11-1-evidence.md) |
 | **`milestone-11-1b`** | Part C (`11.1B`) — Local Ollama Chat Reliability, Installed-First Model Chips, Zero Blank Bubbles (`gemma4:latest` Live GBP Facts) & Honest `503` Uninstalled-Model Error Bubble | `3` PNGs | `0` JS errors | [`milestone-11-1b-evidence.md`](./milestone-11-1b/milestone-11-1b-evidence.md) |
 | **`milestone-11-2`** | Part C (`11.2`) — Debt Management (`DebtsTab`), Revolving vs Fixed-Term Grouping, 0% Promo Deadlines, Payoff Milestones, Record Payment / Mark Paid Off & Interactive 0% Balance Transfer Simulator | `8` PNGs | `0` JS errors | [`milestone-11-2-evidence.md`](./milestone-11-2/milestone-11-2-evidence.md) |
+| **`milestone-11-3`** | Part C (`11.3`) — Modular `TransactionsScreen` & `TransactionForm` (<500L), 4-Type Switcher (`Expense \| Income \| Transfer \| Refund`), Couple Responsibilities & Splits, 3-Way Privacy, Pending/Posted, Transfer Exclusion & Refund Netting | `8` PNGs | `0` JS errors | [`milestone-11-3-evidence.md`](./milestone-11-3/milestone-11-3-evidence.md) |
 
 ---
 

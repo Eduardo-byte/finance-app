@@ -1,31 +1,36 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useEffect, useRef } from "react";
 import {
   View,
-  Text,
   StyleSheet,
   Modal,
   TouchableOpacity,
   ScrollView,
-  Alert,
   Platform,
 } from "react-native";
 import DateTimePicker from "@react-native-community/datetimepicker";
-import { Trash2, Calendar, Plus } from "lucide-react-native";
+import { AlertCircle, Calendar, Trash2, X } from "lucide-react-native";
 import { Input } from "../ui/Input";
-import { Button } from "../ui/Button";
-import { AccountsService } from "../../services/accounts/accounts";
-import { CategoriesService } from "../../services/categories/categories";
-import { ExpenseNaturesService } from "../../services/categories/expenseNatures";
-import { TransactionsService } from "../../services/transactions/transactions";
-import { dedupeNamedOptions } from "../../utils/dedupeOptions";
-import AppLogger from "../../utils/logger";
+import { AppButton } from "../ui/AppButton";
+import { AppText } from "../ui/AppText";
+import { ChipOptionGroup } from "../ui/ChipOptionGroup";
+import { TransactionRecord } from "../../services/transactions/transactions";
+import {
+  TRANSACTION_SCOPE_OPTIONS,
+  TRANSACTION_STATUS_OPTIONS,
+  TRANSACTION_TYPE_OPTIONS,
+  formatDisplayDate,
+} from "../../utils/transactionFormatting";
+import { useTransactionForm } from "../../hooks/useTransactionForm";
 import { useAppTheme } from "../../theme";
+import { TransferFields } from "./TransferFields";
+import { AccountCategoryPickers } from "./AccountCategoryPickers";
+import { CoupleSplitSelector } from "./CoupleSplitSelector";
 
 interface TransactionFormProps {
   isVisible: boolean;
   onClose: () => void;
   onSuccess: () => void;
-  initialData?: any;
+  initialData?: TransactionRecord | null;
 }
 
 export const TransactionForm = ({
@@ -34,518 +39,257 @@ export const TransactionForm = ({
   onSuccess,
   initialData,
 }: TransactionFormProps) => {
-  const [amount, setAmount] = useState("");
-  const [note, setNote] = useState("");
-  const [type, setType] = useState<"income" | "expense">("expense");
-  const [nature, setNature] = useState("one-off");
-  const [accounts, setAccounts] = useState<any[]>([]);
-  const [selectedAccount, setSelectedAccount] = useState("");
-  const [categories, setCategories] = useState<any[]>([]);
-  const [selectedCategory, setSelectedCategory] = useState("");
-  const [isAddingCategory, setIsAddingCategory] = useState(false);
-  const [newCategoryName, setNewCategoryName] = useState("");
-  const [natures, setNatures] = useState<any[]>([]);
-  const [isAddingNature, setIsAddingNature] = useState(false);
-  const [newNatureName, setNewNatureName] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
-  const [date, setDate] = useState(new Date());
-  const [showDatePicker, setShowDatePicker] = useState(false);
-  const [isHidden, setIsHidden] = useState(false);
-
-  const { colors, isDarkMode } = useAppTheme();
-  const themeCardBg = colors.surface;
-  const themeBorder = colors.border;
-  const themeTextColor = colors.textPrimary;
-  const themeMutedText = colors.textSecondary;
-
-  const fetchAccounts = useCallback(async () => {
-    try {
-      const data = await AccountsService.getAll();
-      if (data) {
-        setAccounts(data);
-        if (!initialData && data.length > 0) setSelectedAccount(data[0].id);
-      }
-    } catch (error) {
-      console.error("Error fetching accounts:", error);
-    }
-  }, [initialData]);
-
-  const fetchCategories = useCallback(async () => {
-    try {
-      const data = await CategoriesService.getAll();
-      if (data) {
-        const sortedCategories = [...data].sort((a, b) =>
-          a.name.localeCompare(b.name),
-        );
-        setCategories(sortedCategories);
-        if (!initialData && sortedCategories.length > 0)
-          setSelectedCategory(sortedCategories[0].id);
-      }
-    } catch (error) {
-      console.error("Error fetching categories:", error);
-    }
-  }, [initialData]);
-
-  const fetchNatures = useCallback(async () => {
-    try {
-      const data = await ExpenseNaturesService.getAll();
-      if (data) {
-        const uniqueNatures = dedupeNamedOptions(data);
-        setNatures(uniqueNatures);
-        if (!initialData && uniqueNatures.length > 0) {
-          const hasOneOff = uniqueNatures.some((n) => n.name === "one-off");
-          setNature(hasOneOff ? "one-off" : uniqueNatures[0].name);
-        }
-      }
-    } catch (error) {
-      console.error("Error fetching natures:", error);
-    }
-  }, [initialData]);
+  const { colors, spacing, radius } = useAppTheme();
+  const form = useTransactionForm({ isVisible, initialData, onClose, onSuccess });
+  const scrollViewRef = useRef<ScrollView>(null);
 
   useEffect(() => {
-    if (isVisible) {
-      fetchAccounts();
-      fetchCategories();
-      fetchNatures();
+    if (form.formError) {
+      scrollViewRef.current?.scrollTo({ y: 0, animated: true });
     }
-  }, [isVisible, fetchAccounts, fetchCategories, fetchNatures]);
-
-  useEffect(() => {
-    if (initialData) {
-      setAmount(Math.abs(initialData.amount).toString());
-      setNote(initialData.note || "");
-      setType(initialData.type);
-      setNature(initialData.expense_nature || "one-off");
-      setSelectedAccount(initialData.account_id);
-      setSelectedCategory(initialData.category_id || "");
-      setIsHidden(initialData.is_hidden || false);
-      if (initialData.date) {
-        setDate(new Date(initialData.date));
-      }
-    } else {
-      setAmount("");
-      setNote("");
-      setType("expense");
-      setNature("one-off");
-      setIsHidden(false);
-      setDate(new Date());
-      if (accounts.length > 0) setSelectedAccount(accounts[0].id);
-    }
-  }, [initialData, isVisible, accounts]);
-
-  const handleAddNature = async () => {
-    if (!newNatureName.trim()) return;
-
-    setIsLoading(true);
-    try {
-      const data = await ExpenseNaturesService.create({
-        name: newNatureName.trim().toLowerCase(),
-      });
-      if (data) {
-        setNatures((prev) =>
-          [...prev, data].sort((a, b) => a.name.localeCompare(b.name)),
-        );
-        setNature(data.name);
-        setNewNatureName("");
-        setIsAddingNature(false);
-      }
-    } catch (err: any) {
-      Alert.alert("Error", err.message);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleAddCategory = async () => {
-    if (!newCategoryName.trim()) return;
-
-    setIsLoading(true);
-    try {
-      const data = await CategoriesService.create({
-        name: newCategoryName.trim(),
-        type,
-      });
-      if (data) {
-        setCategories((prev) =>
-          [...prev, data].sort((a, b) => a.name.localeCompare(b.name)),
-        );
-        setSelectedCategory(data.id);
-        setNewCategoryName("");
-        setIsAddingCategory(false);
-      }
-    } catch (err: any) {
-      Alert.alert("Error", err.message);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const onDateChange = (event: any, selectedDate?: Date) => {
-    const currentDate = selectedDate || date;
-    setShowDatePicker(Platform.OS === "ios");
-    setDate(currentDate);
-  };
-
-  const handleSubmit = async () => {
-    if (!amount || !selectedAccount) {
-      Alert.alert("Error", "Please enter an amount and select an account");
-      return;
-    }
-
-    const formattedDate = date.toISOString().split("T")[0];
-
-    setIsLoading(true);
-    try {
-      const transactionData: any = {
-        amount: parseFloat(amount),
-        type,
-        expense_nature: nature,
-        account_id: selectedAccount,
-        category_id: selectedCategory || null,
-        note,
-        date: formattedDate,
-        is_hidden: isHidden,
-      };
-
-      AppLogger.info("Submitting transaction:", transactionData);
-
-      if (initialData) {
-        await TransactionsService.update({
-          id: initialData.id,
-          ...transactionData,
-        });
-      } else {
-        await TransactionsService.create(transactionData);
-      }
-      onSuccess();
-      onClose();
-    } catch (error: any) {
-      Alert.alert("Error", error.message);
-    }
-    setIsLoading(false);
-  };
-
-  const handleDelete = async () => {
-    if (!initialData) return;
-
-    Alert.alert(
-      "Delete Transaction",
-      "Are you sure you want to delete this transaction?",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Delete",
-          style: "destructive",
-          onPress: async () => {
-            setIsLoading(true);
-            try {
-              await TransactionsService.delete({ id: initialData.id });
-              onSuccess();
-              onClose();
-            } catch (error: any) {
-              Alert.alert("Error", error.message);
-            }
-            setIsLoading(false);
-          },
-        },
-      ],
-    );
-  };
+  }, [form.formError]);
 
   return (
-    <Modal visible={isVisible} animationType="slide" transparent={true}>
-      <View style={styles.modalContainer}>
+    <Modal
+      visible={isVisible}
+      animationType="slide"
+      transparent
+      onRequestClose={onClose}
+    >
+      <View style={styles.backdrop}>
         <View
           style={[
-            styles.modalContent,
-            { backgroundColor: themeCardBg, borderColor: themeBorder },
+            styles.sheet,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+              borderTopLeftRadius: radius.xl,
+              borderTopRightRadius: radius.xl,
+              padding: spacing.lg,
+            },
           ]}
         >
           <View style={styles.header}>
-            <Text style={[styles.title, { color: themeTextColor }]}>
+            <TouchableOpacity
+              onPress={onClose}
+              style={styles.iconAction}
+              accessibilityLabel="Close transaction form"
+            >
+              <X size={20} color={colors.textSecondary} />
+            </TouchableOpacity>
+            <AppText variant="sectionTitle" weight="bold">
               {initialData ? "Edit Transaction" : "New Transaction"}
-            </Text>
-            {initialData && (
+            </AppText>
+            {initialData ? (
               <TouchableOpacity
-                onPress={handleDelete}
-                style={styles.deleteButton}
+                onPress={form.handleDelete}
+                style={styles.iconAction}
+                accessibilityLabel="Delete transaction"
               >
-                <Trash2 color="#ef4444" size={20} />
+                <Trash2 size={20} color={colors.danger} />
               </TouchableOpacity>
+            ) : (
+              <View style={styles.iconAction} />
             )}
           </View>
 
-          <ScrollView>
+          <ScrollView
+            ref={scrollViewRef}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{ paddingBottom: spacing.lg }}
+          >
+            {form.formError ? (
+              <View
+                style={[
+                  styles.errorBanner,
+                  {
+                    backgroundColor: colors.surfaceMuted,
+                    borderColor: colors.danger,
+                    borderRadius: radius.md,
+                  },
+                ]}
+              >
+                <AlertCircle size={16} color={colors.danger} />
+                <AppText
+                  variant="caption"
+                  weight="semibold"
+                  color="danger"
+                  style={{ flex: 1 }}
+                >
+                  {form.formError}
+                </AppText>
+              </View>
+            ) : null}
+
             <View
               style={[
-                styles.typeContainer,
-                { backgroundColor: isDarkMode ? "#1e293b" : "#f1f5f9" },
+                styles.typeBar,
+                { backgroundColor: colors.surfaceMuted, borderRadius: radius.md },
               ]}
             >
-              <TouchableOpacity
-                style={[
-                  styles.typeButton,
-                  type === "expense" && styles.typeButtonActive,
-                ]}
-                onPress={() => setType("expense")}
-              >
-                <Text
-                  style={[
-                    styles.typeText,
-                    type === "expense" && styles.typeTextActive,
-                  ]}
-                >
-                  Expense
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[
-                  styles.typeButton,
-                  type === "income" && styles.typeButtonActive,
-                ]}
-                onPress={() => setType("income")}
-              >
-                <Text
-                  style={[
-                    styles.typeText,
-                    type === "income" && styles.typeTextActive,
-                  ]}
-                >
-                  Income
-                </Text>
-              </TouchableOpacity>
+              {TRANSACTION_TYPE_OPTIONS.map((option) => {
+                const isSelected = form.type === option.value;
+                return (
+                  <TouchableOpacity
+                    key={option.value}
+                    style={[
+                      styles.typePill,
+                      {
+                        borderRadius: radius.sm,
+                        backgroundColor: isSelected
+                          ? colors.primary
+                          : "transparent",
+                      },
+                    ]}
+                    onPress={() => form.handleSelectType(option.value)}
+                    activeOpacity={0.75}
+                  >
+                    <AppText
+                      variant="caption"
+                      weight="semibold"
+                      color={isSelected ? "white" : "textSecondary"}
+                    >
+                      {option.label}
+                    </AppText>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
 
             <Input
-              label="Amount"
+              label="Amount (£)"
               placeholder="0.00"
-              keyboardType="numeric"
-              value={amount}
-              onChangeText={setAmount}
+              keyboardType="decimal-pad"
+              value={form.amountText}
+              onChangeText={form.setAmountText}
             />
 
             <Input
               label="Note"
-              placeholder="What was this for?"
-              value={note}
-              onChangeText={setNote}
+              placeholder={
+                form.type === "transfer"
+                  ? "e.g. Monthly savings top-up"
+                  : "What was this for?"
+              }
+              value={form.note}
+              onChangeText={form.setNote}
             />
 
-            <View style={styles.section}>
-              <Text style={[styles.label, { color: themeTextColor }]}>
+            <View style={{ marginTop: spacing.sm }}>
+              <AppText
+                variant="label"
+                weight="semibold"
+                color="textSecondary"
+                style={{ marginBottom: 6 }}
+              >
                 Date
-              </Text>
+              </AppText>
               <TouchableOpacity
                 style={[
-                  styles.dateSelector,
-                  { backgroundColor: themeCardBg, borderColor: themeBorder },
+                  styles.dateButton,
+                  {
+                    backgroundColor: colors.surface,
+                    borderColor: colors.border,
+                    borderRadius: radius.md,
+                  },
                 ]}
-                onPress={() => setShowDatePicker(true)}
+                onPress={() => form.setShowDatePicker(true)}
+                activeOpacity={0.75}
               >
-                <Calendar size={20} color="#64748b" />
-                <Text style={[styles.dateText, { color: themeTextColor }]}>
-                  {date.toLocaleDateString()}
-                </Text>
+                <Calendar size={18} color={colors.textSecondary} />
+                <AppText variant="body" color="textPrimary">
+                  {formatDisplayDate(form.date)}
+                </AppText>
               </TouchableOpacity>
-              {showDatePicker && (
+              {form.showDatePicker ? (
                 <DateTimePicker
-                  value={date}
+                  value={form.date}
                   mode="date"
                   display={Platform.OS === "ios" ? "spinner" : "default"}
-                  onChange={onDateChange}
+                  onChange={form.handleDateChange}
                 />
-              )}
-            </View>
-
-            <View style={styles.section}>
-              <TouchableOpacity
-                style={styles.privacyContainer}
-                onPress={() => setIsHidden(!isHidden)}
-              >
-                <View
-                  style={[
-                    styles.checkbox,
-                    { borderColor: themeBorder },
-                    isHidden && styles.checkboxChecked,
-                  ]}
-                >
-                  {isHidden && <View style={styles.checkboxInner} />}
-                </View>
-                <Text style={[styles.privacyText, { color: themeMutedText }]}>
-                  Hide from shared partners
-                </Text>
-              </TouchableOpacity>
-            </View>
-
-            <View style={styles.section}>
-              <View style={styles.labelContainer}>
-                <Text style={[styles.label, { color: themeTextColor }]}>
-                  Category
-                </Text>
-                <TouchableOpacity
-                  onPress={() => setIsAddingCategory(!isAddingCategory)}
-                >
-                  <Plus size={20} color="#10b981" />
-                </TouchableOpacity>
-              </View>
-
-              {isAddingCategory ? (
-                <View style={styles.addCategoryRow}>
-                  <Input
-                    placeholder="New category name"
-                    value={newCategoryName}
-                    onChangeText={setNewCategoryName}
-                    containerStyle={{ flex: 1, marginBottom: 0 }}
-                  />
-                  <Button
-                    title="Add"
-                    onPress={handleAddCategory}
-                    style={styles.addButton}
-                  />
-                </View>
               ) : null}
-
-              <View style={styles.categoryContainer}>
-                {categories.length > 0 ? (
-                  categories
-                    .filter((cat) => cat.type === type)
-                    .map((cat) => (
-                      <TouchableOpacity
-                        key={cat.id}
-                        style={[
-                          styles.categoryButton,
-                          {
-                            backgroundColor: themeCardBg,
-                            borderColor: themeBorder,
-                          },
-                          selectedCategory === cat.id &&
-                            styles.categoryButtonActive,
-                        ]}
-                        onPress={() => setSelectedCategory(cat.id)}
-                      >
-                        <Text
-                          style={[
-                            styles.categoryText,
-                            { color: themeMutedText },
-                            selectedCategory === cat.id &&
-                              styles.categoryTextActive,
-                          ]}
-                        >
-                          {cat.name}
-                        </Text>
-                      </TouchableOpacity>
-                    ))
-                ) : (
-                  <Text style={[styles.emptyText, { color: themeMutedText }]}>
-                    No categories found for this type.
-                  </Text>
-                )}
-              </View>
             </View>
 
-            {type === "expense" && (
-              <View style={styles.section}>
-                <View style={styles.labelContainer}>
-                  <Text style={[styles.label, { color: themeTextColor }]}>
-                    Nature of Expense
-                  </Text>
-                  <TouchableOpacity
-                    onPress={() => setIsAddingNature(!isAddingNature)}
-                  >
-                    <Plus size={20} color="#10b981" />
-                  </TouchableOpacity>
-                </View>
+            <ChipOptionGroup
+              label="Status"
+              options={TRANSACTION_STATUS_OPTIONS}
+              selectedValue={form.status}
+              onSelect={form.setStatus}
+            />
 
-                {isAddingNature ? (
-                  <View style={styles.addCategoryRow}>
-                    <Input
-                      placeholder="New nature name"
-                      value={newNatureName}
-                      onChangeText={setNewNatureName}
-                      containerStyle={{ flex: 1, marginBottom: 0 }}
-                    />
-                    <Button
-                      title="Add"
-                      onPress={handleAddNature}
-                      style={styles.addButton}
-                    />
-                  </View>
+            <ChipOptionGroup
+              label="Privacy Scope"
+              options={TRANSACTION_SCOPE_OPTIONS}
+              selectedValue={form.scope}
+              onSelect={form.handleSelectScope}
+            />
+
+            {form.type === "transfer" ? (
+              <TransferFields
+                accounts={form.accounts}
+                fromAccountId={form.selectedAccountId}
+                toAccountId={form.transferToAccountId}
+                onSelectFromAccount={form.handleSelectAccount}
+                onSelectToAccount={form.setTransferToAccountId}
+              />
+            ) : (
+              <>
+                <AccountCategoryPickers
+                  type={form.type}
+                  accounts={form.accounts}
+                  selectedAccountId={form.selectedAccountId}
+                  onSelectAccount={form.handleSelectAccount}
+                  categories={form.categories}
+                  selectedCategoryId={form.selectedCategoryId}
+                  onSelectCategory={form.setSelectedCategoryId}
+                  isAddingCategory={form.isAddingCategory}
+                  newCategoryName={form.newCategoryName}
+                  onToggleAddCategory={form.toggleAddCategory}
+                  onChangeNewCategoryName={form.setNewCategoryName}
+                  onCreateCategory={form.handleCreateCategory}
+                  natures={form.natures}
+                  selectedNature={form.selectedNature}
+                  onSelectNature={form.setSelectedNature}
+                  isAddingNature={form.isAddingNature}
+                  newNatureName={form.newNatureName}
+                  onToggleAddNature={form.toggleAddNature}
+                  onChangeNewNatureName={form.setNewNatureName}
+                  onCreateNature={form.handleCreateNature}
+                  isSavingOption={form.isSavingOption}
+                />
+
+                {form.type === "expense" || form.type === "refund" ? (
+                  <CoupleSplitSelector
+                    scope={form.scope}
+                    amountText={form.amountText}
+                    partnerId={form.partner?.id ?? null}
+                    partnerName={form.partner?.displayName ?? null}
+                    responsibilityType={form.responsibilityType}
+                    payerRole={form.payerRole}
+                    allocationMode={form.allocationMode}
+                    customMyShareText={form.customMyShareText}
+                    isEditing={Boolean(initialData)}
+                    hasEditedSplit={form.hasEditedSplit}
+                    onChangeResponsibility={form.handleSelectResponsibility}
+                    onChangePayerRole={form.setPayerRole}
+                    onChangeAllocationMode={form.setAllocationMode}
+                    onChangeCustomMyShare={form.setCustomMyShareText}
+                    onSwitchToShared={() => form.handleSelectScope("shared")}
+                  />
                 ) : null}
-
-                <View style={styles.natureContainer}>
-                  {natures.map((opt) => (
-                    <TouchableOpacity
-                      key={opt.id || opt.name}
-                      style={[
-                        styles.natureButton,
-                        {
-                          backgroundColor: themeCardBg,
-                          borderColor: themeBorder,
-                        },
-                        nature === opt.name && styles.natureButtonActive,
-                      ]}
-                      onPress={() => setNature(opt.name)}
-                    >
-                      <Text
-                        style={[
-                          styles.natureText,
-                          { color: themeMutedText },
-                          nature === opt.name && styles.natureTextActive,
-                        ]}
-                      >
-                        {opt.name.charAt(0).toUpperCase() + opt.name.slice(1)}
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              </View>
+              </>
             )}
 
-            <View style={styles.section}>
-              <Text style={[styles.label, { color: themeTextColor }]}>
-                Account
-              </Text>
-              {accounts.length > 0 ? (
-                accounts.map((acc) => (
-                  <TouchableOpacity
-                    key={acc.id}
-                    style={[
-                      styles.accountItem,
-                      {
-                        backgroundColor: themeCardBg,
-                        borderColor: themeBorder,
-                      },
-                      selectedAccount === acc.id && {
-                        borderColor: colors.primary,
-                        backgroundColor: isDarkMode ? "#052e16" : "#e6fbf4",
-                      },
-                    ]}
-                    onPress={() => setSelectedAccount(acc.id)}
-                  >
-                    <Text
-                      style={
-                        selectedAccount === acc.id
-                          ? styles.accountTextActive
-                          : [styles.accountText, { color: themeTextColor }]
-                      }
-                    >
-                      {acc.name} (${acc.balance.toFixed(2)})
-                    </Text>
-                  </TouchableOpacity>
-                ))
-              ) : (
-                <Text style={[styles.emptyText, { color: themeMutedText }]}>
-                  No accounts found. Please add one first.
-                </Text>
-              )}
+            <View style={{ marginTop: spacing.lg, gap: spacing.sm }}>
+              <AppButton
+                title={initialData ? "Save Changes" : "Save Transaction"}
+                onPress={form.handleSubmit}
+                isLoading={form.isSubmitting}
+              />
+              <AppButton title="Cancel" onPress={onClose} variant="outline" />
             </View>
-
-            <Button
-              title="Save Transaction"
-              onPress={handleSubmit}
-              isLoading={isLoading}
-            />
-            <Button title="Cancel" onPress={onClose} variant="outline" />
           </ScrollView>
         </View>
       </View>
@@ -554,202 +298,53 @@ export const TransactionForm = ({
 };
 
 const styles = StyleSheet.create({
-  modalContainer: {
+  backdrop: {
     flex: 1,
     justifyContent: "flex-end",
     backgroundColor: "rgba(0,0,0,0.5)",
   },
-  modalContent: {
-    backgroundColor: "#ffffff",
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    padding: 24,
-    maxHeight: "90%",
-    borderWidth: 1,
-    borderColor: "#cbd5e1",
+  sheet: {
+    maxHeight: "92%",
+    borderTopWidth: 1,
   },
   header: {
     flexDirection: "row",
-    justifyContent: "center",
     alignItems: "center",
-    marginBottom: 20,
-    position: "relative",
+    justifyContent: "space-between",
+    marginBottom: 14,
   },
-  title: {
-    fontSize: 20,
-    fontWeight: "bold",
-    textAlign: "center",
-    color: "#0f172a",
+  iconAction: {
+    width: 36,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  deleteButton: {
-    position: "absolute",
-    right: 0,
-    padding: 4,
-  },
-  typeContainer: {
+  errorBanner: {
     flexDirection: "row",
-    marginBottom: 20,
-    backgroundColor: "#f1f5f9",
-    borderRadius: 8,
-    padding: 4,
+    alignItems: "center",
+    gap: 8,
+    padding: 10,
+    borderWidth: 1,
+    marginBottom: 12,
   },
-  typeButton: {
+  typeBar: {
+    flexDirection: "row",
+    padding: 4,
+    marginBottom: 8,
+  },
+  typePill: {
     flex: 1,
     paddingVertical: 10,
     alignItems: "center",
-    borderRadius: 6,
-  },
-  typeButtonActive: {
-    backgroundColor: "#10b981",
-  },
-  typeText: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#64748b",
-  },
-  typeTextActive: {
-    color: "#ffffff",
-  },
-  section: {
-    marginVertical: 12,
-  },
-  label: {
-    fontSize: 14,
-    fontWeight: "500",
-    color: "#475569",
-    marginBottom: 8,
-  },
-  natureContainer: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-  },
-  natureButton: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: "#cbd5e1",
-    marginRight: 8,
-    marginBottom: 8,
-    backgroundColor: "#ffffff",
-  },
-  natureButtonActive: {
-    backgroundColor: "#10b981",
-    borderColor: "#10b981",
-  },
-  natureText: {
-    fontSize: 12,
-    color: "#64748b",
-  },
-  natureTextActive: {
-    color: "#ffffff",
-  },
-  accountItem: {
-    padding: 12,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "#cbd5e1",
-    marginBottom: 8,
-    backgroundColor: "#ffffff",
-  },
-  accountItemActive: {
-    borderColor: "#10b981",
-    backgroundColor: "#eff6ff",
-  },
-  accountText: {
-    color: "#1e293b",
-  },
-  accountTextActive: {
-    color: "#10b981",
-    fontWeight: "600",
-  },
-  dateSelector: {
-    flexDirection: "row",
-    alignItems: "center",
-    padding: 12,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "#cbd5e1",
-    backgroundColor: "#ffffff",
-    gap: 8,
-  },
-  dateText: {
-    fontSize: 16,
-    color: "#1e293b",
-  },
-  privacyContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    paddingVertical: 4,
-  },
-  privacyText: {
-    fontSize: 14,
-    color: "#475569",
-  },
-  checkbox: {
-    width: 20,
-    height: 20,
-    borderRadius: 4,
-    borderWidth: 2,
-    borderColor: "#cbd5e1",
     justifyContent: "center",
-    alignItems: "center",
+    minHeight: 40,
   },
-  checkboxChecked: {
-    borderColor: "#10b981",
-    backgroundColor: "#10b981",
-  },
-  checkboxInner: {
-    width: 10,
-    height: 10,
-    borderRadius: 2,
-    backgroundColor: "#ffffff",
-  },
-  labelContainer: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 8,
-  },
-  addCategoryRow: {
+  dateButton: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    marginBottom: 12,
-  },
-  addButton: {
-    paddingHorizontal: 16,
-    height: 48,
-    justifyContent: "center",
-  },
-  categoryContainer: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-  },
-  categoryButton: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 16,
+    padding: 12,
     borderWidth: 1,
-    borderColor: "#cbd5e1",
-    marginRight: 8,
-    marginBottom: 8,
-    backgroundColor: "#ffffff",
-  },
-  categoryButtonActive: {
-    backgroundColor: "#10b981",
-    borderColor: "#10b981",
-  },
-  categoryText: {
-    fontSize: 12,
-    color: "#64748b",
-  },
-  categoryTextActive: {
-    color: "#ffffff",
-  },
-  emptyText: {
-    color: "#94a3b8",
-    fontStyle: "italic",
+    minHeight: 46,
   },
 });

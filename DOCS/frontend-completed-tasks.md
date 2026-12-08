@@ -3405,3 +3405,47 @@ cd /Users/eduardobrito/Desktop/finance-app-backend && npm test
 7. **Test the negative validation case:** Tap **+ Add Debt**, scroll down and tap **Save Debt** without typing a creditor name — confirm a clear red error box (`"Enter a creditor or lender name."`) appears without crashing.
 8. Create a temporary test debt (e.g. `Test Card`, `£300`, `24.9% APR`), tap **Record Payment** on it to record a `£50` overpayment (confirming the balance drops to `£250`), tap **Paid Off** to move it to **Paid Off** history, then tap the trash icon to delete it cleanly.
 9. Toggle **Dark Mode** from the Dashboard moon icon and return to **Money Hub → Debts** to confirm high-contrast Dark Mode readability.
+
+
+
+---
+
+## 2026-12-08 — Phase 11, Milestone 11.3: Modular `TransactionForm.tsx` & `TransactionsScreen.tsx` (<500 Lines) With Splits, Transfers, Refunds & Responsibilities
+
+### What Was Changed
+
+- **Typed Transactions Service, Pure Helpers & Custom Hooks (`src/services/transactions/transactions.ts`, `src/utils/transactionFormatting.ts`, `src/hooks/useTransactionsLedger.ts`, `src/hooks/useTransactionForm.ts`):**
+  - Expanded `TransactionsService` with full typed support for `TransactionType` (`expense | income | transfer | refund`), `ResponsibilityType` (`personal | agreed_responsibility | reimbursable_split`), `AllocationMode` (`mine | equal_split | partner | custom`), `TransactionScope` (`shared | household | private`), `TransactionStatus` (`posted | pending`), `paid_by_id`, `allocations`, and `transfer_to_account_id`.
+  - Built deterministic helpers in `transactionFormatting.ts`: BST-safe local `YYYY-MM-DD` formatting/parsing (`formatLocalYmd`, `parseYmdToLocalDate`), `Rule F5` monthly summary calculation (excluding `transfer` rows and netting `refund` rows cleanly against expenses), UTC-safe date-section grouping, 9-pill filtering + full-text search, and `validateAndBuildTransactionPayload()` (enforcing `>= £0.01`, destination != source on transfers, private-cannot-split guard, and exact integer-pence custom split math).
+  - Extracted `useTransactionsLedger.ts` (day-1 clamped month stepper, loading/error/retry state, search/filter state) and `useTransactionForm.ts` (fixing the legacy async-account form wipe bug by excluding `accounts` from the reset effect, loading linked partner via `HouseholdService.getHousehold()`, and triggering `useFinanceRefreshStore.getState().triggerRefresh("transactions")` on create/update/delete).
+- **Modular Transaction UI (`src/components/transactions/` & `src/screens/transactions/TransactionsScreen.tsx`, every `.tsx` strictly `<380` lines, zero emojis, zero `$`, zero `supabase.from()`):**
+  - Created `CoupleSplitSelector.tsx` (`249` lines), `TransferFields.tsx` (`205` lines), `AccountCategoryPickers.tsx` (`349` lines), `TransactionFilterBar.tsx` (`129` lines), and `TransactionRowItem.tsx` (`244` lines).
+  - Refactored `TransactionForm.tsx` from `755` lines down to `350` lines (with auto-scroll to top on inline validation error) and `TransactionsScreen.tsx` from `580` lines down to `377` lines (fixing the double top safe-area gap and preserving `useRefreshOnAiMutation`).
+- **Tests & Proof-of-Work Evidence:**
+  - Added `src/tests/transactionsV2.spec.ts` covering service CRUD, BST date safety, `Rule F5` summaries, filters, validation edge cases, and structural guards.
+  - Marked `[x] Milestone 11.3` in `DOCS/PRD.md` and committed 8 visually audited `Pixel_10_Pro` screenshots + evidence report under `DOCS/ED-docs/cadence-prd/tests/milestone-11-3/`.
+
+### Tests Run & Verification Result
+
+- `npx tsc --noEmit`: **PASS** (`0` errors)
+- `npm test`: **PASS** (`19/19` suites, `86/86` tests, `0` skipped)
+- `npx expo lint`: **PASS** (`0` errors, `0` warnings in Milestone 11.3 files)
+- `npx expo export --platform android`: **PASS** (`2,883` modules bundled, `0` errors)
+- **Live `Pixel_10_Pro` Verification:** 8 visually audited screenshots (`Flush Light Ledger`, `Transfers Filter`, `New Transaction Top`, `Empty Amount Validation Auto-Scroll`, `Couple Splits & GBP Accounts`, `Transfer Mode Same-Account Guard`, `Live Persisted Pending Split + Refund`, `Flush Dark Mode`), `0` uncaught JS exceptions in `adb logcat`, live create → edit → delete teardown (`0` leftover QA rows), and backend `phase-3` live verification (`9/9` PASS, `0` leftover QA records).
+
+### How to Test the Changes on the Frontend as a Software User and Human
+
+1. Open Cadence on your phone or Android emulator and tap the **Transactions** tab at the bottom.
+2. Check the top summary strip under the month selector (`December 2026`): confirm **Income**, **Expenses**, and **Net Balance** show clean UK GBP (`£`) totals with a footnote underneath whenever transfers are excluded or refunds are netted (e.g. `3 internal transfers excluded · £32.50 in refunds netted`).
+3. Scroll through your ledger rows and verify distinct icons and badges:
+   - **Transfers** show a teal double-arrow icon, `From Account → To Account` subtitle, and neutral `£` amount labeled `Transfer`.
+   - **Refunds** show a teal circular arrow icon and positive `+£` credit labeled `Refund`.
+   - Each row clearly displays its 3-way privacy badge (**Shared**, **Household**, or **Private**), plus **Pending** and **Agreed** / **Split** chips when applicable.
+4. Type a merchant, category, or account name into the search bar and tap across the horizontal filter pills (**All**, **Expenses**, **Income**, **Transfers**, **Refunds**, **Pending**, **Shared**, **Household**, **Private**) to confirm instant filtering.
+5. Tap the green **`+`** button to open **New Transaction** and verify:
+   - The 4-way type bar (**Expense | Income | Transfer | Refund**) at the top, UK `£` balances on every account (no `$` anywhere), `Status` (**Posted | Pending**), and 3-way `Privacy Scope` (**Shared | Household | Private**).
+   - **Test negative validation #1:** Scroll down and tap **Save Transaction** without entering an amount — confirm the sheet smoothly scrolls back to the top and displays the red banner `"Enter a valid amount of at least £0.01."`.
+   - **Test Transfer mode & negative validation #2:** Tap **Transfer**, confirm **From Account** and **To Account** pickers appear with GBP balances, then tap the same account in both lists — confirm a red border and `"Destination account must be different from the source account."` warning appear immediately.
+   - **Test Couple Responsibility & Splits:** Switch back to **Expense**, enter an amount (e.g. `£12.00`), type a note, choose **Pending**, scroll to **Couple Responsibility & Splits**, tap **Reimbursable Split** (confirm it auto-selects `50 / 50` and shows Monica's name under `Paid By` and `Cost Split`), and also tap **Custom £** to preview the live auto-calculated partner remainder.
+   - Save the test transaction, verify it appears under **Today** with `Pending` and `Split` pills, tap it to open **Edit Transaction**, then tap the red trash icon and confirm **Delete** so no test data is left behind.
+6. Switch to **Dark Mode** via the moon icon on Dashboard and return to **Transactions** to confirm crisp readability across the header, cards, badges, and modal.
