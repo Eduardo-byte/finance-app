@@ -198,6 +198,7 @@ describe("Phase 9B, Milestone 9B.4 — Modular Frontend AI Copilot", () => {
       path.resolve(__dirname, "..", "components", "money-hub", "BudgetsTab.tsx"),
       path.resolve(__dirname, "..", "components", "money-hub", "CategoriesTab.tsx"),
       path.resolve(__dirname, "..", "hooks", "useCalendarAndBills.ts"),
+      path.resolve(__dirname, "..", "hooks", "useDebtsHub.ts"),
       path.resolve(__dirname, "..", "components", "money-hub", "SavingsTab.tsx"),
     ];
 

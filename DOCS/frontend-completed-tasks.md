@@ -3367,3 +3367,41 @@ cd /Users/eduardobrito/Desktop/finance-app-backend && npm test
 6. Select **`Ollama qwen3.5:4b`** or **`Ollama Gemma 4 12B`** and send a greeting; confirm the model responds cleanly within the 2-minute local inference timeout without crashing.
 7. **Test the negative error state:** Tap an uninstalled grey-dot model (**`Ollama Gemma 4 E4B`**) and send **`hello`**. Confirm the pink error bubble directly tells you that `gemma4:e4b` is not installed on your Mac, lists your installed models, and gives the `ollama pull gemma4:e4b` command — without any LogBox banner covering the bottom navigation tabs.
 8. Switch back to **`Auto (My Order)`** and verify your active model chip saves cleanly.
+
+
+---
+
+## 2026-12-08 — Phase 11, Milestone 11.2: Debt Management & 0% Balance Transfer Simulator (`DebtsTab.tsx` + `BalanceTransferModal.tsx`)
+
+### What Was Changed
+
+- **Typed Debt Service, Formatters & Hook (`src/services/debts/debts.ts`, `src/utils/debtFormatting.ts`, `src/hooks/useDebtsHub.ts`):**
+  - Built `DebtsService` strictly via `apiClient` (`Rule 8` — zero `supabase.from()`) covering `GET/POST/PUT/DELETE /debts`, `GET /debts/summary`, `GET /debts/:id`, `POST /debts/:id/payments`, `POST /debts/:id/mark-paid`, and `POST /debts/simulate-balance-transfer`.
+  - Added deterministic formatting, Revolving vs Fixed-Term grouping, 0% promo countdown severity helpers, UK `YYYY-MM-DD` validation, and `validateAndBuildDebtPayload()`.
+  - Built `useDebtsHub` with `Personal ⇄ Household` switching, `Active | Paid Off | All` filtering, error/retry state, and `useRefreshOnAiMutation` live AI sync.
+- **Modular Debts UI (`src/components/money-hub/`, every `.tsx` strictly `<455` lines, zero emojis):**
+  - `DebtsTab.tsx`, `DebtPortfolioSummaryCard.tsx`, `DebtCardItem.tsx`, `DebtFormModal.tsx`, `DebtPaymentModal.tsx`, `BalanceTransferModal.tsx`, and `BalanceTransferResultsCard.tsx`.
+  - Updated `MoneyHubScreen.tsx` with the new **`Debts`** sub-tab (`CreditCard` icon) inside a horizontally scrollable 6-tab capsule bar (`minWidth: 74`, `minHeight: 48dp`).
+- **Tests & Proof-of-Work Evidence:**
+  - Added `src/tests/debtsAndTransfer.spec.ts` and updated `src/tests/aiFrontend.spec.ts` (`useDebtsHub.ts` AI-refresh check).
+  - Committed 8 visually audited `Pixel_10_Pro` screenshots and evidence report under `DOCS/ED-docs/cadence-prd/tests/milestone-11-2/`.
+
+### Tests Run & Verification Result
+
+- `npx tsc --noEmit`: **PASS** (`0` errors)
+- `npm test`: **PASS** (`18/18` suites, `79/79` tests, `0` skipped)
+- `npx expo lint`: **PASS** (`0` errors, `0` warnings in Milestone 11.2 files)
+- `npx expo export --platform android`: **PASS** (`2,876` modules bundled, `0` errors)
+- **Live `Pixel_10_Pro` Verification:** 8 visually audited screenshots (`Light`, `Cards`, `Household`, `0% Balance Transfer Simulator Options 1–4`, `Unconfirmed Assumptions`, `Add Debt Validation Error`, `Record Payment Modal`, `Dark Mode`), `0` uncaught JS exceptions in `adb logcat`, plus live backend `phase-6` verification (`13/13` PASS, `0` leftover QA debts).
+
+### How to Test the Changes on the Frontend as a Software User and Human
+
+1. Open Cadence on your phone or Android emulator and tap **Money Hub** on the bottom navigation bar.
+2. In the scrollable top sub-tab strip, tap **Debts** (next to Calendar and Savings).
+3. Review the **Personal Liabilities** summary card (`£3,558.00` total, monthly commitments, estimated remaining interest, and Revolving vs Fixed-Term breakdown), the amber **0% Promotional Deadlines Ahead** alert card (`Barclaycard 0% Balance Transfer` showing `£825.00/mo needed to clear`), and **Upcoming Payoff Milestones** showing `+£/mo` disposable income recovered when each debt finishes.
+4. Scroll down to inspect **Revolving Credit** (credit utilization bar, promo countdown warning, and `Record Payment`, `0% Sim`, `Paid Off`, Edit, Delete buttons) and **Fixed-Term & Instalments** (`Monzo Personal Loan` paid-off progress bar and completion date).
+5. Tap **Personal** ⇄ **Household** at the top and tap the **Active / Paid Off / All** filter pills to confirm the view updates smoothly.
+6. Tap **0% Transfer Simulator** (or **0% Sim** on `Barclaycard 0% Balance Transfer`), adjust the transfer fee `%` or tap a term preset (`12m / 18m / 24m / 30m 0%`), and tap **Run 0% Transfer Comparison**. Confirm all 4 options appear side-by-side (0% Transfer, Keep Current Path, Pay Off From Savings with Emergency Fund check, Pay Off From Monthly Income) plus the amber **Unconfirmed Assumptions (Simulation Only)** callout box.
+7. **Test the negative validation case:** Tap **+ Add Debt**, scroll down and tap **Save Debt** without typing a creditor name — confirm a clear red error box (`"Enter a creditor or lender name."`) appears without crashing.
+8. Create a temporary test debt (e.g. `Test Card`, `£300`, `24.9% APR`), tap **Record Payment** on it to record a `£50` overpayment (confirming the balance drops to `£250`), tap **Paid Off** to move it to **Paid Off** history, then tap the trash icon to delete it cleanly.
+9. Toggle **Dark Mode** from the Dashboard moon icon and return to **Money Hub → Debts** to confirm high-contrast Dark Mode readability.

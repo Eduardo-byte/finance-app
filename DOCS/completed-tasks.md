@@ -2954,3 +2954,32 @@ curl -s -m 8 -H "User-Agent: okhttp/4.12.0" -w "\nHTTP %{http_code}\n" https://l
 5. Test **`Ollama qwen3.5:4b`** or **`Ollama Gemma 4 12B`** and confirm replies succeed cleanly without 25-second timeout crashes.
 6. Test the negative path by selecting uninstalled **`Ollama Gemma 4 E4B`** (grey dot) and sending **`hello`**; confirm the pink error bubble lists your installed models and `ollama pull gemma4:e4b` without saying your backend is offline.
 7. Switch back to **`Auto (My Order)`** and confirm normal automatic routing.
+
+
+---
+
+## 2026-12-08 — Phase 11, Milestone 11.2: Debt Management & 0% Balance Transfer Simulator UI (`DebtsTab.tsx` + `BalanceTransferModal.tsx`)
+
+### What Was Changed
+
+- **Frontend (`finance-app`, branch `feat/11.2-debts-and-balance-transfer`):**
+  - Added typed `src/services/debts/debts.ts`, pure deterministic helpers `src/utils/debtFormatting.ts`, and `src/hooks/useDebtsHub.ts` (subscribed to `useRefreshOnAiMutation`).
+  - Built modular `<455`-line Debts cockpit components (`DebtsTab.tsx`, `DebtPortfolioSummaryCard.tsx`, `DebtCardItem.tsx`, `DebtFormModal.tsx`, `DebtPaymentModal.tsx`, `BalanceTransferModal.tsx`, `BalanceTransferResultsCard.tsx`) with zero emojis and zero direct `supabase.from()` calls.
+  - Added the **`Debts`** sub-tab to `MoneyHubScreen.tsx` inside a horizontally scrollable 6-tab capsule bar.
+  - Added unit tests (`src/tests/debtsAndTransfer.spec.ts`), updated `src/tests/aiFrontend.spec.ts`, marked `[x] Milestone 11.2` in `DOCS/PRD.md`, and committed 8 visually audited `Pixel_10_Pro` screenshots under `DOCS/ED-docs/cadence-prd/tests/milestone-11-2/`.
+- **Backend (`finance-app-backend`, branch `feat/11.2-debts-and-balance-transfer`):**
+  - No backend code changes required — existing Phase 6 `DebtsModule` verified live (`13/13` PASS, `0` leftover QA debts).
+
+### Verification Result
+
+- **Frontend Phase 1:** `npx tsc --noEmit` (`0`), `npm test` (`18/18` suites, `79/79` tests), `npx expo lint` (`0`), Android Metro bundle (`2,876` modules, `0` errors).
+- **Live Verification:** 8 visually audited `Pixel_10_Pro` screenshots (Light, Cards, Household, 0% Balance Transfer Simulator + Unconfirmed Assumptions, Add Debt validation error, Record Payment modal, Dark Mode), `0` `adb logcat` uncaught JS exceptions, and `13/13` live backend `phase-6` checks PASS (`0` leftover QA rows).
+
+### How to Test the Changes on the Frontend as a Software User and Human
+
+1. Open Cadence and tap **Money Hub** → **Debts**.
+2. Inspect the **Personal Liabilities** summary, **0% Promotional Deadlines Ahead** alert card (`required monthly payment to clear`), and **Upcoming Payoff Milestones** (`+£/mo` recovered on payoff).
+3. Scroll down to view **Revolving Credit** vs **Fixed-Term & Instalments** cards, switch **Personal ⇄ Household**, and test **Active / Paid Off / All** filters.
+4. Tap **0% Transfer Simulator**, pick `Barclaycard 0% Balance Transfer`, choose `18m 0%`, and tap **Run 0% Transfer Comparison** to compare all 4 options and read the amber **Unconfirmed Assumptions** callout.
+5. Tap **+ Add Debt**, leave Creditor blank and tap **Save Debt** to confirm the inline validation error; optionally add a test debt, record a payment, mark paid off, and delete it.
+6. Switch to **Dark Mode** from the Dashboard and return to **Money Hub → Debts** to confirm crisp Dark Mode styling.

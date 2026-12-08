@@ -1,11 +1,12 @@
 import React, { useState } from "react";
-import { View, StyleSheet, TouchableOpacity } from "react-native";
+import { View, StyleSheet, TouchableOpacity, ScrollView } from "react-native";
 import { useAppTheme } from "../../theme";
 import {
   Settings,
   Wallet,
   Flame,
   Calendar,
+  CreditCard,
   Coins,
   Tags,
 } from "lucide-react-native";
@@ -18,10 +19,17 @@ import { AppIconButton } from "../../components/ui/AppIconButton";
 import { AccountsTab } from "../../components/money-hub/AccountsTab";
 import { BudgetsTab } from "../../components/money-hub/BudgetsTab";
 import { BillsAndCalendarTab } from "../../components/money-hub/BillsAndCalendarTab";
+import { DebtsTab } from "../../components/money-hub/DebtsTab";
 import { SavingsTab } from "../../components/money-hub/SavingsTab";
 import { CategoriesTab } from "../../components/money-hub/CategoriesTab";
 
-type HubTab = "accounts" | "budgets" | "bills" | "savings" | "categories";
+type HubTab =
+  | "accounts"
+  | "budgets"
+  | "bills"
+  | "debts"
+  | "savings"
+  | "categories";
 
 export const MoneyHubScreen = ({ navigation }: { navigation: any }) => {
   const { colors, spacing, radius } = useAppTheme();
@@ -63,6 +71,16 @@ export const MoneyHubScreen = ({ navigation }: { navigation: any }) => {
       ),
     },
     {
+      id: "debts" as HubTab,
+      label: "Debts",
+      icon: (
+        <CreditCard
+          size={16}
+          color={activeTab === "debts" ? colors.primary : colors.textSecondary}
+        />
+      ),
+    },
+    {
       id: "savings" as HubTab,
       label: "Savings",
       icon: (
@@ -96,6 +114,8 @@ export const MoneyHubScreen = ({ navigation }: { navigation: any }) => {
         return <BudgetsTab />;
       case "bills":
         return <BillsAndCalendarTab />;
+      case "debts":
+        return <DebtsTab />;
       case "savings":
         return <SavingsTab />;
       case "categories":
@@ -130,14 +150,16 @@ export const MoneyHubScreen = ({ navigation }: { navigation: any }) => {
         />
       </View>
 
-      {/* Premium iOS-style Capsule Segmented Control (occupies 100% width) */}
-      <View
-        style={[
+      {/* Horizontally scrollable capsule segmented control across all 6 Money Hub tabs */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={{ marginHorizontal: spacing.md }}
+        contentContainerStyle={[
           styles.tabBar,
           {
             backgroundColor: colors.surfaceMuted,
             borderRadius: radius.lg,
-            marginHorizontal: spacing.md,
           },
         ]}
       >
@@ -159,20 +181,23 @@ export const MoneyHubScreen = ({ navigation }: { navigation: any }) => {
                 },
               ]}
               onPress={() => setActiveTab(tab.id)}
+              accessibilityRole="tab"
+              accessibilityLabel={tab.label}
+              accessibilityState={{ selected: isActive }}
             >
               {tab.icon}
               <AppText
                 variant="caption"
                 weight="bold"
                 color={isActive ? "textPrimary" : "textSecondary"}
-                style={{ marginTop: 4, fontSize: 10 }}
+                style={{ marginTop: 4, fontSize: 11 }}
               >
                 {tab.label}
               </AppText>
             </TouchableOpacity>
           );
         })}
-      </View>
+      </ScrollView>
 
       <View style={{ paddingHorizontal: spacing.md, marginTop: spacing.md }}>
         {renderTabContent()}
@@ -191,10 +216,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     padding: 4,
     alignItems: "center",
-    justifyContent: "space-between",
+    gap: 4,
   },
   tabButton: {
-    flex: 1,
+    minWidth: 74,
+    minHeight: 48,
+    paddingHorizontal: 10,
     alignItems: "center",
     justifyContent: "center",
     paddingVertical: 8,
