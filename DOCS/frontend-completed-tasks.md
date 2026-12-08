@@ -3034,3 +3034,18 @@ cd /Users/eduardobrito/Desktop/finance-app-backend && npm test
    - In **Money Hub → Categories**, switch to **Natures** and **Account Types**, create a test entry, edit it, and delete it — verify zero `404` errors.
 5. **Test Rapid Taps & Theme Sync:**
    - In **Settings → AI Provider Priority**, tap Up/Down quickly and verify buttons disable briefly while saving so order never jumps back; toggle Dark Mode and confirm the status bar icons adapt cleanly.
+
+
+---
+
+## 2026-12-08 — Live Supabase UK Couples Demo Seed Verification Record (Eduardo & Monica)
+
+### What Was Changed
+
+- Backend live cloud database (`your-supabase-project-ref`) was cleanly reset and populated via authenticated API calls (`finance-app-backend/test/scripts/seed-couples-demo.mjs`) with rich UK Couples (`£` GBP) data for both **Eduardo** and **Monica** across all 24 domains (preserving both logins, profiles, and linked household untouched).
+
+### How to Test This in the Frontend
+
+1. Restart the NestJS backend (`npm run start:dev`) and reload **Cadence** (`r` in Metro).
+2. Log in as **Eduardo** (`primary.member@example.com`): verify Dashboard (`£3,204.27` Personal Safe to Spend, `+£50.00` owed by Monica), Money Hub (7 accounts incl. Lloyds Joint 50/50, budgets, bills, 4 savings goals), Transactions (agreed bills, 50/50 splits, transfer, refund, private gift), Analytics (Nov & Dec trends), and AI Assistant (alerts, debts, 0% promo countdown, emergency fund 6.01 months, 24-month forecast, holiday budget).
+3. Log in as **Monica** (`partner.member@example.com`): verify her Personal Safe to Spend (`£1,205.50`), symmetrical Couple Ledger (`-£50.00`), and strict RLS privacy shield (neither partner can view the other's private gift).

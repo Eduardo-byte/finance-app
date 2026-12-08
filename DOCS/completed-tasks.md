@@ -2780,3 +2780,18 @@ curl -s -m 8 -H "User-Agent: okhttp/4.12.0" -w "\nHTTP %{http_code}\n" https://l
 1. Restart the NestJS backend and reload **Cadence** in Expo Go.
 2. Edit an AI Transaction draft (Account, Category, Split) and an AI Budget draft (Category Name), confirm both, and verify your edited fields save accurately.
 3. Edit & delete an Account Type and Expense Nature in **Money Hub → Categories** (zero `404`s), and verify creating a duplicate same-month budget shows the real `409` message instead of `"Bad Request"`.
+
+
+---
+
+## 2026-12-08 — Clean Reset & Full UK Couples Demo Data Seed (Eduardo & Monica) + DTO `in`-Operator Fix
+
+### What Was Changed
+
+- Fixed `class-transformer` `'paid_by_id' in body` / `'transfer_to_account_id' in body` / `'account_id' in body` bug in `TransactionsService` & `IncomeSourcesService` (caught live during API seeding!) and added unit regression test (`41/41` suites, `295/295` tests passed).
+- Created reusable `finance-app-backend/test/scripts/seed-couples-demo.mjs` and populated live Supabase Cloud (`your-supabase-project-ref`) for both **Eduardo** and **Monica** across all 24 domains (7 UK accounts, 12 categories, 3 income sources, Nov/Dec budgets, 1 holiday override plan, 5 recurring bills, 22 transactions + RLS private gifts, £40 partial settlement leaving £50 net, 3 debts with 0% promo expiry & Jul 2027 loan payoff, 6 calendar events, 4 savings goals, 2 What-If scenarios, and 8+2 live calm alerts).
+
+### How to Test This in the Frontend
+
+1. Restart the NestJS backend (`npm run start:dev`) and reload **Cadence** (`r` in Metro).
+2. Explore **Dashboard**, **Money Hub**, **Transactions**, **Analytics**, and **AI Assistant** as **Eduardo** (`primary.member@example.com`) and **Monica** (`partner.member@example.com`) — test Personal vs Household queries in AI Assistant, check the symmetrical `£50.00` Couple Ledger, and confirm strict RLS privacy on each partner's private gift transaction.
