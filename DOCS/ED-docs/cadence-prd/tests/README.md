@@ -1,0 +1,27 @@
+# Cadence Frontend — Master PRD Proof-of-Work Evidence Index (Phases 0–10)
+
+- **Updated:** 2026-12-08
+- **Branch:** `docs/verification-protocol-and-phase10-evidence` (branched off `develop`)
+- **Completed PRD Scope Covered:** All shipped frontend milestones across **Part A (`Phases 0–2`)**, **Part B2 (`Phase 9B` AI Copilot)**, and **Part C (`Phase 10` Milestones `10.1–10.5`)**
+- **Automated Gate (`finance-app`):** `npx tsc --noEmit` (`0` errors) · Jest **`16/16` suites (`68/68` tests)** · `npx expo lint` (`0` errors) · Android Metro bundle (`2,854` modules, `0` errors)
+- **Live Android Emulator Gate (`Pixel_10_Pro` / `emulator-5554`):** **19 visually verified live screenshots** across Light & Dark themes, happy + error/retry negative states, and **`0` uncaught JS exceptions** in `adb logcat`
+
+---
+
+## Per-Phase Frontend Proof-of-Work Matrix
+
+| Phase Folder | PRD Milestones Covered | Live Screenshots | Runtime Audit | Evidence Report |
+| :--- | :--- | :---: | :---: | :--- |
+| **`phase-0-to-2`** | Part A (`0.1–2.3`) — 5-Tab Shell, Transactions, Analytics (`My Share` / `Household`), Bills Baseline | `4` PNGs | `0` JS errors | [`phase-0-to-2-evidence.md`](./phase-0-to-2/phase-0-to-2-evidence.md) |
+| **`phase-9b`** | Part B2 (`9B.1–9B.5`) — Unified `<AiChatThread />`, `<ModelSelectorBar />`, Cloud AI Provider Priority (`public.profiles`), Dashboard AI Modal Parity | `3` PNGs | `0` JS errors | [`phase-9b-evidence.md`](./phase-9b/phase-9b-evidence.md) |
+| **`phase-10`** | Part C (`10.1–10.5`) — Dashboard Cockpit v2, Settings/Household/Alerts, Accounts & Categories v2, Budgets & Holiday Override Planner, Savings Resilience (`6.0 mo`), Error/Retry & Dark Mode | `12` PNGs | `0` JS errors | [`phase-10-evidence.md`](./phase-10/phase-10-evidence.md) |
+
+---
+
+## Companion Backend Proof-of-Work Index
+
+All 10 backend PRD phases (`phase-0-to-2`, `phase-3`, `phase-4`, `phase-5`, `phase-6`, `phase-7`, `phase-8`, `phase-9`, `phase-9b`, `phase-10` — **`160/160` live HTTP & Supabase Cloud RLS checks PASSED, `0` failed, `0` leftover QA rows**) are committed under:
+
+- `finance-app-backend/docs/ED-docs/cadence-prd/tests/README.md`
+
+Protocol reference: [`DOCS/verification-protocol.md`](../../../verification-protocol.md)

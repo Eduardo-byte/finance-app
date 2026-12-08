@@ -3261,3 +3261,33 @@ cd /Users/eduardobrito/Desktop/finance-app-backend && npm test
      - Tap the **History** (clock) icon on that goal card to expand **Recent Transfers** and see your logged deposit immediately.
      - Tap **Withdraw**, select a **Reason for Withdrawal** (`Planned Goal Use`, `True Emergency`, or `Everyday Spending Cover`), enter `£20`, and tap **Confirm Withdrawal** — verify the balance updates cleanly without inflating consumption spending on Dashboard.
    - **Test Goal Edit Nullish Safety:** Tap the edit pencil icon on any goal, update its **Goal Type**, **Priority (`P1–P5`)**, or **Monthly Target (`£/mo`)**, save, and confirm changes persist after switching tabs and returning.
+
+
+---
+
+## 2026-12-08 — Mandatory Verification & Proof-of-Work Evidence Protocol + Full PRD Phases 0–10 Live Evidence Suite
+
+### What Was Changed
+
+- **Protocol & Guardrails Adopted (`AGENTS.md` + `DOCS/verification-protocol.md`):**
+  - Updated [`AGENTS.md`](../AGENTS.md) and created [`DOCS/verification-protocol.md`](./verification-protocol.md) enforcing the mandatory 4-phase Verification & Proof-of-Work Evidence Protocol tailored to Expo 55 / React Native (`Pixel_10_Pro` Android emulator via `adb`, `tsc`, `jest-expo`, `expo lint`, `expo export --platform android`, `<500`-line & zero-emoji guards, runtime `logcat` audit, and `DOCS/ED-docs/cadence-prd/tests/<milestone>/` artifacts).
+- **Full PRD Frontend Proof-of-Work Evidence Suite (`DOCS/ED-docs/cadence-prd/tests/`):**
+  - Created master index [`DOCS/ED-docs/cadence-prd/tests/README.md`](./ED-docs/cadence-prd/tests/README.md) linking all shipped frontend evidence folders plus the companion backend 10-phase evidence index (`160/160` live checks passed):
+    - **`phase-0-to-2/`** (`phase-0-to-2-evidence.md` + 4 live `Pixel_10_Pro` screenshots): Transactions feed with `Private`/`Shared` badges, Analytics `My Share` (`-£335.30`) & `Household` (`-£483.00`) matching backend to the exact penny, and Money Hub `Bills` baseline.
+    - **`phase-9b/`** (`phase-9b-evidence.md` + 3 live `Pixel_10_Pro` screenshots): `AI Assistant` tab (`Auto (My Order)`, active GA models, quick-action chips), `Settings` AI Provider Priority (`OpenAI Cloud: Ready`, `Google Gemini: Ready`, `Local Ollama (Mac): Online (3)`), and Dashboard floating AI modal parity.
+    - **`phase-10/`** (`phase-10-evidence.md` + 12 live `Pixel_10_Pro` screenshots): Dashboard Cockpit v2 Personal (`£3,204.27`), Expandable Safe-to-Spend Calculation Breakdown (all 10 penny lines), Calm Notices + Couple Ledger (`£50.00`) + Joint Top-Up (`£1,345.00`), Settings Payday/Cycle (`25`, `£250`, `90/60/30/7`), Settings Alerts & Linked Partner (`Monica`), Money Hub Accounts (`£5,233.20` Liquid / `£9,618.20` Net Worth), Categories, Budgets (`£609.30 of £1,270.00`), Holiday Plans (`December Festive & Family Break`, `£1,628.00`), Savings Resilience (`6.0 mo` EF, `£4,200` Protected / `£1,630` Allocated), Dashboard Error/Retry negative state (`502` recovery banner), and spotless Dark Mode (with Light Mode restored cleanly afterward).
+- **Tests & Automated Gates:**
+  - Frontend: `npx tsc --noEmit` (**`0` errors**), `npm test` (**`16/16` suites, `68/68` tests**), `npx expo lint` (**`0` errors**), `npx expo export --platform android` (**`2,854` modules, `0` errors**), `adb logcat` runtime audit (**`0` uncaught JS exceptions / RedBox crashes**).
+  - Backend companion: `npm run lint` (`0/0`), `npm run build` (`0`), `npm test && TZ=Europe/London npm test` (**`41/41` suites, `295/295` tests**), and **`160/160` live HTTP + Supabase Cloud RLS checks PASSED (`0` failed, `0` leftover QA records)**.
+
+### How to Test the Changes on the Frontend as a Software User and Human
+
+1. **Inspect the Saved Proof-of-Work Gallery & Reports:**
+   - Open `finance-app/DOCS/ED-docs/cadence-prd/tests/README.md` to browse `phase-0-to-2`, `phase-9b`, and `phase-10` reports and view all 19 saved `Pixel_10_Pro` screenshots directly inside `screenshots/`.
+2. **Verify Live on Your Phone or Android Emulator (`Pixel_10_Pro`):**
+   - Start `finance-app-backend` (`npm run start:dev`), start your tunnel if using one (`npx localtunnel --port 3020 --subdomain ...`), and open **Cadence** logged in as **Eduardo** (`primary.member@example.com`).
+   - **Dashboard:** Check **Safe to Spend Today (`£3,204.27`)**, tap **How this is calculated** to confirm the 10-line breakdown matches to the penny, scroll to **Calm Notices (8 active)**, **Couple Ledger (`Monica owes you £50.00`)**, and **Joint Account Top-Up (`£1,345.00`)**, and tap the Moon icon in the header to test **Dark Mode** and switch back to **Light Mode**.
+   - **Settings (top-right gear):** Verify **AI Provider Priority** (`OpenAI First / Local First / Gemini First`), **Payday (`25`, `£250`, `Payday to Payday`, `Previous working day`)**, **Calm Alert Preferences (`90/60/30/7` days)**, and **Linked Partner Account (`Monica`)** load cleanly from Supabase Cloud.
+   - **AI Assistant & Dashboard AI Modal:** Open the **AI Assistant** tab and also tap the Dashboard Sparkles icon — verify both show `Auto (My Order)`, active model chips (zero retired models), calm GBP copy, and quick-action pills.
+   - **Money Hub:** Tap across **Accounts**, **Budgets** (`December 2026` + **Holiday Plans (1)** `December Festive & Family Break`), **Bills**, **Savings** (`6.0 mo` Emergency Fund Coverage), and **Categories** to confirm live numbers, smooth scrolling, and zero console errors.
+   - **Transactions & Analytics:** Confirm `Private` and `Shared` badges appear on **Transactions**, and switch **Analytics** between `Combined`, `My Share`, and `Household` to watch totals update immediately.

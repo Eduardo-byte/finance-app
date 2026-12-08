@@ -2882,3 +2882,24 @@ curl -s -m 8 -H "User-Agent: okhttp/4.12.0" -w "\nHTTP %{http_code}\n" https://l
 
 1. Reload **Cadence** (`r` in Metro) with the backend running and open **Money Hub → Savings**.
 2. Switch **Personal ⇄ Household** to see Emergency Fund coverage (`6.0 mo` vs `9.4 mo`), Protected/Allocated/Unallocated totals, and Monthly Net Savings; tap **Contribute** / **Withdraw** to log an internal transfer and tap the **History** icon on the card to view **Recent Transfers**; edit a goal's type, priority, or monthly target and confirm a ≥90% funded goal displays a positive green/accent bar (never red) with zero emojis.
+
+
+---
+
+## 2026-12-08 — Mandatory Verification & Proof-of-Work Evidence Protocol + Full PRD Phases 0–10 Live Evidence Suite
+
+### What Was Changed
+
+- Adopted the **Mandatory Pre-PR & Per-Milestone Verification and Proof-of-Work Evidence Protocol** across both repositories (`finance-app/AGENTS.md`, `finance-app/DOCS/verification-protocol.md`, `finance-app-backend/AGENTS.md`, `finance-app-backend/docs/verification-protocol.md`).
+- Built and executed the complete **PRD Proof-of-Work Evidence Suite covering all 42/42 completed milestones (`Phases 0–10`)**:
+  - **Backend (`finance-app-backend/docs/ED-docs/cadence-prd/tests/`):** Master `README.md` + 10 phase folders (`phase-0-to-2` through `phase-10`), each with repeatable live verification runner, copy-pasteable `curl-commands.md`, raw live JSON capture, and `<phase>-evidence.md` — **`160/160` live HTTP + Supabase Cloud RLS checks PASSED (`0` failed, `0` leftover QA rows, `0` unintended cloud LLM spend)**.
+  - **Frontend (`finance-app/DOCS/ED-docs/cadence-prd/tests/`):** Master `README.md` + `phase-0-to-2`, `phase-9b`, and `phase-10` Proof-of-Work reports backed by **19 visually audited `Pixel_10_Pro` screenshots** covering Light & Dark themes, expandable Safe-to-Spend breakdown, Holiday Override Planner, Savings Resilience (`6.0 mo`), AI Copilot parity, Analytics scopes, and live error/retry handling with **`0` uncaught JS exceptions** in `adb logcat`.
+- **Phase 1 Automated Verification:** Backend (`0/0` ESLint, `0` build errors, `41/41` Jest suites / `295/295` tests in UTC & `TZ=Europe/London`); Frontend (`0` TypeScript errors, `16/16` Jest suites / `68/68` tests, `0` Expo lint errors, `2,854`-module Android Metro bundle clean).
+
+### How to Test the Changes on the Frontend as a Software User and Human
+
+1. Browse the master evidence indices at `finance-app/DOCS/ED-docs/cadence-prd/tests/README.md` and `finance-app-backend/docs/ED-docs/cadence-prd/tests/README.md` to review all 19 screenshots, 10 backend live verification reports, and `curl` guides.
+2. Open **Cadence** on your Android device or `Pixel_10_Pro` emulator logged in as **Eduardo** (`primary.member@example.com`) and verify:
+   - **Dashboard:** Safe to Spend (`£3,204.27`), expandable 10-line breakdown, Calm Notices (`8 active`), Couple Ledger (`£50.00`), Joint Top-Up (`£1,345.00`), Dark/Light theme toggle, and Dashboard AI modal.
+   - **Settings:** Cloud-loaded AI Provider Priority (`OpenAI / Gemini / Ollama`), Payday (`25`, `£250`, `Payday to Payday`), Calm Alerts (`90/60/30/7`), and Linked Partner (`Monica`).
+   - **AI Assistant, Money Hub (`Accounts`, `Budgets`, `Holiday Plans`, `Bills`, `Savings`, `Categories`), Transactions, and Analytics (`My Share` / `Household`)** all render live UK GBP (`£`) data smoothly with zero errors.
