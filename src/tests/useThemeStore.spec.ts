@@ -1,3 +1,4 @@
+import { Alert } from "react-native";
 import { useThemeStore } from "../store/useThemeStore";
 import { useAuthStore } from "../store/useAuthStore";
 import { UserService } from "../services/user/user";
@@ -13,6 +14,11 @@ describe("useThemeStore (Supabase public.profiles backed)", () => {
     useThemeStore.setState({ isDarkMode: false });
     useAuthStore.setState({ session: null, user: null, isLoading: false });
     jest.clearAllMocks();
+    jest.spyOn(Alert, "alert").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
   });
 
   it("defaults isDarkMode to false", () => {
@@ -64,6 +70,7 @@ describe("useThemeStore (Supabase public.profiles backed)", () => {
 
     await useThemeStore.getState().toggleTheme();
     expect(useThemeStore.getState().isDarkMode).toBe(false);
+    expect(Alert.alert).toHaveBeenCalled();
     errSpy.mockRestore();
   });
 });

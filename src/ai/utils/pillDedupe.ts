@@ -59,7 +59,14 @@ export function dedupeChatPills(
   const choices: AiChoiceOption[] = [];
   if (Array.isArray(rawChoices)) {
     for (const item of rawChoices) {
-      if (!item?.text?.trim() || !item?.value?.trim()) continue;
+      if (
+        typeof item?.text !== "string" ||
+        typeof item?.value !== "string" ||
+        !item.text.trim() ||
+        !item.value.trim()
+      ) {
+        continue;
+      }
       const clean: AiChoiceOption = {
         text: item.text.trim(),
         value: item.value.trim(),
@@ -73,7 +80,14 @@ export function dedupeChatPills(
   const nextSteps: AiChoiceOption[] = [];
   if (!hasPendingDraft && Array.isArray(rawNextSteps)) {
     for (const item of rawNextSteps) {
-      if (!item?.text?.trim() || !item?.value?.trim()) continue;
+      if (
+        typeof item?.text !== "string" ||
+        typeof item?.value !== "string" ||
+        !item.text.trim() ||
+        !item.value.trim()
+      ) {
+        continue;
+      }
       const clean: AiChoiceOption = {
         text: item.text.trim(),
         value: item.value.trim(),

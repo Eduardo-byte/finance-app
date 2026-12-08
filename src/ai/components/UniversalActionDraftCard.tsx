@@ -63,9 +63,17 @@ export const UniversalActionDraftCard = ({
     for (const field of fields) {
       const raw = values[field.key];
       if (field.fieldType === "number") {
+        const rawText = String(raw ?? "").trim();
         const parsed =
-          typeof raw === "number" ? raw : parseFloat(String(raw ?? ""));
+          typeof raw === "number" ? raw : parseFloat(rawText);
         if (field.required && (isNaN(parsed) || parsed < 0)) {
+          Alert.alert(
+            "Check details",
+            `Please enter a valid number for ${field.label}.`,
+          );
+          return;
+        }
+        if (rawText.length > 0 && isNaN(parsed)) {
           Alert.alert(
             "Check details",
             `Please enter a valid number for ${field.label}.`,
@@ -84,6 +92,16 @@ export const UniversalActionDraftCard = ({
           return;
         }
         mergedPayload[field.key] = strVal;
+        if (
+          field.key === "category_name" &&
+          strVal.toLowerCase() !==
+            String(draft.payload?.category_name ?? "")
+              .trim()
+              .toLowerCase()
+        ) {
+          delete mergedPayload.category_id;
+          delete mergedPayload.categoryId;
+        }
       }
     }
 
@@ -98,6 +116,7 @@ export const UniversalActionDraftCard = ({
     }
   };
 
+  const isConvertAction = draft.actionType === "convert_scenario";
   const accentColor = isDestructive ? colors.danger : colors.primary;
   const domainLabel = (draft.domain || "action").replace(/_/g, " ");
 
@@ -315,7 +334,7 @@ export const UniversalActionDraftCard = ({
             <ActivityIndicator size="small" color="#ffffff" />
           ) : (
             <>
-              {isDestructive ? (
+              {isDestructive && !isConvertAction ? (
                 <Trash2 size={14} color="#ffffff" />
               ) : (
                 <Check size={14} color="#ffffff" />
@@ -325,7 +344,11 @@ export const UniversalActionDraftCard = ({
                 weight="bold"
                 style={[styles.btnText, { color: "#ffffff" }]}
               >
-                {isDestructive ? "Confirm Delete" : "Confirm"}
+                {isConvertAction
+                  ? "Confirm Conversion"
+                  : isDestructive
+                    ? "Confirm Delete"
+                    : "Confirm"}
               </AppText>
             </>
           )}

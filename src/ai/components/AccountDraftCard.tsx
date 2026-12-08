@@ -30,6 +30,23 @@ interface Props {
   onCancel: () => void;
 }
 
+function deriveAccountDefaultsForType(rawType: string): {
+  accountPurpose: string;
+  includedInSafeToSpend: boolean;
+} {
+  const normalized = rawType.trim().toLowerCase();
+  if (normalized === "credit_card" || normalized === "credit card") {
+    return { accountPurpose: "credit_card", includedInSafeToSpend: false };
+  }
+  if (normalized === "savings" || normalized === "isa") {
+    return { accountPurpose: "savings", includedInSafeToSpend: false };
+  }
+  if (normalized === "investment") {
+    return { accountPurpose: "investment", includedInSafeToSpend: false };
+  }
+  return { accountPurpose: "spending", includedInSafeToSpend: true };
+}
+
 export const AccountDraftCard = ({ draft, onConfirm, onCancel }: Props) => {
   const { colors, spacing, radius } = useAppTheme();
   const [isEditing, setIsEditing] = useState(false);
@@ -38,8 +55,23 @@ export const AccountDraftCard = ({ draft, onConfirm, onCancel }: Props) => {
   const [name, setName] = useState(
     draft.name || String(draft.payload?.name ?? ""),
   );
-  const [accountType, setAccountType] = useState(
-    draft.account_type || String(draft.payload?.type ?? "bank"),
+  const initialType =
+    draft.account_type || String(draft.payload?.type ?? "bank");
+  const initialDefaults = deriveAccountDefaultsForType(initialType);
+  const [accountType, setAccountType] = useState(initialType);
+  const [accountPurpose, setAccountPurpose] = useState(
+    String(
+      draft.account_purpose ??
+        draft.payload?.account_purpose ??
+        initialDefaults.accountPurpose,
+    ),
+  );
+  const [includedInSafeToSpend, setIncludedInSafeToSpend] = useState(
+    Boolean(
+      draft.included_in_safe_to_spend ??
+        draft.payload?.included_in_safe_to_spend ??
+        initialDefaults.includedInSafeToSpend,
+    ),
   );
   const [balance, setBalance] = useState(
     String(draft.balance ?? draft.payload?.balance ?? 0),
@@ -47,6 +79,13 @@ export const AccountDraftCard = ({ draft, onConfirm, onCancel }: Props) => {
   const [isJoint, setIsJoint] = useState(
     Boolean(draft.is_joint ?? draft.payload?.is_joint ?? false),
   );
+
+  const handleAccountTypeChange = (nextType: string) => {
+    setAccountType(nextType);
+    const nextDefaults = deriveAccountDefaultsForType(nextType);
+    setAccountPurpose(nextDefaults.accountPurpose);
+    setIncludedInSafeToSpend(nextDefaults.includedInSafeToSpend);
+  };
 
   const handleConfirm = async () => {
     const trimmedName = name.trim();
@@ -59,23 +98,25 @@ export const AccountDraftCard = ({ draft, onConfirm, onCancel }: Props) => {
       Alert.alert("Invalid balance", "Please enter a valid starting balance.");
       return;
     }
+    const cleanType = accountType.trim() || "bank";
 
     setIsSubmitting(true);
     try {
       await onConfirm({
-        ...draft,
         actionType: "create_account",
-        type: "create_account",
-        name: trimmedName,
-        account_type: accountType.trim() || "bank",
-        balance: parsedBalance,
-        is_joint: isJoint,
+        domain: draft.domain || "accounts",
+        title: draft.title,
+        summary: draft.summary,
+        riskLevel: "normal",
+        needsConfirmation: true,
         payload: {
           ...(draft.payload || {}),
           name: trimmedName,
-          type: accountType.trim() || "bank",
+          type: cleanType,
           balance: parsedBalance,
           is_joint: isJoint,
+          account_purpose: accountPurpose,
+          included_in_safe_to_spend: includedInSafeToSpend,
         },
       });
     } finally {
@@ -127,7 +168,7 @@ export const AccountDraftCard = ({ draft, onConfirm, onCancel }: Props) => {
             </AppText>
             <TextInput
               value={accountType}
-              onChangeText={setAccountType}
+              onChangeText={handleAccountTypeChange}
               placeholder="bank, credit_card, savings"
               placeholderTextColor={colors.textSecondary}
               style={[

@@ -2758,3 +2758,25 @@ curl -s -m 8 -H "User-Agent: okhttp/4.12.0" -w "\nHTTP %{http_code}\n" https://l
 1. Restart the NestJS backend and reload **Cadence** in Expo Go.
 2. Ask the AI to log a transaction, tap **Edit** on `TransactionDraftCard`, and test Type (`Expense | Income | Transfer | Refund`), Account, Transfer-To Account, Category, Date, Paid By, Responsibility, Split (`50/50`), and Scope.
 3. Confirm an AI action via the modal while on **Transactions**, **Analytics**, **Dashboard**, or any **Money Hub** tab and verify the visible screen refreshes automatically.
+
+
+---
+
+## 2026-12-08 — Phase 9B, Milestone 9B.5: Pre-Part-C Audit Bug-Fix & Hardening Pass (Completes 100% of Phase 9B Audit Cleanup)
+
+### What Was Changed
+
+- Fixed AI draft confirmation payload priority (`AiToolExecutorService`), canonical `allocation_mode: "mine"`, non-corrupted `paid_by_id`, `create_budget` edited category re-resolution, `convert_scenario` `"Confirm Conversion"` label, `type: "saving"` preservation, and `AccountDraftCard` `account_purpose`/`included_in_safe_to_spend` sync.
+- Fixed NestJS error extraction in `apiClient.ts` (preferring `data.message` / arrays over `"Bad Request"`), surfaced real confirmation error messages in `AiChatThread.tsx`, added `:id` route parity on `AccountTypesController` & `ExpenseNaturesController`, and mapped duplicate budgets (`23505`) to a friendly `409 Conflict` in `BudgetsService`.
+- Hardened `useSettingsStore` & `useThemeStore` against sign-out/concurrent-edit races, scoped `PageAiInsight` cache per user + removed its 4 fallback emojis, locked `AiChatThread` against double-tap submits & stale `choices`, synced `<StatusBar>` to Dark Mode, and ticked **Milestone 9B.5** `[x]` in `DOCS/PRD.md`.
+
+### Verification Result
+
+- Backend: **41/41** Jest suites (**294/294** tests, default & London TZ), ESLint **0/0**, `nest build` clean, **4/4 live Supabase Cloud smoke checks passed**.
+- Frontend: `npx tsc --noEmit` **0 errors**, **11/11** Jest suites (**48/48** tests), `expo lint` **0 errors**, Android Metro export **2,819 modules bundled cleanly**.
+
+### How to Test This in the Frontend
+
+1. Restart the NestJS backend and reload **Cadence** in Expo Go.
+2. Edit an AI Transaction draft (Account, Category, Split) and an AI Budget draft (Category Name), confirm both, and verify your edited fields save accurately.
+3. Edit & delete an Account Type and Expense Nature in **Money Hub → Categories** (zero `404`s), and verify creating a duplicate same-month budget shows the real `409` message instead of `"Bad Request"`.

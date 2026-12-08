@@ -200,4 +200,20 @@ describe("Phase 9B, Milestone 9B.4 — Modular Frontend AI Copilot", () => {
       expect(source).toContain("useRefreshOnAiMutation");
     }
   });
+
+  it("keeps PageAiInsight emoji-free and guards dedupeChatPills against non-string entries", () => {
+    const insightSource = fs.readFileSync(
+      path.resolve(__dirname, "..", "ai", "components", "PageAiInsight.tsx"),
+      "utf8",
+    );
+    expect(/\p{Extended_Pictographic}/u.test(insightSource)).toBe(false);
+
+    const safe = dedupeChatPills(
+      [{ text: 123 as unknown as string, value: "bad" }, { text: "OK", value: "OK" }],
+      [{ text: null as unknown as string, value: "bad" }],
+      false,
+    );
+    expect(safe.choices).toEqual([{ text: "OK", value: "OK" }]);
+    expect(safe.nextSteps).toEqual([]);
+  });
 });

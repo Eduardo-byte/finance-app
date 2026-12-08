@@ -37,7 +37,8 @@ function normalizeTxType(raw: unknown): TransactionDraftType {
     raw === "expense" ||
     raw === "income" ||
     raw === "transfer" ||
-    raw === "refund"
+    raw === "refund" ||
+    raw === "saving"
   ) {
     return raw;
   }
@@ -103,9 +104,7 @@ export const TransactionDraftCard = ({ draft, onConfirm, onCancel }: Props) => {
     );
   const [allocationMode, setAllocationMode] =
     useState<TransactionAllocationMode>(
-      draft.payload?.allocation_mode === "equal_split"
-        ? "equal_split"
-        : "single_user",
+      draft.payload?.allocation_mode === "equal_split" ? "equal_split" : "mine",
     );
   const [date, setDate] = useState(
     draft.date ||
@@ -124,59 +123,83 @@ export const TransactionDraftCard = ({ draft, onConfirm, onCancel }: Props) => {
   const payerLabel =
     payerOptions.find((opt) => opt.value === paidById)?.label || "";
 
+  const handleAccountChange = (nextAccountId: string) => {
+    setAccountId(nextAccountId);
+    if (nextAccountId && nextAccountId === transferToAccountId) {
+      setTransferToAccountId("");
+    }
+  };
+
   const handleConfirm = async () => {
     const parsedAmount = parseFloat(amount);
     if (isNaN(parsedAmount) || parsedAmount <= 0) {
       Alert.alert("Invalid amount", "Please enter an amount greater than £0.");
       return;
     }
-    if (txType === "transfer" && !transferToAccountId) {
-      Alert.alert(
-        "Destination required",
-        "Tap Edit and select which account to transfer money to.",
-      );
-      return;
+    if (txType === "transfer") {
+      if (!transferToAccountId) {
+        Alert.alert(
+          "Destination required",
+          "Tap Edit and select which account to transfer money to.",
+        );
+        return;
+      }
+      if (transferToAccountId === accountId) {
+        Alert.alert(
+          "Choose a different account",
+          "You cannot transfer money to the same account.",
+        );
+        return;
+      }
     }
+
+    const basePayload: Record<string, unknown> = { ...(draft.payload || {}) };
+    delete basePayload.transfer_to_account_id;
+    delete basePayload.category_id;
+    delete basePayload.category_name;
+    delete basePayload.paid_by_id;
+    delete basePayload.allocation_mode;
+    delete basePayload.responsibility_type;
+
+    const cleanPayload: Record<string, unknown> = {
+      ...basePayload,
+      type: txType,
+      amount: parsedAmount,
+      note: description.trim(),
+      date: date.trim(),
+      scope,
+      ...(accountId ? { account_id: accountId } : {}),
+      ...(txType === "transfer" && transferToAccountId
+        ? { transfer_to_account_id: transferToAccountId }
+        : {}),
+      ...(txType !== "transfer" && txType !== "saving" && categoryId
+        ? { category_id: categoryId }
+        : {}),
+      ...(txType !== "transfer" && txType !== "saving" && categoryName.trim()
+        ? { category_name: categoryName.trim() }
+        : {}),
+      ...(paidById ? { paid_by_id: paidById } : {}),
+      ...(txType === "expense" || txType === "refund"
+        ? {
+            responsibility_type: responsibilityType,
+            allocation_mode:
+              responsibilityType === "reimbursable_split"
+                ? allocationMode
+                : "mine",
+          }
+        : {}),
+    };
 
     setIsSubmitting(true);
     try {
       await onConfirm({
-        ...draft,
         actionType: "create_transaction",
-        type: txType,
-        amount: parsedAmount,
-        description: description.trim(),
-        categoryName: categoryName.trim(),
-        date: date.trim(),
-        scope,
-        payload: {
-          ...(draft.payload || {}),
-          type: txType,
-          amount: parsedAmount,
-          note: description.trim(),
-          date: date.trim(),
-          scope,
-          ...(accountId ? { account_id: accountId } : {}),
-          ...(txType === "transfer" && transferToAccountId
-            ? { transfer_to_account_id: transferToAccountId }
-            : {}),
-          ...(txType !== "transfer" && categoryId
-            ? { category_id: categoryId }
-            : {}),
-          ...(txType !== "transfer" && categoryName.trim()
-            ? { category_name: categoryName.trim() }
-            : {}),
-          ...(paidById ? { paid_by_id: paidById } : {}),
-          ...(txType === "expense" || txType === "refund"
-            ? {
-                responsibility_type: responsibilityType,
-                allocation_mode:
-                  responsibilityType === "reimbursable_split"
-                    ? allocationMode
-                    : "single_user",
-              }
-            : {}),
-        },
+        domain: draft.domain || "transactions",
+        title: draft.title,
+        summary: draft.summary,
+        riskLevel: draft.riskLevel || "normal",
+        needsConfirmation: true,
+        payload: cleanPayload,
       });
     } finally {
       setIsSubmitting(false);
@@ -214,7 +237,7 @@ export const TransactionDraftCard = ({ draft, onConfirm, onCancel }: Props) => {
           date={date}
           onChangeDate={setDate}
           accountId={accountId}
-          onChangeAccountId={setAccountId}
+          onChangeAccountId={handleAccountChange}
           accountOptions={accountOptions}
           transferToAccountId={transferToAccountId}
           onChangeTransferToAccountId={setTransferToAccountId}

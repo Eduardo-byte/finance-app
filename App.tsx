@@ -2,6 +2,7 @@ import React, { useEffect } from "react";
 import { NavigationContainer } from "@react-navigation/native";
 import { useAuthStore } from "./src/store/useAuthStore";
 import { useSettingsStore } from "./src/store/useSettingsStore";
+import { useThemeStore } from "./src/store/useThemeStore";
 import { RootNavigator } from "./src/navigation/RootNavigator";
 import { StatusBar } from "expo-status-bar";
 import { checkAndApplyOtaUpdate } from "./src/utils/checkOtaUpdate";
@@ -14,6 +15,7 @@ export default function App() {
   const sessionUserId = useAuthStore((state) => state.session?.user?.id ?? null);
   const loadSettings = useSettingsStore((state) => state.loadSettings);
   const resetSettings = useSettingsStore((state) => state.resetSettings);
+  const isDarkMode = useThemeStore((state) => state.isDarkMode);
 
   useEffect(() => {
     loadPersistedSession();
@@ -32,7 +34,7 @@ export default function App() {
   return (
     <NavigationContainer>
       <RootNavigator />
-      <StatusBar style="auto" />
+      <StatusBar style={isDarkMode ? "light" : "dark"} />
     </NavigationContainer>
   );
 }

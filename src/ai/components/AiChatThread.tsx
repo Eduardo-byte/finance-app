@@ -73,6 +73,12 @@ export const AiChatThread = ({
 
   const flatListRef = useRef<FlatList<Message>>(null);
   const triggeredInitialRef = useRef<string | null>(null);
+  const isSubmittingRef = useRef(false);
+  const msgCounterRef = useRef(0);
+  const nextMsgId = useCallback((suffix: string) => {
+    msgCounterRef.current += 1;
+    return `${Date.now()}-${msgCounterRef.current}-${suffix}`;
+  }, []);
 
   const selectedModel =
     models.find((m) => m.id === selectedAiModelId) ||
@@ -116,12 +122,18 @@ export const AiChatThread = ({
 
   const sendChatMessage = useCallback(
     async (text: string, baseMessages: Message[]) => {
+      isSubmittingRef.current = true;
       setIsLoading(true);
       try {
         const history = baseMessages
           .slice(-10)
           .filter((m) => m.id !== "welcome" && m.role !== "system")
-          .map((m) => ({ role: m.role, content: m.content }));
+          .map((m) => ({
+            role: m.role,
+            content: m.receipt?.summary
+              ? `${m.content}\n[Confirmed: ${m.receipt.summary}]`
+              : m.content,
+          }));
 
         const result = await AiChatService.chat({
           message: text,
@@ -133,7 +145,7 @@ export const AiChatThread = ({
         });
 
         const assistantMsg: Message = {
-          id: `${Date.now()}-ai`,
+          id: nextMsgId("ai"),
           role: "assistant",
           content: result.reply,
           draft: result.draft || null,
@@ -150,7 +162,7 @@ export const AiChatThread = ({
         setMessages((prev) => [
           ...prev,
           {
-            id: `${Date.now()}-err`,
+            id: nextMsgId("err"),
             role: "system",
             content:
               "We could not reach the AI assistant right now. Check that your backend is online and try again, or switch models above.",
@@ -158,10 +170,11 @@ export const AiChatThread = ({
           },
         ]);
       } finally {
+        isSubmittingRef.current = false;
         setIsLoading(false);
       }
     },
-    [selectedModel, aiProviderOrder],
+    [selectedModel, aiProviderOrder, nextMsgId],
   );
 
   useEffect(() => {
@@ -170,7 +183,7 @@ export const AiChatThread = ({
       const welcome = createWelcomeMessage();
       const userPrompt = `Analyze this insight and tell me practical next steps: "${initialPrompt}"`;
       const userMsg: Message = {
-        id: `${Date.now()}-init`,
+        id: nextMsgId("init"),
         role: "user",
         content: userPrompt,
         timestamp: new Date(),
@@ -178,15 +191,16 @@ export const AiChatThread = ({
       setMessages([welcome, userMsg]);
       void sendChatMessage(userPrompt, [welcome]);
     }
-  }, [initialPrompt, sendChatMessage]);
+  }, [initialPrompt, sendChatMessage, nextMsgId]);
 
   const submitPrompt = useCallback(
     async (rawText: string) => {
       const text = rawText.trim();
-      if (!text || isLoading) return;
+      if (!text || isSubmittingRef.current || isLoading) return;
+      isSubmittingRef.current = true;
 
       const userMsg: Message = {
-        id: `${Date.now()}-user`,
+        id: nextMsgId("user"),
         role: "user",
         content: text,
         timestamp: new Date(),
@@ -194,12 +208,12 @@ export const AiChatThread = ({
       setMessages((prev) => [...prev, userMsg]);
       await sendChatMessage(text, messages);
     },
-    [isLoading, messages, sendChatMessage],
+    [isLoading, messages, sendChatMessage, nextMsgId],
   );
 
   const handleSend = () => {
     const text = inputText.trim();
-    if (!text || isLoading) return;
+    if (!text || isSubmittingRef.current || isLoading) return;
     setInputText("");
     void submitPrompt(text);
   };
@@ -218,6 +232,7 @@ export const AiChatThread = ({
             ? {
                 ...msg,
                 draft: null,
+                choices: null,
                 receipt,
                 nextSteps:
                   receipt.nextSteps && receipt.nextSteps.length > 0
@@ -229,10 +244,11 @@ export const AiChatThread = ({
       );
     } catch (error) {
       console.error("Error confirming AI draft:", error);
-      Alert.alert(
-        "Could not save change",
-        "Please check the details and try confirming again.",
-      );
+      const cleanMessage =
+        error instanceof Error && error.message.trim().length > 0
+          ? error.message.trim()
+          : "Please check the details and try confirming again.";
+      Alert.alert("Could not save change", cleanMessage);
     }
   };
 
@@ -243,6 +259,7 @@ export const AiChatThread = ({
           ? {
               ...msg,
               draft: null,
+              choices: null,
               nextSteps: [
                 { text: "Try again", value: "Let's change the details" },
                 {

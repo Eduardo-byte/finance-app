@@ -106,10 +106,19 @@ apiClient.interceptors.response.use(
       }
     }
 
+    const rawData = error.response?.data;
+    const rawMessage = rawData?.message;
+    const extractedMessage = Array.isArray(rawMessage)
+      ? rawMessage.filter((item) => typeof item === "string").join("\n")
+      : typeof rawMessage === "string" && rawMessage.trim().length > 0
+        ? rawMessage.trim()
+        : null;
+
     const errorMessage =
-      error.response?.data?.error ||
-      error.response?.data?.message ||
-      error.message;
+      extractedMessage ||
+      rawData?.error ||
+      error.message ||
+      "Something went wrong. Please try again.";
     return Promise.reject(new Error(errorMessage));
   },
 );

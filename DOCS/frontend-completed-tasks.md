@@ -2994,3 +2994,43 @@ cd /Users/eduardobrito/Desktop/finance-app-backend && npm test
    - Switch to `Transfer` and confirm **To Account** picker appears; switch back to `Expense`, tap **Done** to see the updated badges in preview mode, and tap **Confirm** (or **Reject**).
 3. **Test Full-App Live Auto-Refresh:**
    - Open **Transactions** (or **Money Hub → Budgets / Accounts / Savings** or **Analytics**), open the in-page AI modal, confirm a new expense or budget, close the modal, and verify the visible list/charts refresh immediately without pulling to refresh or changing tabs.
+
+
+---
+
+## 2026-12-08 — Phase 9B, Milestone 9B.5: Pre-Part-C Audit Bug-Fix & Hardening Pass
+
+### What Was Changed
+
+- **Clean NestJS Error Messages & Chat Hardening:**
+  - Fixed `src/services/core/apiClient.ts` to extract `error.response.data.message` (joining `ValidationPipe` arrays) **before** generic `data.error` (`"Bad Request"`).
+  - Updated `src/ai/components/AiChatThread.tsx` to display the real backend error message on failed draft confirmation, lock `submitPrompt` synchronously via `isSubmittingRef` against double-tap duplicate sends, use unique counter-suffixed message IDs, include confirmed receipt summaries in chat history, and clear `choices: null` on draft confirm/reject.
+- **Draft Card Edit Fidelity (`TransactionDraftCard`, `UniversalActionDraftCard`, `AccountDraftCard`):**
+  - Updated `src/ai/components/TransactionDraftEditFields.tsx` (391 lines) & `src/ai/components/TransactionDraftCard.tsx` (439 lines) to use canonical `allocation_mode: "mine" | "equal_split"`, preserve `type: "saving"` drafts, clear `transferToAccountId` when `From Account` matches it, omit stale legacy top-level fields and stale `transfer_to_account_id`/`category_id` on confirm.
+  - Updated `src/ai/components/UniversalActionDraftCard.tsx` (450 lines) to clear stale `category_id` when `category_name` is edited on `create_budget`, validate non-numeric edits cleanly, and label `convert_scenario` as **"Confirm Conversion"** (check icon) instead of **"Confirm Delete"** (trash icon).
+  - Updated `src/ai/components/AccountDraftCard.tsx` (390 lines) & `src/ai/types/ai.ts` to sync `account_purpose` & `included_in_safe_to_spend` automatically when editing account `Type`.
+- **Supabase Preference Race Guards, Cache Isolation & Polish:**
+  - Hardened `src/store/useSettingsStore.ts` and `src/store/useThemeStore.ts` with monotonic session-generation and per-field mutation sequence counters (blocking post-logout re-hydration and out-of-order rollbacks) plus clean error alerts on theme failure; disabled preset/Up/Down buttons in `AiRoutingSettingsCard.tsx` while saving.
+  - Scoped `src/ai/components/PageAiInsight.tsx` cache by `userId` with `clearPageAiInsightCache()` called on logout and removed all 4 legacy emojis from fallback copy; added defensive string guards in `src/ai/utils/pillDedupe.ts`; synced `<StatusBar>` to `isDarkMode` in `App.tsx`.
+- **Tests & PRD:** Expanded `src/tests/api.spec.ts`, `src/tests/useSettingsStore.spec.ts`, `src/tests/useThemeStore.spec.ts`, and `src/tests/aiFrontend.spec.ts`, and ticked **Milestone 9B.5** `[x]` in `DOCS/PRD.md`.
+
+### Verification Result
+
+- Frontend TypeScript (`npx tsc --noEmit`): **0 errors**.
+- Frontend Jest: **11/11 suites passed (48/48 tests)** — every `.tsx` file under `src/ai/` strictly `<500` lines.
+- Frontend ESLint (`npx expo lint`): **0 errors**.
+- Android Metro Export: **2,819 modules bundled cleanly**.
+- Backend Jest (default TZ & `TZ=Europe/London`): **41/41 suites (294/294 tests)**, ESLint **0/0**, `nest build` clean, **4/4 live Supabase Cloud smoke checks passed**.
+
+### How to Test This in the Frontend
+
+1. Restart the NestJS backend (`npm run start:dev`) and reload **Cadence** (`r` in Metro).
+2. **Test Edited AI Transaction & Budget Drafts:**
+   - In **AI Assistant**, send `"Log a £12 coffee from HSBC"`, tap **Edit**, switch **Account** or **Category** (or toggle **Split → 50/50 Split**), tap **Confirm**, and verify the saved transaction in **Transactions** has your exact edited Account, Category, and Payer.
+   - Ask `"Create a £200 Groceries budget for February 2027"`, tap **Edit**, change **Category** to `Dining Out`, tap **Confirm**, and confirm it saves under **Dining Out** (not Groceries).
+3. **Test Real Error Messages & Duplicate Budget Guard:**
+   - Try creating a duplicate budget for a category that already has one in that month — verify the alert displays the real server explanation (`"You already have a budget for this category in that month..."`) instead of `"Bad Request"`.
+4. **Test Account Types & Expense Natures Edit/Delete:**
+   - In **Money Hub → Categories**, switch to **Natures** and **Account Types**, create a test entry, edit it, and delete it — verify zero `404` errors.
+5. **Test Rapid Taps & Theme Sync:**
+   - In **Settings → AI Provider Priority**, tap Up/Down quickly and verify buttons disable briefly while saving so order never jumps back; toggle Dark Mode and confirm the status bar icons adapt cleanly.

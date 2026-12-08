@@ -151,4 +151,25 @@ describe("useSettingsStore (Supabase public.profiles backed)", () => {
     expect(useSettingsStore.getState().isLoaded).toBe(false);
     expect(useThemeStore.getState().isDarkMode).toBe(false);
   });
+
+  it("ignores stale in-flight GET /user/profile if resetSettings runs during sign-out", async () => {
+    let resolveProfile!: (value: Record<string, unknown>) => void;
+    (UserService.getProfile as jest.Mock).mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveProfile = resolve;
+      }),
+    );
+
+    const loadPromise = useSettingsStore.getState().loadSettings();
+    useSettingsStore.getState().resetSettings();
+    resolveProfile({
+      show_ai_insights: true,
+      ai_provider_order: ["ollama", "gemini", "openai"],
+      theme_mode: "dark",
+    });
+    await loadPromise;
+
+    expect(useSettingsStore.getState().showAiInsights).toBe(false);
+    expect(useThemeStore.getState().isDarkMode).toBe(false);
+  });
 });

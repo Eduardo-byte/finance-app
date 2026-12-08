@@ -47,6 +47,7 @@ export interface AiActionDraft {
   balance?: number;
   is_joint?: boolean;
   account_purpose?: string;
+  included_in_safe_to_spend?: boolean;
 }
 
 export interface TransactionDraft extends AiActionDraft {

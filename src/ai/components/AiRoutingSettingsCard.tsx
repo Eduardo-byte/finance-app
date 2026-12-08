@@ -16,7 +16,7 @@ import {
 
 export const AiRoutingSettingsCard = () => {
   const { colors, spacing, radius } = useAppTheme();
-  const { aiProviderOrder, setAiProviderOrder, moveAiProvider } =
+  const { aiProviderOrder, isSaving, setAiProviderOrder, moveAiProvider } =
     useSettingsStore();
   const [providerStatus, setProviderStatus] = useState<
     AiModelsDiscoveryResponse["providers"] | null
@@ -92,6 +92,7 @@ export const AiRoutingSettingsCard = () => {
           return (
             <TouchableOpacity
               key={preset.id}
+              disabled={isSaving}
               onPress={() => void setAiProviderOrder(preset.order)}
               style={[
                 styles.presetBtn,
@@ -157,12 +158,12 @@ export const AiRoutingSettingsCard = () => {
                 <AppBadge label={badge.label} variant={badge.variant} />
                 <TouchableOpacity
                   onPress={() => void moveAiProvider(index, "up")}
-                  disabled={index === 0}
+                  disabled={isSaving || index === 0}
                   style={[
                     styles.arrowBtn,
                     {
                       borderColor: colors.border,
-                      opacity: index === 0 ? 0.35 : 1,
+                      opacity: isSaving || index === 0 ? 0.35 : 1,
                     },
                   ]}
                   accessibilityLabel={`Move ${AI_PROVIDER_LABELS[provider]} up`}
@@ -171,12 +172,15 @@ export const AiRoutingSettingsCard = () => {
                 </TouchableOpacity>
                 <TouchableOpacity
                   onPress={() => void moveAiProvider(index, "down")}
-                  disabled={index === aiProviderOrder.length - 1}
+                  disabled={isSaving || index === aiProviderOrder.length - 1}
                   style={[
                     styles.arrowBtn,
                     {
                       borderColor: colors.border,
-                      opacity: index === aiProviderOrder.length - 1 ? 0.35 : 1,
+                      opacity:
+                        isSaving || index === aiProviderOrder.length - 1
+                          ? 0.35
+                          : 1,
                     },
                   ]}
                   accessibilityLabel={`Move ${AI_PROVIDER_LABELS[provider]} down`}

@@ -15,12 +15,17 @@ export interface DraftSelectOption {
   value: string;
 }
 
-export type TransactionDraftType = "expense" | "income" | "transfer" | "refund";
+export type TransactionDraftType =
+  | "expense"
+  | "income"
+  | "transfer"
+  | "refund"
+  | "saving";
 export type TransactionResponsibility =
   | "personal"
   | "agreed_responsibility"
   | "reimbursable_split";
-export type TransactionAllocationMode = "single_user" | "equal_split";
+export type TransactionAllocationMode = "mine" | "equal_split";
 export type TransactionScope = "household" | "shared" | "private";
 
 interface Props {
@@ -67,7 +72,7 @@ const RESPONSIBILITIES: { label: string; value: TransactionResponsibility }[] = 
 ];
 
 const SPLIT_MODES: { label: string; value: TransactionAllocationMode }[] = [
-  { label: "100% Mine", value: "single_user" },
+  { label: "100% Mine", value: "mine" },
   { label: "50/50 Split", value: "equal_split" },
 ];
 
@@ -172,9 +177,14 @@ export const TransactionDraftEditFields = ({
     );
   };
 
+  const typeOptions =
+    txType === "saving"
+      ? [...TX_TYPES, { label: "Saving", value: "saving" as const }]
+      : TX_TYPES;
+
   return (
     <View style={styles.container}>
-      {renderChipRow("Type", TX_TYPES, txType, (opt) =>
+      {renderChipRow("Type", typeOptions, txType, (opt) =>
         onChangeTxType(opt.value as TransactionDraftType),
       )}
 
