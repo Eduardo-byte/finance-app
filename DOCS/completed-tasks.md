@@ -3071,3 +3071,33 @@ curl -s -m 8 -H "User-Agent: okhttp/4.12.0" -w "\nHTTP %{http_code}\n" https://l
 2. Open Cadence → **Transactions → Import** (or **Money Hub → Accounts → Import**).
 3. Leave **Auto-Detect** selected (or pick **Other Bank** for Monzo, Starling, Lloyds, Barclays, Santander, etc.), tap **Choose CSV or PDF Statement**, select any UK bank PDF or CSV, and tap **Parse Statement**.
 4. Verify the green **`Opening & closing balances match to the penny`** banner, inspect parsed rows/transfers/debt payments, and tap **Confirm Import** or **Discard Draft**.
+
+
+
+---
+
+## 2026-12-08 — Phase 11, Milestone 11.5: Upgrade `AnalyticsScreen.tsx` Spending & Factual Insights View (`SpendingAnalyticsView.tsx` <500 Lines)
+
+### What Was Changed
+
+- **Frontend (`finance-app`, branch `feat/11.5-analytics-spending-insights`):**
+  - Expanded `src/services/analytics/analytics.ts` with strongly-typed `AnalyticsV2Response` and `cycle_mode` (`calendar | payday`) query forwarding.
+  - Added `src/utils/analyticsFormatting.ts` (day-1 clamped month stepper fixing the 31st-of-month February skip bug, exclusive-to-inclusive UK date windows, calm spend-vs-average copy, recurring trend & insight severity helpers) and `src/hooks/useSpendingAnalytics.ts` (cloud `reporting_cycle_mode` hydration, monotonic request guard, error/retry).
+  - Refactored `AnalyticsScreen.tsx` (`583` → `192` lines) into a 3-mode top switcher (`Spending & Cash Flow` | `24-Month Forecast` | `What-If Simulator`) keeping `useRefreshOnAiMutation` wired, fixing double top safe-area padding, and removing the legacy header emoji.
+  - Built modular `<430`-line components under `src/components/analytics/`: `SpendingAnalyticsView.tsx`, `AnalyticsCashFlowCard.tsx`, `AnalyticsSplitBreakdownCard.tsx`, `AnalyticsCategoryChartCard.tsx` (fixing invalid `...radius` spread → `borderRadius: radius.sm`), `AnalyticsMerchantsAndInsightsCard.tsx`, and `AnalyticsModePreviewCard.tsx`.
+  - Added `src/tests/analyticsV2.spec.ts`, marked `[x] Milestone 11.5` in `DOCS/PRD.md`, and committed 9 visually audited `Pixel_10_Pro` screenshots under `DOCS/ED-docs/cadence-prd/tests/milestone-11-5/`.
+- **Backend (`finance-app-backend`, branch `feat/11.5-analytics-spending-insights`):**
+  - Zero backend source changes required — existing Phase 9 `AnalyticsModule` (`GET /analytics`) verified live (`13/13` PASS, `0` leftover QA alerts).
+
+### Verification Result
+
+- **Frontend Phase 1:** `npx tsc --noEmit` (`0`), `npm test` (`21/21` suites, `96/96` tests), `npx expo lint` (`0`), Android Metro bundle (`2,909` modules, `0` errors).
+- **Live Verification:** 9 visually audited `Pixel_10_Pro` screenshots across Payday & Calendar cycles, Combined / My Share / Household scopes, Spending Mix & Donut chart, Top Merchants & Factual Insights, empty future month (`February 2027`), 24-Month Forecast & What-If Simulator switcher tabs, and Dark Mode (`0` `adb logcat` errors, `13/13` live backend `phase-9` checks PASS).
+
+### How to Test the Changes on the Frontend as a Software User and Human
+
+1. Open Cadence and tap the **Analytics** tab.
+2. Check the 3-mode top switcher (**Spending & Cash Flow | 24-Month Forecast | What-If Simulator**) and switch between **Payday Cycle** and **Calendar Month**, plus **Combined**, **My Share**, and **Household**.
+3. Verify Income, Spending, Net Cash Flow, Monthly Debt Repayments, Actual Net Savings (vs monthly target), Cash Flow & Recurring trends, Net Financial Position, **Fixed vs Variable** and **Essential vs Discretionary** bars, **By Category | By Nature** Donut chart, **Top Merchants**, and **Factual Insights & Patterns** (`"Why you are seeing this"`).
+4. Step forward into an empty future month (e.g. `February 2027`) in **Calendar Month** mode to confirm smooth month stepping without skipping February, calm zero-spend copy, and the `"This month"` reset chip.
+5. Check **24-Month Forecast**, **What-If Simulator**, and **Dark Mode** contrast.

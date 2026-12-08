@@ -3528,3 +3528,42 @@ cd /Users/eduardobrito/Desktop/finance-app-backend && npm test
 4. Tap **Choose CSV or PDF Statement** and select a real bank PDF from your device — such as an **HSBC UK** multi-page PDF, a **Chase UK** PDF, or a PDF from **Monzo / Starling / Lloyds / Barclays / NatWest / Santander** — then tap **Parse Statement**.
 5. Confirm the **Reconciliation Banner** turns green with **`Opening & closing balances match to the penny`**, displaying your exact Opening Balance, Net Rows, Closing Balance, and parsed row counts (`Ready`, `Needs Review`, `Transfers`, `Debt Payments`).
 6. Expand any row flagged `Review Required` to edit its Merchant, Type (`Expense | Income | Refund | Transfer | Debt Payment`), or Category/Transfer/Debt link, then either **Confirm Import** for real or **Discard Draft** to clean up without changing your accounts.
+
+
+
+---
+
+## 2026-12-08 — Phase 11, Milestone 11.5: Upgrade `AnalyticsScreen.tsx` Spending & Factual Insights View (`SpendingAnalyticsView.tsx` <500 Lines)
+
+### What Was Changed
+
+- **Typed Analytics V2 Service, Formatting Helpers & Hook (`src/services/analytics/analytics.ts`, `src/utils/analyticsFormatting.ts`, `src/hooks/useSpendingAnalytics.ts`):**
+  - Replaced legacy `Promise<any>` in `AnalyticsService.getAnalytics` with full strongly-typed `AnalyticsV2Response` matching backend `AnalyticsV2Result` 1:1 (`period`, `summary`, `byCategory`, `byNature`, `fixedVsVariable`, `essentialVsDiscretionary`, `topMerchants`, `cashFlowSummary`, `netFinancialPosition`, `recurringTrend`, `insights`) and forwarded `cycle_mode` (`calendar | payday`) via `URLSearchParams`.
+  - Built `createClampedMonthDate()` and `stepAnalyticsMonth()` clamping every calendar month step to day `1` so stepping across the 29th–31st never skips February or 30-day months, plus `formatExclusivePeriodWindow()` (converting exclusive UTC `endDate` to inclusive UK ranges like `"25 Nov – 23 Dec 2026"`), `formatSpendVsAverageCopy()`, `getRecurringDirectionMeta()`, and `getInsightSeverityMeta()`.
+  - Built `useSpendingAnalytics` with one-time cloud preference hydration (`reporting_cycle_mode` and `payday_day` from `UserService.getProfile()`), monotonic stale-response guarding, pull-to-refresh, and clean error/retry handling.
+- **3-Mode `AnalyticsScreen.tsx` & Modular `<430`-Line Components (`src/screens/analytics/AnalyticsScreen.tsx`, `src/components/analytics/`):**
+  - Refactored `AnalyticsScreen.tsx` from `583` lines down to **`192` lines**, keeping `useRefreshOnAiMutation` directly wired, removing the legacy header emoji, fixing the double top safe-area gap (`withSafeArea={false}`, `containerStyle={{ paddingTop: 0 }}`), and adding the **3-mode top switcher** (`Spending & Cash Flow` | `24-Month Forecast` | `What-If Simulator`).
+  - Created `SpendingAnalyticsView.tsx` (`424` lines), `AnalyticsCashFlowCard.tsx` (`390` lines — Income, Spending, Net Cash Flow, Monthly Debt Repayments, Actual Net Savings vs Planned Target, Spend vs Trailing Average trend, Recurring Commitments trend, Net Financial Position), `AnalyticsSplitBreakdownCard.tsx` (`220` lines — Fixed vs Variable & Essential vs Discretionary dual bars), `AnalyticsCategoryChartCard.tsx` (`296` lines — fixed invalid `...radius` spread → `borderRadius: radius.sm` and stable string keys), `AnalyticsMerchantsAndInsightsCard.tsx` (`323` lines — Top Merchants with `"Show all"` toggle + calm, explainable factual anomaly cards with zero emojis and zero health scores), and `AnalyticsModePreviewCard.tsx` (`150` lines — Milestone 11.6 switcher placeholders).
+- **Tests & Proof-of-Work Evidence:**
+  - Added `src/tests/analyticsV2.spec.ts` covering query serialization, 31st-of-month February/leap-year clamping, UK date window formatting, zero-spend comparison copy, theme-safe severity tones, and structural guardrails (`<500` lines, zero emojis, zero `...radius`, zero `supabase.from()`, zero `budgetHealth`, `useRefreshOnAiMutation` preserved).
+  - Marked `[x] Milestone 11.5` in `DOCS/PRD.md`, updated `DOCS/ED-docs/cadence-prd/tests/README.md`, and saved 9 visually audited `Pixel_10_Pro` screenshots + report under `DOCS/ED-docs/cadence-prd/tests/milestone-11-5/`.
+
+### Tests Run & Verification Result
+
+- `npx tsc --noEmit`: **PASS** (`0` errors)
+- `npm test`: **PASS** (`21/21` suites, `96/96` tests, `0` skipped)
+- `npx expo lint`: **PASS** (`0` errors, `0` warnings in Milestone 11.5 files)
+- `npx expo export --platform android`: **PASS** (`2,909` modules bundled, `0` errors)
+- **Live `Pixel_10_Pro` Verification:** 9 visually audited screenshots (`Spending & Cash Flow Top`, `Spending Mix & Donut Chart`, `Top Merchants & Factual Insights`, `Calendar Month + My Share`, `Empty Future Month February 2027`, `24-Month Forecast Mode`, `What-If Simulator Mode`, `Dark Mode Top`, `Dark Mode Chart & Insights`), `0` uncaught JS exceptions in `adb logcat`, plus backend `phase-9` live verification (`13/13` PASS, `0` leftover QA alerts).
+
+### How to Test the Changes on the Frontend as a Software User and Human
+
+1. Open Cadence on your phone or Android emulator and tap the **Analytics** tab on the bottom bar.
+2. Confirm the top of the screen sits cleanly beneath the **Analytics** title with zero blank gap, zero emojis, and shows the **3-mode top switcher**: **Spending & Cash Flow**, **24-Month Forecast**, and **What-If Simulator**.
+3. On **Spending & Cash Flow**:
+   - Check the **Calendar Month | Payday Cycle** toggle: confirm **Payday Cycle** displays your active UK payday date range from Settings (e.g. `25 Nov – 23 Dec 2026`), and switching to **Calendar Month** shows the `< December 2026 >` stepper with `1 Dec – 31 Dec 2026`.
+   - Tap **Combined**, **My Share**, and **Household** and confirm Income, Spending, Net Cash Flow, Monthly Debt Repayments, Actual Net Savings (vs your monthly target), Cash Flow trend vs your trailing average, Recurring Commitments trend, and Net Financial Position all recalculate cleanly.
+   - Scroll down to inspect the **Spending Mix** bars (**Fixed vs Variable** and **Essential vs Discretionary**), switch **By Category | By Nature** on the Donut chart, tap **Show all merchants** under **Top Merchants**, and read the **Factual Insights & Patterns** cards including their `"Why you are seeing this"` explanations.
+4. **Test an edge case (month stepping & empty period):** Switch to **Calendar Month** and tap **`>`** forward twice into a future empty month (e.g. `February 2027`). Confirm the stepper moves month-by-month smoothly without skipping February, shows the `"This month"` quick-reset button, displays calm empty-period copy (`"No spending recorded in this period yet..."`), and jumps right back when you tap **This month**.
+5. Tap **24-Month Forecast** and **What-If Simulator** in the top switcher to inspect their Milestone 11.6 preview cards, then tap **Back to Spending & Cash Flow**.
+6. Toggle **Dark Mode** via the moon icon on Dashboard and return to **Analytics** to verify crisp Dark Mode contrast across cards, charts, progress bars, merchants, and insight cards.
