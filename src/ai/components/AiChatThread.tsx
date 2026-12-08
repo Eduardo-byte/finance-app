@@ -25,6 +25,10 @@ import {
 import { AppText } from "../../components/ui/AppText";
 import { ModelSelectorBar } from "./ModelSelectorBar";
 import { AiMessageBubble } from "./AiMessageBubble";
+import {
+  formatAiChatErrorMessage,
+  resolveAssistantReply,
+} from "../utils/chatResponseGuard";
 
 const STARTER_PROMPTS: AiChoiceOption[] = [
   { text: "Safe to Spend today", value: "What is my Safe to Spend today?" },
@@ -147,7 +151,7 @@ export const AiChatThread = ({
         const assistantMsg: Message = {
           id: nextMsgId("ai"),
           role: "assistant",
-          content: result.reply,
+          content: resolveAssistantReply(result.reply),
           draft: result.draft || null,
           choices: result.choices || null,
           nextSteps: result.nextSteps || null,
@@ -158,14 +162,13 @@ export const AiChatThread = ({
 
         setMessages((prev) => [...prev, assistantMsg]);
       } catch (error) {
-        console.error("Error sending chat to AI:", error);
+        console.warn("AI chat request returned an error:", error);
         setMessages((prev) => [
           ...prev,
           {
             id: nextMsgId("err"),
             role: "system",
-            content:
-              "We could not reach the AI assistant right now. Check that your backend is online and try again, or switch models above.",
+            content: formatAiChatErrorMessage(error),
             timestamp: new Date(),
           },
         ]);

@@ -9,6 +9,12 @@ import {
 } from "../ai/types/ai";
 import { useFinanceRefreshStore } from "../store/useFinanceRefreshStore";
 import { dedupeChatPills } from "../ai/utils/pillDedupe";
+import {
+  EMPTY_AI_REPLY_FALLBACK,
+  OFFLINE_AI_ERROR_FALLBACK,
+  formatAiChatErrorMessage,
+  resolveAssistantReply,
+} from "../ai/utils/chatResponseGuard";
 
 jest.mock("../services/core/apiClient", () => ({
   __esModule: true,
@@ -191,7 +197,7 @@ describe("Phase 9B, Milestone 9B.4 — Modular Frontend AI Copilot", () => {
       path.resolve(__dirname, "..", "components", "money-hub", "AccountsTab.tsx"),
       path.resolve(__dirname, "..", "components", "money-hub", "BudgetsTab.tsx"),
       path.resolve(__dirname, "..", "components", "money-hub", "CategoriesTab.tsx"),
-      path.resolve(__dirname, "..", "components", "money-hub", "BillsTab.tsx"),
+      path.resolve(__dirname, "..", "hooks", "useCalendarAndBills.ts"),
       path.resolve(__dirname, "..", "components", "money-hub", "SavingsTab.tsx"),
     ];
 
@@ -215,5 +221,32 @@ describe("Phase 9B, Milestone 9B.4 — Modular Frontend AI Copilot", () => {
     );
     expect(safe.choices).toEqual([{ text: "OK", value: "OK" }]);
     expect(safe.nextSteps).toEqual([]);
+  });
+
+  it("guards against empty AI chat replies and surfaces informative backend 503 messages (Milestone 11.1B)", () => {
+    expect(resolveAssistantReply("  Your balance is £450.00.  ")).toBe(
+      "Your balance is £450.00.",
+    );
+    expect(resolveAssistantReply("")).toBe(EMPTY_AI_REPLY_FALLBACK);
+    expect(resolveAssistantReply(undefined)).toBe(EMPTY_AI_REPLY_FALLBACK);
+
+    const missingModelHint =
+      'Model "gemma4:e4b" is not installed on your local Ollama host. Installed models: gemma4:12b, gemma4:latest.';
+    expect(formatAiChatErrorMessage(new Error(missingModelHint))).toBe(
+      missingModelHint,
+    );
+    expect(formatAiChatErrorMessage(new Error("Network Error"))).toBe(
+      OFFLINE_AI_ERROR_FALLBACK,
+    );
+    expect(
+      formatAiChatErrorMessage(new Error("Request failed with status code 500")),
+    ).toBe(OFFLINE_AI_ERROR_FALLBACK);
+
+    const chatThreadSource = fs.readFileSync(
+      path.resolve(__dirname, "..", "ai", "components", "AiChatThread.tsx"),
+      "utf8",
+    );
+    expect(chatThreadSource).toContain("resolveAssistantReply");
+    expect(chatThreadSource).toContain("formatAiChatErrorMessage");
   });
 });

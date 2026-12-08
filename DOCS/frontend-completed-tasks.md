@@ -3291,3 +3291,79 @@ cd /Users/eduardobrito/Desktop/finance-app-backend && npm test
    - **AI Assistant & Dashboard AI Modal:** Open the **AI Assistant** tab and also tap the Dashboard Sparkles icon — verify both show `Auto (My Order)`, active model chips (zero retired models), calm GBP copy, and quick-action pills.
    - **Money Hub:** Tap across **Accounts**, **Budgets** (`December 2026` + **Holiday Plans (1)** `December Festive & Family Break`), **Bills**, **Savings** (`6.0 mo` Emergency Fund Coverage), and **Categories** to confirm live numbers, smooth scrolling, and zero console errors.
    - **Transactions & Analytics:** Confirm `Private` and `Shared` badges appear on **Transactions**, and switch **Analytics** between `Combined`, `My Share`, and `Household` to watch totals update immediately.
+
+
+---
+
+## 2026-12-08 — Part C, Phase 11, Milestone 11.1: Modular Financial Calendar, Recurring Bills & Income Sources UI
+
+### What Was Changed
+
+- **Branch:** `feat/11.1-financial-calendar-and-bills` (off `develop`).
+- **Typed Services & BST-Safe Calendar Utilities:**
+  - Created `src/services/calendar/calendar.ts` (`getEvents`, `getProjection`, `createEvent`, `updateEvent`, `deleteEvent`, `reconcileEvent`) and `src/services/income/incomeSources.ts` (`getAll`, `getCycleWindow`, `create`, `update`, `delete`).
+  - Upgraded `src/services/transactions/recurring.ts` with typed `update(...)` (`PUT /transactions/recurring`) and `pay(...)` (`POST /transactions/recurring/:id/pay`).
+  - Created `src/utils/calendarMetrics.ts` providing UK BST-safe local ISO date formatting (eliminating the legacy `Date.toISOString()` `-1` day timezone shift), UK Monday-first calendar grid generation, all 13 event types, low-buffer/negative day tone classifiers, recurring monthly-equivalent normalization, and form validation builders.
+- **Modular `<500`-Line Zero-Emoji UI (`MoneyHubScreen` + `Calendar` Tab):**
+  - Created `src/hooks/useCalendarAndBills.ts` (wired with `useFocusEffect`, `useRefreshOnAiMutation`, `useFinanceRefreshStore`, and stale-request protection).
+  - Created `BillsAndCalendarTab.tsx` (`268` lines), `CalendarProjectionView.tsx` (`400` lines), `CalendarMonthGrid.tsx` (`230` lines), `CalendarEventRow.tsx` (`307` lines), `RecurringAndIncomeSections.tsx` (`312` lines), `PlannedEventModal.tsx` (`429` lines), `RecurringBillModal.tsx` (`391` lines), and `IncomeSourceModal.tsx` (`385` lines).
+  - Updated `MoneyHubScreen.tsx` (`202` lines) to wire `BillsAndCalendarTab` under the `Calendar` sub-tab and removed the legacy `💼` briefcase emoji from the `Money Hub` header; kept `BillsTab.tsx` as a thin compatibility re-export.
+- **Verification & Proof-of-Work Evidence (`DOCS/ED-docs/cadence-prd/tests/milestone-11-1/`):**
+  - Added `src/tests/calendarAndBills.spec.ts` (including a regression guard after Phase 2 visual inspection caught a faint Android default black border on the leading blank weekday cell in `CalendarMonthGrid.tsx`).
+  - **Phase 1 Gates:** `npx tsc --noEmit` (`0` errors), Jest **`17/17` suites (`73/73` tests)**, `npx expo lint` (`0` errors), `npx expo export --platform android` (`2,865` modules, `0` errors), backend Jest **`41/41` suites (`295/295` tests)**.
+  - **Phase 2 Live `Pixel_10_Pro` Verification:** Captured and visually audited **8 PNG screenshots** (`Month` Personal & Household, `Week`, `Timeline`, negative validation state, `Bills (4)`, `Income (2)`, Dark Mode), verified live planned-event creation without mutating bank balance (`£3,876.20` unchanged), verified `0` uncaught JS exceptions in `adb logcat`, and confirmed `0` leftover QA rows after cleanup.
+
+### How to Test the Changes on the Frontend as a Software User and Human
+
+1. Start the backend (`npm run start:dev` in `finance-app-backend`) and reload **Cadence** (`r` in Metro).
+2. Open the **Money Hub** tab as **Eduardo** (`primary.member@example.com`):
+   - Confirm the header cleanly reads **Money Hub** (zero emoji) and tap the **Calendar** sub-tab.
+   - **Test Monthly / Weekly / Timeline Views & Personal ⇄ Household Scope:**
+     - On **Month**, confirm the UK Monday-first grid (`Mon–Sun`), daily projected balance labels (`£4.6k` etc.), and the projection summary card (`Opening £4,560.70`, `Lowest Point £3,911.47`, `Ending £9,611.47`). Tap any day to view that day's events and end-of-day projected balance below the grid.
+     - Toggle **Personal** → **Household** at the top and watch the opening, lowest, and ending balances update live to include joint/household items (`£5,233.20` → `£10,283.97`). Switch back to **Personal**.
+     - Tap **Week** to inspect the 7-day breakdown (`In / Out / Projected EOD`), then tap **Timeline** to view all upcoming scheduled bills, loan repayments, and income chronologically.
+   - **Test Planned Event Validation, Creation & 1-Tap Reconcile:**
+     - Tap **+ Planned Event**, leave the title blank, and tap **Add Event** — verify a calm red validation message appears (`Please enter a name for this planned event.`).
+     - Enter a test event (e.g., `Car Wash`, `£15`, today's date, `One-Off`) and tap **Add Event** — verify it appears on the calendar and lowers your projected balance by `£15` **without** changing today's real bank balance on the Accounts tab.
+     - Tap **Mark Paid** on your test event to reconcile it 1-to-1 (or tap the trash icon to delete it cleanly).
+   - **Test Recurring Bills & Income Sources:**
+     - Tap **Bills (4)** to check your normalized monthly bill commitment (`£387.00/mo`), edit a bill's date/frequency (`+ Bill` or pencil icon), or tap **Pay Now**.
+     - Tap **Income (2)** to inspect **Eduardo Primary Salary** (`+£2,850.00`, `Primary`) and **Side Consulting Retainer** (`+£350.00`, `Household`), and tap **+ Income** to test adding or editing an income schedule.
+   - **Test Dark Mode:** Tap the Moon icon on the Dashboard header, return to **Money Hub → Calendar**, and confirm crisp dark-mode contrast with zero clipped text.
+
+
+---
+
+## 2026-12-08 — Phase 11, Milestone 11.1B: Local Ollama Chat Reliability, Reply/Error Guards & PRD Roadmap Updates
+
+### What Was Changed
+
+- **Empty-Reply & Actionable Error Guards (`src/ai/utils/chatResponseGuard.ts`, `src/ai/components/AiChatThread.tsx`):**
+  - Added pure helpers `resolveAssistantReply()` (guarantees an empty assistant chat bubble can never render even if an upstream model omits `reply`) and `formatAiChatErrorMessage()` (displays actionable backend error messages such as the HTTP `503` uninstalled local Ollama model hint while preserving calm offline fallback copy for raw network/500 transport errors).
+  - Replaced `console.error` with `console.warn` on handled chat errors in `AiChatThread.tsx` so expected user-facing error bubbles (e.g. choosing an uninstalled local model) never trigger an intrusive dev LogBox banner over the bottom tab bar.
+- **Regression Tests (`src/tests/aiFrontend.spec.ts`):**
+  - Added unit tests covering `resolveAssistantReply()`, `formatAiChatErrorMessage()`, and `AiChatThread.tsx` wiring while keeping every `src/ai/*.tsx` file strictly `<500` lines with zero emojis.
+- **PRD Updates (`DOCS/PRD.md`):**
+  - Added and marked `[x] Milestone 11.1B` directly under `Milestone 11.1` without reopening completed `Phase 9B` or renumbering `11.2–11.6`.
+  - Added `Milestone 11.7` (Biometric Sign-In & App Unlock via `expo-local-authentication`) and upgraded Part D (`Phase 13`, Milestones `13.1–13.5`) for Pixel 11 + Monica's Pixel 9a (LiteRT-LM without requiring AICore), Phone vs Mac 4-provider Settings priority with per-tier presets & custom model inputs, direct in-app model download / browser / import setup paths, and `super_admin` vs `user` BYOK governance.
+- **Live Android Proof-of-Work Evidence:**
+  - Committed 3 visually audited `Pixel_10_Pro` screenshots and evidence report under `DOCS/ED-docs/cadence-prd/tests/milestone-11-1b/` and updated `DOCS/ED-docs/cadence-prd/tests/README.md`.
+
+### Tests Run & Verification Result
+
+- `npx tsc --noEmit`: **PASS** (`0` errors)
+- `npm test`: **PASS** (`17/17` suites, `74/74` tests, `0` skipped)
+- `npx expo lint`: **PASS** (`0` errors)
+- `npx expo export --platform android`: **PASS** (`2,866` modules bundled, `0` errors)
+- **Live `Pixel_10_Pro` Android Verification:** 3 screenshots visually audited (`01-installed-ollama-models-first.png`, `02-gemma4-latest-live-gbp-replies.png`, `03-uninstalled-model-honest-503-error.png`), `0` uncaught JS exceptions in `adb logcat`, `0` leftover QA records.
+
+### How to Test the Changes on the Frontend as a Software User and Human
+
+1. Make sure your local NestJS backend has been rebuilt (`npm run build`) and restarted so the new Milestone 11.1B backend code is active, and confirm Ollama is running on your Mac.
+2. Open Cadence in Expo Go (or Android emulator) and tap the **AI Assistant** tab at the bottom.
+3. Scroll the top model chip strip to the **Ollama** chips and confirm your **installed local models** (`Ollama Gemma 4 12B`, `Ollama qwen3.5:4b`, `Ollama gemma4:latest`, `Ollama gemma3:1b`) appear **first with green dots**, ahead of uninstalled models (`Ollama Gemma 4 E4B`, `Ollama Gemma 4 E2B`, `Ollama Llama 3.2 3B`) with grey dots.
+4. Select **`Ollama gemma4:latest`**, type **`hello`**, and send. Verify a complete, plain-English assistant message renders cleanly (no blank grey bubble).
+5. Ask **`What are my bank balances?`** and confirm `gemma4:latest` returns your real GBP (`£`) account balances clearly with clickable follow-up suggestions.
+6. Select **`Ollama qwen3.5:4b`** or **`Ollama Gemma 4 12B`** and send a greeting; confirm the model responds cleanly within the 2-minute local inference timeout without crashing.
+7. **Test the negative error state:** Tap an uninstalled grey-dot model (**`Ollama Gemma 4 E4B`**) and send **`hello`**. Confirm the pink error bubble directly tells you that `gemma4:e4b` is not installed on your Mac, lists your installed models, and gives the `ollama pull gemma4:e4b` command — without any LogBox banner covering the bottom navigation tabs.
+8. Switch back to **`Auto (My Order)`** and verify your active model chip saves cleanly.

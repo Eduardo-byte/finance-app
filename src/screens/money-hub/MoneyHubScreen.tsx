@@ -17,7 +17,7 @@ import { AppIconButton } from "../../components/ui/AppIconButton";
 // Modular Hub Components
 import { AccountsTab } from "../../components/money-hub/AccountsTab";
 import { BudgetsTab } from "../../components/money-hub/BudgetsTab";
-import { BillsTab } from "../../components/money-hub/BillsTab";
+import { BillsAndCalendarTab } from "../../components/money-hub/BillsAndCalendarTab";
 import { SavingsTab } from "../../components/money-hub/SavingsTab";
 import { CategoriesTab } from "../../components/money-hub/CategoriesTab";
 
@@ -54,7 +54,7 @@ export const MoneyHubScreen = ({ navigation }: { navigation: any }) => {
     },
     {
       id: "bills" as HubTab,
-      label: "Bills",
+      label: "Calendar",
       icon: (
         <Calendar
           size={16}
@@ -95,7 +95,7 @@ export const MoneyHubScreen = ({ navigation }: { navigation: any }) => {
       case "budgets":
         return <BudgetsTab />;
       case "bills":
-        return <BillsTab />;
+        return <BillsAndCalendarTab />;
       case "savings":
         return <SavingsTab />;
       case "categories":
@@ -114,7 +114,7 @@ export const MoneyHubScreen = ({ navigation }: { navigation: any }) => {
       <View style={[styles.header, { padding: spacing.md }]}>
         <View>
           <AppText variant="screenTitle" weight="bold">
-            Money Hub 💼
+            Money Hub
           </AppText>
           <AppText
             variant="caption"

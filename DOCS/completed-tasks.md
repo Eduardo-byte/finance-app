@@ -2903,3 +2903,54 @@ curl -s -m 8 -H "User-Agent: okhttp/4.12.0" -w "\nHTTP %{http_code}\n" https://l
    - **Dashboard:** Safe to Spend (`£3,204.27`), expandable 10-line breakdown, Calm Notices (`8 active`), Couple Ledger (`£50.00`), Joint Top-Up (`£1,345.00`), Dark/Light theme toggle, and Dashboard AI modal.
    - **Settings:** Cloud-loaded AI Provider Priority (`OpenAI / Gemini / Ollama`), Payday (`25`, `£250`, `Payday to Payday`), Calm Alerts (`90/60/30/7`), and Linked Partner (`Monica`).
    - **AI Assistant, Money Hub (`Accounts`, `Budgets`, `Holiday Plans`, `Bills`, `Savings`, `Categories`), Transactions, and Analytics (`My Share` / `Household`)** all render live UK GBP (`£`) data smoothly with zero errors.
+
+
+---
+
+## 2026-12-08 — Part C, Phase 11, Milestone 11.1: Modular Financial Calendar, Recurring Bills & Income Sources UI
+
+### What Was Changed
+
+- Built the full modular **Financial Calendar, Recurring Bills & Income Sources** tab (`BillsAndCalendarTab.tsx` + `CalendarProjectionView`, `CalendarMonthGrid`, `CalendarEventRow`, `RecurringAndIncomeSections`, `PlannedEventModal`, `RecurringBillModal`, `IncomeSourceModal`, `useCalendarAndBills`, `CalendarService`, `IncomeSourcesService`, upgraded `RecurringService`, and UK BST-safe `calendarMetrics.ts`) on branch `feat/11.1-financial-calendar-and-bills`.
+- Wired into `MoneyHubScreen.tsx` under the `Calendar` sub-tab and removed the legacy `💼` emoji from the `Money Hub` header; every `.tsx` file is strictly `<500` lines with zero emojis and zero `supabase.from()` calls.
+- Caught and fixed an Android leading blank-cell border glitch via visual screenshot inspection, locked it with a regression test in `src/tests/calendarAndBills.spec.ts`, passed all Phase 1 gates (`17/17` frontend Jest suites / `73/73` tests, `0` TS/lint/Metro errors; `41/41` backend suites / `295/295` tests), and committed live `Pixel_10_Pro` evidence + 8 screenshots under `DOCS/ED-docs/cadence-prd/tests/milestone-11-1/` (`0` `logcat` errors, `0` leftover QA rows).
+
+### How to Test the Changes on the Frontend as a Software User and Human
+
+1. Open **Money Hub → Calendar** logged in as **Eduardo** (`primary.member@example.com`).
+2. Switch between **Month**, **Week**, and **Timeline** views and toggle **Personal ⇄ Household** to inspect daily projected balances, safety-buffer highlights, and chronological upcoming events.
+3. Tap **+ Planned Event** to test empty-title validation, add a planned future expense (confirming today's real bank balance stays unchanged), and test 1-tap **Mark Paid** or delete it cleanly.
+4. Open **Bills (4)** and **Income (2)** to manage recurring bills (`Pay Now` / Edit / Delete) and expected income sources, and test Dark Mode via the Dashboard header toggle.
+
+
+---
+
+## 2026-12-08 — Phase 11, Milestone 11.1B: Local Ollama Chat Reliability, Response Normalization, MLX/Context Fix & Honest Model Availability
+
+### What Was Changed
+
+- **Backend (`finance-app-backend`, branch `feat/11.1b-local-ollama-reliability`):**
+  - `src/ai/services/ai-chat.service.ts`: Normalized alternate local-model JSON reply keys (`reply | response | message | answer | text | content`, nested wrappers, fenced JSON, plain prose) and tool-call shapes (`name`/`arguments`, `tool_calls`, string shorthand), guaranteeing non-empty replies.
+  - `src/ai/providers/ollama-provider.service.ts`: Upgraded chat to native Ollama `/api/chat` with `think: false` (plus automatic `400` retry without `think`), detected `details.runner === 'mlx'` from `/api/tags` to omit `format: 'json'` on MLX models (`gemma4:12b`, `qwen3.5:4b`), passed `options: { num_ctx: 8192, num_predict: 1024 }` to eliminate 4,096-token truncation, raised timeout to `120000ms` (matching `.env` & `.env.example`, keeping fast `1.5s` host probe), and kept explicit uninstalled model selection honest with HTTP `503` naming installed models + `ollama pull` hint (auto-fallback strictly in `Auto`/default mode).
+  - `src/ai/mappers/ai-chat.mapper.ts`: Sorted installed/available local Ollama models ahead of uninstalled catalog tags in `GET /ai/models`.
+  - `src/ai/core/prompts.ts`: Removed second-by-second `timeStr` and moved dynamic context after static rules for KV prefix caching; explicitly documented `get_dashboard_summary` as returning `Safe to Spend Today` with Personal-view default.
+- **Frontend (`finance-app`):**
+  - `src/ai/utils/chatResponseGuard.ts` & `src/ai/components/AiChatThread.tsx`: Guarded against blank assistant bubbles, surfaced clean backend `503` guidance in chat error bubbles, and changed handled chat errors to `console.warn` to avoid LogBox overlays.
+  - `DOCS/PRD.md`: Completed `[x] Milestone 11.1B`, added `Milestone 11.7` (Biometric Sign-In), and upgraded Part D (`Phase 13`, `13.1–13.5`) for Pixel 11 + Pixel 9a, Phone vs Mac 4-provider routing, per-tier model selectors, direct download/browser/import setup, and Super Admin + BYOK governance.
+
+### Verification Result
+
+- **Backend Phase 1:** `npm run lint` (`0/0`), `npm run build` (`0`), `npm test` & `TZ=Europe/London npm test` (`41/41` suites, `301/301` tests).
+- **Backend Phase 2 Live Ollama Verification:** `10/10` checks PASS (`docs/ED-docs/cadence-prd/tests/milestone-11-1b/milestone-11-1b-evidence.md`), `0` DB mutations, `0` external cloud LLM calls.
+- **Frontend Phase 1:** `npx tsc --noEmit` (`0`), `npm test` (`17/17` suites, `74/74` tests), `npx expo lint` (`0`), Android Metro bundle (`2,866` modules, `0` errors).
+- **Frontend Phase 2 Live `Pixel_10_Pro` Verification:** 3 visually audited screenshots (`DOCS/ED-docs/cadence-prd/tests/milestone-11-1b/milestone-11-1b-evidence.md`), `0` uncaught JS exceptions in `adb logcat`, `0` leftover QA records.
+
+### How to Test the Changes on the Frontend as a Software User and Human
+
+1. Rebuild and restart your local NestJS backend (`cd finance-app-backend && npm run build && npm run start:prod`) so your phone hits the updated Milestone 11.1B server, and confirm Ollama is running on your Mac.
+2. Open Cadence and tap the **AI Assistant** tab.
+3. Scroll the top model selector bar to **Ollama** and confirm your **installed local models** (`Ollama Gemma 4 12B`, `Ollama qwen3.5:4b`, `Ollama gemma4:latest`, `Ollama gemma3:1b`) appear **first with green dots** ahead of uninstalled grey-dot models (`Ollama Gemma 4 E4B`, `E2B`, `Llama 3.2 3B`).
+4. Select **`Ollama gemma4:latest`**, send **`hello`**, then ask **`What are my bank balances?`**. Confirm both replies populate cleanly with your exact live GBP (`£`) account balances and zero blank bubbles.
+5. Test **`Ollama qwen3.5:4b`** or **`Ollama Gemma 4 12B`** and confirm replies succeed cleanly without 25-second timeout crashes.
+6. Test the negative path by selecting uninstalled **`Ollama Gemma 4 E4B`** (grey dot) and sending **`hello`**; confirm the pink error bubble lists your installed models and `ollama pull gemma4:e4b` without saying your backend is offline.
+7. Switch back to **`Auto (My Order)`** and confirm normal automatic routing.

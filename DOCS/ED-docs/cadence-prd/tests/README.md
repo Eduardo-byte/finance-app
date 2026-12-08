@@ -1,10 +1,9 @@
-# Cadence Frontend — Master PRD Proof-of-Work Evidence Index (Phases 0–10)
+# Cadence Frontend — Master PRD Proof-of-Work Evidence Index (Phases 0–11.1B)
 
 - **Updated:** 2026-12-08
-- **Branch:** `docs/verification-protocol-and-phase10-evidence` (branched off `develop`)
-- **Completed PRD Scope Covered:** All shipped frontend milestones across **Part A (`Phases 0–2`)**, **Part B2 (`Phase 9B` AI Copilot)**, and **Part C (`Phase 10` Milestones `10.1–10.5`)**
-- **Automated Gate (`finance-app`):** `npx tsc --noEmit` (`0` errors) · Jest **`16/16` suites (`68/68` tests)** · `npx expo lint` (`0` errors) · Android Metro bundle (`2,854` modules, `0` errors)
-- **Live Android Emulator Gate (`Pixel_10_Pro` / `emulator-5554`):** **19 visually verified live screenshots** across Light & Dark themes, happy + error/retry negative states, and **`0` uncaught JS exceptions** in `adb logcat`
+- **Completed PRD Scope Covered:** All shipped frontend milestones across **Part A (`Phases 0–2`)**, **Part B2 (`Phase 9B` AI Copilot)**, and **Part C (`Phase 10` `10.1–10.5` + `Phase 11` `11.1` & `11.1B`)**
+- **Automated Gate (`finance-app`):** `npx tsc --noEmit` (`0` errors) · Jest **`17/17` suites (`74/74` tests)** · `npx expo lint` (`0` errors) · Android Metro bundle (`2,866` modules, `0` errors)
+- **Live Android Emulator Gate (`Pixel_10_Pro` / `emulator-5554`):** **30 visually verified live screenshots** across Light & Dark themes, happy + error/retry negative states, and **`0` uncaught JS exceptions** in `adb logcat`
 
 ---
 
@@ -15,6 +14,8 @@
 | **`phase-0-to-2`** | Part A (`0.1–2.3`) — 5-Tab Shell, Transactions, Analytics (`My Share` / `Household`), Bills Baseline | `4` PNGs | `0` JS errors | [`phase-0-to-2-evidence.md`](./phase-0-to-2/phase-0-to-2-evidence.md) |
 | **`phase-9b`** | Part B2 (`9B.1–9B.5`) — Unified `<AiChatThread />`, `<ModelSelectorBar />`, Cloud AI Provider Priority (`public.profiles`), Dashboard AI Modal Parity | `3` PNGs | `0` JS errors | [`phase-9b-evidence.md`](./phase-9b/phase-9b-evidence.md) |
 | **`phase-10`** | Part C (`10.1–10.5`) — Dashboard Cockpit v2, Settings/Household/Alerts, Accounts & Categories v2, Budgets & Holiday Override Planner, Savings Resilience (`6.0 mo`), Error/Retry & Dark Mode | `12` PNGs | `0` JS errors | [`phase-10-evidence.md`](./phase-10/phase-10-evidence.md) |
+| **`milestone-11-1`** | Part C (`11.1`) — Financial Calendar (`Month \| Week \| Timeline`), Daily Projected Balances, All 13 Event Types, Planned Event Modal & Validation, Recurring Bills (`Pay Now`), Income Sources & Dark Mode | `8` PNGs | `0` JS errors | [`milestone-11-1-evidence.md`](./milestone-11-1/milestone-11-1-evidence.md) |
+| **`milestone-11-1b`** | Part C (`11.1B`) — Local Ollama Chat Reliability, Installed-First Model Chips, Zero Blank Bubbles (`gemma4:latest` Live GBP Facts) & Honest `503` Uninstalled-Model Error Bubble | `3` PNGs | `0` JS errors | [`milestone-11-1b-evidence.md`](./milestone-11-1b/milestone-11-1b-evidence.md) |
 
 ---
 
