@@ -29,6 +29,9 @@ internal class GenerateTextOptions : Record {
 
   @Field
   val systemInstruction: String? = null
+
+  @Field
+  val variant: String? = null
 }
 
 internal class GenerateWithImageOptions : Record {
@@ -40,6 +43,9 @@ internal class GenerateWithImageOptions : Record {
 
   @Field
   val systemInstruction: String? = null
+
+  @Field
+  val variant: String? = null
 }
 
 class ExpoLocalAiModule : Module() {
@@ -71,6 +77,7 @@ class ExpoLocalAiModule : Module() {
         "recommendedModel" to recommendedModel,
         "aicoreAvailable" to aiCore.available,
         "aicoreStatus" to aiCore.status,
+        "aicoreModels" to aiCore.models,
         "modelsDirectory" to modelsDirectory,
         "installedLocalModels" to installedLocalModels,
         "loadedModelPath" to liteRtLmRuntime.currentLoadedModelPath(),
@@ -114,7 +121,17 @@ class ExpoLocalAiModule : Module() {
     AsyncFunction("generateWithAiCoreAsync") Coroutine { options: GenerateTextOptions ->
       aiCoreBridge.generateText(
         prompt = options.prompt,
-        systemInstruction = options.systemInstruction
+        systemInstruction = options.systemInstruction,
+        variant = options.variant
+      )
+    }
+
+    AsyncFunction("generateWithAiCoreImageAsync") Coroutine { options: GenerateWithImageOptions ->
+      aiCoreBridge.generateWithImage(
+        prompt = options.prompt,
+        imagePath = options.imagePath,
+        systemInstruction = options.systemInstruction,
+        variant = options.variant
       )
     }
 

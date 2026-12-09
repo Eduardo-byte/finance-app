@@ -1,5 +1,5 @@
 import apiClient from "../core/apiClient";
-import { AiCloudOrLocalProvider } from "../../ai/types/ai";
+import { AiProviderTier, AiTierModelPreferences } from "../../ai/types/ai";
 
 export type ThemeMode = "light" | "dark";
 
@@ -11,7 +11,9 @@ export interface ProfilePayload {
   first_name?: string | null;
   last_name?: string | null;
   show_ai_insights?: boolean;
-  ai_provider_order?: AiCloudOrLocalProvider[];
+  ai_provider_order?: AiProviderTier[];
+  ai_local_only?: boolean;
+  ai_tier_models?: Record<string, string | null>;
   selected_ai_model_id?: string;
   theme_mode?: ThemeMode;
 }
@@ -26,7 +28,9 @@ export interface UserProfileResponse {
   payday_weekend_adjustment?: string | null;
   reporting_cycle_mode?: string | null;
   show_ai_insights?: boolean;
-  ai_provider_order?: AiCloudOrLocalProvider[];
+  ai_provider_order?: AiProviderTier[];
+  ai_local_only?: boolean;
+  ai_tier_models?: AiTierModelPreferences;
   selected_ai_model_id?: string;
   theme_mode?: ThemeMode;
   created_at?: string;

@@ -25,6 +25,13 @@ import { AppCard } from "../../components/ui/AppCard";
 import { AppText } from "../../components/ui/AppText";
 import { AppButton } from "../../components/ui/AppButton";
 import { AiRoutingSettingsCard } from "../../ai/components/AiRoutingSettingsCard";
+import { OnDeviceModelManagerCard } from "../../ai/components/OnDeviceModelManagerCard";
+import {
+  LocalAiModuleService,
+  type InstalledLocalModel,
+  type LocalAiDeviceCapabilities,
+} from "../../ai/services/localAiModule";
+import { listAllInstalledLocalModels } from "../../ai/services/localModelDownloader";
 
 // Modular Settings Cards
 import { PaydaySettingsCard } from "../../components/settings/PaydaySettingsCard";
@@ -43,6 +50,11 @@ export const SettingsScreen = () => {
   );
   const [alertPreferences, setAlertPreferences] =
     useState<AlertPreferences | null>(null);
+  const [localCapabilities, setLocalCapabilities] =
+    useState<LocalAiDeviceCapabilities | null>(null);
+  const [installedLocalModels, setInstalledLocalModels] = useState<
+    InstalledLocalModel[]
+  >([]);
   const [refreshing, setRefreshing] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -56,6 +68,20 @@ export const SettingsScreen = () => {
     };
   }, []);
 
+  const refreshLocalAiStatus = useCallback(async () => {
+    const [capsRes, modelsRes] = await Promise.allSettled([
+      LocalAiModuleService.getCapabilities(),
+      listAllInstalledLocalModels(),
+    ]);
+    if (!mountedRef.current) return;
+    if (capsRes.status === "fulfilled") {
+      setLocalCapabilities(capsRes.value);
+    }
+    if (modelsRes.status === "fulfilled") {
+      setInstalledLocalModels(modelsRes.value);
+    }
+  }, []);
+
   const loadSettingsData = useCallback(async () => {
     const requestId = ++requestSeqRef.current;
     const [profileRes, householdRes, alertsRes] = await Promise.allSettled([
@@ -63,6 +89,7 @@ export const SettingsScreen = () => {
       HouseholdService.getHousehold(),
       AlertsService.getPreferences(),
     ]);
+    void refreshLocalAiStatus();
 
     if (!mountedRef.current || requestId !== requestSeqRef.current) {
       return;
@@ -96,7 +123,7 @@ export const SettingsScreen = () => {
     } else {
       setLoadError(null);
     }
-  }, []);
+  }, [refreshLocalAiStatus]);
 
   useFocusEffect(
     useCallback(() => {
@@ -222,8 +249,18 @@ export const SettingsScreen = () => {
           </View>
         </AppCard>
 
-        {/* AI Provider Priority Order (Auto Mode) */}
-        <AiRoutingSettingsCard />
+        {/* AI Provider Priority Order (4 Providers: Phone vs Mac vs Cloud) */}
+        <AiRoutingSettingsCard
+          localCapabilities={localCapabilities}
+          installedLocalModels={installedLocalModels}
+        />
+
+        {/* On-Device Phone AI Models (RAM Detection, 1-Tap Download, Import & Guide) */}
+        <OnDeviceModelManagerCard
+          capabilities={localCapabilities}
+          installedModels={installedLocalModels}
+          onModelsChanged={refreshLocalAiStatus}
+        />
 
         {/* Payday, Buffer, Weekend/UK Bank Holiday Shift & Cycle Mode */}
         <PaydaySettingsCard profile={profile} onSaved={setProfile} />

@@ -45,10 +45,16 @@ describe("Phase 9B, Milestone 9B.4 — Modular Frontend AI Copilot", () => {
     ];
     const emojiRe = /\p{Extended_Pictographic}/u;
 
-    expect(DEFAULT_AI_PROVIDER_ORDER).toEqual(["openai", "gemini", "ollama"]);
+    expect(DEFAULT_AI_PROVIDER_ORDER).toEqual([
+      "openai",
+      "gemini",
+      "ollama",
+      "on_device",
+    ]);
     expect(AI_PROVIDER_ORDER_PRESETS.map((p) => p.id)).toEqual([
+      "phone_first",
+      "mac_first",
       "openai_first",
-      "local_first",
       "gemini_first",
     ]);
 

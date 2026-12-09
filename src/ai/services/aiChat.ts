@@ -2,9 +2,9 @@ import apiClient from "../../services/core/apiClient";
 import {
   AiActionDraft,
   AiChoiceOption,
-  AiCloudOrLocalProvider,
   AiConfirmedActionReceipt,
   AiModelsDiscoveryResponse,
+  AiProviderTier,
 } from "../types/ai";
 
 export interface ChatMessage {
@@ -17,7 +17,7 @@ export interface AiChatRequestPayload {
   history: ChatMessage[];
   provider?: string;
   model?: string;
-  providerOrder?: AiCloudOrLocalProvider[];
+  providerOrder?: AiProviderTier[];
 }
 
 export interface AiChatResponsePayload {

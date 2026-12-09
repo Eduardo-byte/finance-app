@@ -3694,3 +3694,50 @@ cd /Users/eduardobrito/Desktop/finance-app-backend && npm test
 2. **Note about seeing On-Device AI buttons in the UI (coming next in Milestones 13.2–13.4):**
    - Milestone 13.1 delivers the underlying Android native engine and capability detector (`modules/expo-local-ai`). No new visible buttons were added to Settings or Chat yet.
    - In **Milestone 13.2** (the very next task), **Settings → AI Provider Priority** will display your phone's detected RAM (`12 GB` on Pixel 11 recommending **Gemma 4 E4B**; `8 GB` on Monica's Pixel 9a recommending **Gemma 4 E2B**), live AICore status badge, and 1-tap in-app model downloader — and once you install an **EAS Android development or preview build** (`eas build --platform android --profile preview`), your phone will execute LiteRT-LM and optional AICore natively on-device!
+
+
+---
+
+## 2026-12-09 — Part D, Phase 13, Milestone 13.2 (+ Option B Polish): On-Device Model Downloader, Per-Tier Model Selector, Detected Device Banner & Pixel 11 Built-in Gemini Nano 4 TPU Profiles
+
+### What Was Changed
+
+- **4-Provider Cloud-Backed Settings Store (`src/ai/types/ai.ts`, `src/services/user/user.ts`, `src/store/useSettingsStore.ts`):**
+  - Split **Phone (`on_device`)** and **Mac (`ollama`)** into distinct providers with 4 quick presets (**Phone First**, **Mac First**, **OpenAI First**, **Gemini First**), up/down reordering, **"Local Only — Never Call Paid Cloud"** toggle (`ai_local_only`), and per-tier model overrides (`ai_tier_models`), persisted 100% per-user in Supabase `public.profiles` via `PUT /user/profile` (zero local storage for user preferences) so Eduardo (Pixel 11) and Monica (Pixel 9a) configure their phones independently.
+- **Native Pixel 11 Built-in Gemini Nano 4 [TPU] Upgrade (`modules/expo-local-ai/android/src/main/java/expo/modules/localai/AiCoreBridge.kt`, `ExpoLocalAiModule.kt`, `modules/expo-local-ai/index.ts`, `src/ai/services/localAiModule.ts`):**
+  - Upgraded `AiCoreBridge.kt` to probe and target all 4 **Android AICore** TPU profiles via `com.google.mlkit:genai-prompt:1.0.0` (`ModelPreference.FULL` / `FAST` × `ModelReleaseStage.STABLE` / `PREVIEW` → `aicore:full`, `aicore:fast`, `aicore:full_preview`, `aicore:fast_preview`), query live `getBaseModelName()`, and support multimodal receipt vision via `ImagePart(bitmap)` (`generateWithAiCoreImageAsync`).
+  - Added real Android phone detection (`formatAndroidDeviceName` + `formatDetectedDeviceHeadline`) so both Expo Go and native Android builds display the detected phone model and personalized best-model banner (e.g., `Google Pixel 11 · 12 GB RAM`, `Google Pixel 9a · 8 GB RAM`, or `Android Emulator · Expo Go Preview`), plus clear copy confirming Cadence runs completely independently of Google AI Edge Gallery.
+- **Resumable Local Model Downloader & File Importer (`src/ai/services/localModelDownloader.ts`, `src/ai/hooks/useOnDeviceModelManager.ts`):**
+  - Integrated verified ungated Hugging Face LiteRT-LM downloads for **Gemma 4 E2B (~2.6 GB)** and **Gemma 4 E4B (~3.7 GB)** using `expo-file-system/legacy` (`createDownloadResumable`) with live progress tracking, pause/resume, cancel + `.part` cleanup, minimum-size verification, `expo-document-picker` `.litertlm`/`.task` import with extension validation, and path-traversal-safe deletion.
+- **Modular Settings UI (Every `.tsx` Strictly `< 500` Lines, Zero Emojis):**
+  - Upgraded `AiRoutingSettingsCard.tsx` (`454L`) with 4 presets, the **Local Only — Never Call Paid Cloud** switch (displaying `Paused` badges on OpenAI/Gemini when ON), 4 distinct provider rows, and `<AiTierModelSelector />` (`299L`) under every tier supporting curated presets, auto-discovered installed local/Mac models, dynamically injected built-in Pixel TPU chips (strictly on AICore-capable phones), and custom model name inputs.
+  - Built `OnDeviceModelManagerCard.tsx` (`417L`), `BuiltInAiCoreModelsSection.tsx` (`165L`, strictly hardware-gated to `aicoreModels.length > 0` so Eduardo's Pixel 11 shows all 4 built-in TPU profiles with 0 GB download while Monica's Pixel 9a and Expo Go never see unsupported AICore UI), and `OnDeviceModelOptionRow.tsx` (`279L`), wired cleanly into `SettingsScreen.tsx` (`316L`).
+- **Tests & Proof-of-Work Evidence:**
+  - Added `src/tests/localModelSettings.spec.ts` and updated `localAiModule.spec.ts`, `useSettingsStore.spec.ts`, and `aiFrontend.spec.ts` (`25/25` suites, `117/117` tests PASS), re-compiled Kotlin natively with Gradle (`BUILD SUCCESSFUL in 22s`, `0` warnings), marked `[x] Milestone 13.2` in `DOCS/PRD.md`, updated `DOCS/ED-docs/cadence-prd/tests/README.md`, and committed 8 visually audited `Pixel_10_Pro` screenshots under `DOCS/ED-docs/cadence-prd/tests/milestone-13-2/`.
+
+### Tests Run & Verification Result
+
+- `npx tsc --noEmit`: **PASS** (`0` errors)
+- `npm test`: **PASS** (`25/25` suites, `117/117` tests, `0` failed, `0` skipped)
+- `npx expo lint`: **PASS** (`0` errors, `0` warnings in Milestone 13.2 files)
+- `npx expo export --platform android`: **PASS** (`2,945` modules bundled, `0` errors)
+- Isolated Android Prebuild + `./gradlew :expo-local-ai:compileDebugKotlin --no-daemon`: **PASS** (`BUILD SUCCESSFUL in 22s`, `0` errors, `0` warnings)
+- **Live `Pixel_10_Pro` & Companion Backend Verification:** 8 visually audited screenshots (`4-Provider Priority Light`, `Phone First + Local Only`, `Inline Empty Custom Model Validation`, `Custom Tier Model Saved`, `Detected Device Banner & On-Device Models Card Light`, `Expanded Setup Guide`, `Dark Mode On-Device Models`, `Clean Hardware-Gated Phone Tier Presets`), `0` uncaught JS exceptions in `adb logcat`, plus `13/13` live backend HTTP & cross-partner RLS checks PASS (`0` leftover QA records).
+
+### How to Test the Changes on the Frontend as a Software User and Human
+
+1. Open Cadence and tap the **Settings** gear icon in the top-right corner of the Dashboard.
+2. **Test 4-Provider Priority & Local Only:**
+   - In **AI Provider Priority**, tap **Phone First**, **Mac First**, **OpenAI First**, and **Gemini First** — confirm the 4 numbered cards (**Phone (On-Device)**, **Mac (Local Ollama)**, **OpenAI Cloud**, **Google Gemini**) reorder immediately, and try moving any tier with the up/down arrows.
+   - Switch **Local Only — Never Call Paid Cloud** ON — confirm the description updates to explain that OpenAI and Gemini are skipped and both cloud badges change to amber **`Paused`**. Pull down to refresh Settings to verify your choices stay saved in the cloud (and sign in as Monica on Pixel 9a to verify her settings stay completely independent from yours!).
+3. **Test Per-Tier Model Selector (Hardware-Gated Phone Presets + Custom Model Name):**
+   - Under **Phone (On-Device)**, tap **Preferred model** to expand it:
+     - On **Expo Go** or **Monica's Pixel 9a**: confirm you only see clean LiteRT-LM choices (**Use Default**, **Gemma 4 E4B**, **Gemma 4 E2B**) with zero unsupported AICore clutter.
+     - On **Eduardo's Pixel 11** (once built as a native Android APK): confirm your detected **Gemini Nano 4 Full [TPU]** / **Fast [TPU]** / **Preview [TPU]** chips automatically appear right alongside Gemma 4 E4B and E2B!
+   - Under **Mac (Local Ollama)** (or any tier), tap **Save** with an empty custom field to verify the red plain-English helper message appears cleanly below the box; then type any custom model name (for example `qwen3:8b`) and tap **Save**, pull to refresh to confirm it persists, and tap **Use Default** to return to the guided default.
+4. **Test Detected Device Banner, Built-in Pixel TPU & All 3 LiteRT-LM Setup Paths:**
+   - Scroll to **On-Device Phone AI Models** and check the top **Detected Phone Banner**: confirm it displays your real phone name (e.g. `Google Pixel 11`, `Google Pixel 9a`, or `Android Emulator · Expo Go Preview`), your personalized best-model match, and a calm note confirming you can uninstall Google AI Edge Gallery anytime because Cadence talks directly to Android AICore and runs LiteRT-LM inside Cadence itself.
+   - On **Eduardo's Pixel 11 (native build)**: confirm the **Built-in on your Pixel (0 GB download)** section lists your available **Gemini Nano 4 Full [TPU]**, **Fast [TPU]**, and **Preview [TPU]** profiles with 1-tap **"Use this model"** selection (and stays completely hidden on Monica's Pixel 9a and Expo Go).
+   - **Path 1 (In-App Download):** On Wi-Fi, tap **Download in App** on Gemma 4 E2B or E4B to watch the live progress bar and test **Pause**, **Resume**, **Cancel**, or **Delete** once finished.
+   - **Path 2 (Browser + Import):** Tap **Open Model Page** to open the official Hugging Face model page in Chrome, or tap **Import Downloaded `.litertlm` File** (trying a non-model file like a PDF shows a clear plain-English message; selecting a `.litertlm` file imports it right into Cadence).
+   - **Path 3 (Setup Guide & Dark Mode):** Tap **Step-by-step setup guide** to read all 3 plain-English steps, then switch to **Dark Mode** from the Dashboard and reopen Settings to confirm crisp readability.

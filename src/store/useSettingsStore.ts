@@ -1,24 +1,40 @@
 import { Alert } from "react-native";
 import { create } from "zustand";
 import {
-  AiCloudOrLocalProvider,
+  AiProviderTier,
+  AiTierModelPreferences,
   DEFAULT_AI_PROVIDER_ORDER,
 } from "../ai/types/ai";
 import { clearPageAiInsightCache } from "../ai/components/PageAiInsight";
 import { UserProfileResponse, UserService } from "../services/user/user";
 import { useThemeStore } from "./useThemeStore";
 
+const VALID_PROVIDER_TIERS = new Set<AiProviderTier>([
+  "on_device",
+  "ollama",
+  "openai",
+  "gemini",
+]);
+
+function isProviderTier(value: string): value is AiProviderTier {
+  return VALID_PROVIDER_TIERS.has(value as AiProviderTier);
+}
+
 export function normalizeProviderOrderList(
   raw: readonly string[] | null | undefined,
-): AiCloudOrLocalProvider[] {
+): AiProviderTier[] {
   if (!Array.isArray(raw)) return [...DEFAULT_AI_PROVIDER_ORDER];
-  const valid: AiCloudOrLocalProvider[] = [];
+  const valid: AiProviderTier[] = [];
   for (const item of raw) {
-    if (
-      (item === "openai" || item === "gemini" || item === "ollama") &&
-      !valid.includes(item)
-    ) {
-      valid.push(item);
+    const cleaned = typeof item === "string" ? item.trim().toLowerCase() : "";
+    const mapped =
+      cleaned === "local"
+        ? "ollama"
+        : cleaned === "phone"
+          ? "on_device"
+          : cleaned;
+    if (isProviderTier(mapped) && !valid.includes(mapped)) {
+      valid.push(mapped);
     }
   }
   for (const fallback of DEFAULT_AI_PROVIDER_ORDER) {
@@ -27,15 +43,41 @@ export function normalizeProviderOrderList(
   return valid;
 }
 
+export function normalizeTierModels(
+  raw: unknown,
+): AiTierModelPreferences {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return {};
+  }
+  const normalized: AiTierModelPreferences = {};
+  for (const [rawKey, rawValue] of Object.entries(
+    raw as Record<string, unknown>,
+  )) {
+    const tier = rawKey.trim().toLowerCase();
+    if (!isProviderTier(tier) || typeof rawValue !== "string") {
+      continue;
+    }
+    const trimmed = rawValue.trim();
+    if (trimmed.length > 0 && trimmed.length <= 120) {
+      normalized[tier] = trimmed;
+    }
+  }
+  return normalized;
+}
+
 // Monotonic guards prevent stale GET/PUT responses from clobbering newer edits or leaking across logout
 let sessionGeneration = 0;
 let insightsSeq = 0;
 let providerOrderSeq = 0;
+let localOnlySeq = 0;
+let tierModelsSeq = 0;
 let selectedModelSeq = 0;
 
 interface SettingsState {
   showAiInsights: boolean;
-  aiProviderOrder: AiCloudOrLocalProvider[];
+  aiProviderOrder: AiProviderTier[];
+  aiLocalOnly: boolean;
+  aiTierModels: AiTierModelPreferences;
   selectedAiModelId: string;
   isLoaded: boolean;
   isSaving: boolean;
@@ -45,20 +87,29 @@ interface SettingsState {
       generation?: number;
       insightsSeq?: number;
       providerOrderSeq?: number;
+      localOnlySeq?: number;
+      tierModelsSeq?: number;
       selectedModelSeq?: number;
     },
   ) => void;
   loadSettings: () => Promise<void>;
   resetSettings: () => void;
   setAiInsights: (show: boolean) => Promise<void>;
-  setAiProviderOrder: (order: AiCloudOrLocalProvider[]) => Promise<void>;
+  setAiProviderOrder: (order: AiProviderTier[]) => Promise<void>;
   moveAiProvider: (index: number, direction: "up" | "down") => Promise<void>;
+  setAiLocalOnly: (localOnly: boolean) => Promise<void>;
+  setAiTierModel: (
+    tier: AiProviderTier,
+    modelName: string | null,
+  ) => Promise<void>;
   setSelectedAiModelId: (modelId: string) => Promise<void>;
 }
 
 export const useSettingsStore = create<SettingsState>((set, get) => ({
   showAiInsights: false,
   aiProviderOrder: [...DEFAULT_AI_PROVIDER_ORDER],
+  aiLocalOnly: false,
+  aiTierModels: {},
   selectedAiModelId: "auto",
   isLoaded: false,
   isSaving: false,
@@ -89,6 +140,20 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       );
     }
     if (
+      typeof profile.ai_local_only === "boolean" &&
+      (guards?.localOnlySeq === undefined ||
+        guards.localOnlySeq === localOnlySeq)
+    ) {
+      nextState.aiLocalOnly = profile.ai_local_only;
+    }
+    if (
+      profile.ai_tier_models !== undefined &&
+      (guards?.tierModelsSeq === undefined ||
+        guards.tierModelsSeq === tierModelsSeq)
+    ) {
+      nextState.aiTierModels = normalizeTierModels(profile.ai_tier_models);
+    }
+    if (
       typeof profile.selected_ai_model_id === "string" &&
       profile.selected_ai_model_id.trim().length > 0 &&
       (guards?.selectedModelSeq === undefined ||
@@ -108,6 +173,8 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     const startGeneration = sessionGeneration;
     const startInsightsSeq = insightsSeq;
     const startOrderSeq = providerOrderSeq;
+    const startLocalOnlySeq = localOnlySeq;
+    const startTierModelsSeq = tierModelsSeq;
     const startModelSeq = selectedModelSeq;
 
     try {
@@ -116,6 +183,8 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
         generation: startGeneration,
         insightsSeq: startInsightsSeq,
         providerOrderSeq: startOrderSeq,
+        localOnlySeq: startLocalOnlySeq,
+        tierModelsSeq: startTierModelsSeq,
         selectedModelSeq: startModelSeq,
       });
     } catch (e) {
@@ -127,11 +196,15 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     sessionGeneration += 1;
     insightsSeq += 1;
     providerOrderSeq += 1;
+    localOnlySeq += 1;
+    tierModelsSeq += 1;
     selectedModelSeq += 1;
     clearPageAiInsightCache();
     set({
       showAiInsights: false,
       aiProviderOrder: [...DEFAULT_AI_PROVIDER_ORDER],
+      aiLocalOnly: false,
+      aiTierModels: {},
       selectedAiModelId: "auto",
       isLoaded: false,
       isSaving: false,
@@ -165,7 +238,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     }
   },
 
-  setAiProviderOrder: async (order: AiCloudOrLocalProvider[]) => {
+  setAiProviderOrder: async (order: AiProviderTier[]) => {
     const startGeneration = sessionGeneration;
     const seq = ++providerOrderSeq;
     const previous = get().aiProviderOrder;
@@ -215,6 +288,78 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     const [moved] = current.splice(index, 1);
     current.splice(targetIndex, 0, moved);
     await get().setAiProviderOrder(current);
+  },
+
+  setAiLocalOnly: async (localOnly: boolean) => {
+    const startGeneration = sessionGeneration;
+    const seq = ++localOnlySeq;
+    const previous = get().aiLocalOnly;
+    set({ aiLocalOnly: localOnly, isSaving: true });
+    try {
+      const updated = await UserService.updateProfile({
+        ai_local_only: localOnly,
+      });
+      if (startGeneration !== sessionGeneration || seq !== localOnlySeq) {
+        return;
+      }
+      if (typeof updated?.ai_local_only === "boolean") {
+        set({ aiLocalOnly: updated.ai_local_only, isSaving: false });
+      } else {
+        set({ isSaving: false });
+      }
+    } catch (e) {
+      console.error("[SETTINGS STORE] Failed to save Local Only setting:", e);
+      if (startGeneration !== sessionGeneration || seq !== localOnlySeq) {
+        return;
+      }
+      set({ aiLocalOnly: previous, isSaving: false });
+      Alert.alert(
+        "Could not save Local Only setting",
+        "We couldn't save your Local Only AI preference right now. Please try again.",
+      );
+    }
+  },
+
+  setAiTierModel: async (tier: AiProviderTier, modelName: string | null) => {
+    const startGeneration = sessionGeneration;
+    const seq = ++tierModelsSeq;
+    const previous = { ...get().aiTierModels };
+    const next: AiTierModelPreferences = { ...previous };
+    const trimmed = typeof modelName === "string" ? modelName.trim() : "";
+
+    if (trimmed.length > 0) {
+      next[tier] = trimmed;
+    } else {
+      delete next[tier];
+    }
+
+    set({ aiTierModels: next, isSaving: true });
+    try {
+      const updated = await UserService.updateProfile({
+        ai_tier_models: next,
+      });
+      if (startGeneration !== sessionGeneration || seq !== tierModelsSeq) {
+        return;
+      }
+      if (updated?.ai_tier_models !== undefined) {
+        set({
+          aiTierModels: normalizeTierModels(updated.ai_tier_models),
+          isSaving: false,
+        });
+      } else {
+        set({ isSaving: false });
+      }
+    } catch (e) {
+      console.error("[SETTINGS STORE] Failed to save tier model override:", e);
+      if (startGeneration !== sessionGeneration || seq !== tierModelsSeq) {
+        return;
+      }
+      set({ aiTierModels: previous, isSaving: false });
+      Alert.alert(
+        "Could not save model choice",
+        "We couldn't save your preferred model for this tier right now. Please try again.",
+      );
+    }
   },
 
   setSelectedAiModelId: async (modelId: string) => {

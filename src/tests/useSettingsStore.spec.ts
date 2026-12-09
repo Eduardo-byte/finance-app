@@ -14,7 +14,9 @@ describe("useSettingsStore (Supabase public.profiles backed)", () => {
   beforeEach(() => {
     useSettingsStore.setState({
       showAiInsights: false,
-      aiProviderOrder: ["openai", "gemini", "ollama"],
+      aiProviderOrder: ["openai", "gemini", "ollama", "on_device"],
+      aiLocalOnly: false,
+      aiTierModels: {},
       selectedAiModelId: "auto",
       isLoaded: false,
       isSaving: false,
@@ -28,20 +30,29 @@ describe("useSettingsStore (Supabase public.profiles backed)", () => {
     jest.restoreAllMocks();
   });
 
-  it("defaults showAiInsights to false and aiProviderOrder to openai -> gemini -> ollama", () => {
+  it("defaults showAiInsights to false, aiLocalOnly to false, and aiProviderOrder to 4 providers", () => {
     expect(useSettingsStore.getState().showAiInsights).toBe(false);
+    expect(useSettingsStore.getState().aiLocalOnly).toBe(false);
+    expect(useSettingsStore.getState().aiTierModels).toEqual({});
     expect(useSettingsStore.getState().aiProviderOrder).toEqual([
       "openai",
       "gemini",
       "ollama",
+      "on_device",
     ]);
     expect(useSettingsStore.getState().selectedAiModelId).toBe("auto");
   });
 
-  it("hydrates all AI and theme preferences from Supabase GET /user/profile", async () => {
+  it("hydrates all 4-provider AI, Local Only, tier models, and theme preferences from Supabase GET /user/profile", async () => {
     (UserService.getProfile as jest.Mock).mockResolvedValueOnce({
       show_ai_insights: true,
-      ai_provider_order: ["ollama", "openai", "gemini"],
+      ai_provider_order: ["on_device", "ollama", "openai", "gemini"],
+      ai_local_only: true,
+      ai_tier_models: {
+        on_device: "gemma-4-e4b",
+        ollama: "gemma4:12b",
+        openai: "gpt-5.4-pro",
+      },
       selected_ai_model_id: "gpt-5.4-mini",
       theme_mode: "dark",
     });
@@ -51,10 +62,17 @@ describe("useSettingsStore (Supabase public.profiles backed)", () => {
     expect(UserService.getProfile).toHaveBeenCalledTimes(1);
     expect(useSettingsStore.getState().showAiInsights).toBe(true);
     expect(useSettingsStore.getState().aiProviderOrder).toEqual([
+      "on_device",
       "ollama",
       "openai",
       "gemini",
     ]);
+    expect(useSettingsStore.getState().aiLocalOnly).toBe(true);
+    expect(useSettingsStore.getState().aiTierModels).toEqual({
+      on_device: "gemma-4-e4b",
+      ollama: "gemma4:12b",
+      openai: "gpt-5.4-pro",
+    });
     expect(useSettingsStore.getState().selectedAiModelId).toBe("gpt-5.4-mini");
     expect(useSettingsStore.getState().isLoaded).toBe(true);
     expect(useThemeStore.getState().isDarkMode).toBe(true);
@@ -86,13 +104,22 @@ describe("useSettingsStore (Supabase public.profiles backed)", () => {
     errSpy.mockRestore();
   });
 
-  it("persists preset, custom up/down provider priority order, and selected model to Supabase", async () => {
+  it("persists 4-provider presets, up/down reorder, Local Only, and per-tier custom model overrides to Supabase", async () => {
     (UserService.updateProfile as jest.Mock)
       .mockResolvedValueOnce({
-        ai_provider_order: ["gemini", "openai", "ollama"],
+        ai_provider_order: ["on_device", "ollama", "openai", "gemini"],
       })
       .mockResolvedValueOnce({
-        ai_provider_order: ["gemini", "ollama", "openai"],
+        ai_provider_order: ["ollama", "on_device", "openai", "gemini"],
+      })
+      .mockResolvedValueOnce({
+        ai_local_only: true,
+      })
+      .mockResolvedValueOnce({
+        ai_tier_models: { ollama: "qwen3:8b" },
+      })
+      .mockResolvedValueOnce({
+        ai_tier_models: {},
       })
       .mockResolvedValueOnce({
         selected_ai_model_id: "ollama-gemma4-e4b",
@@ -100,40 +127,49 @@ describe("useSettingsStore (Supabase public.profiles backed)", () => {
 
     await useSettingsStore
       .getState()
-      .setAiProviderOrder(["gemini", "openai", "ollama"]);
+      .setAiProviderOrder(["on_device", "ollama", "openai", "gemini"]);
     expect(UserService.updateProfile).toHaveBeenNthCalledWith(1, {
-      ai_provider_order: ["gemini", "openai", "ollama"],
+      ai_provider_order: ["on_device", "ollama", "openai", "gemini"],
     });
-    expect(useSettingsStore.getState().aiProviderOrder).toEqual([
-      "gemini",
-      "openai",
-      "ollama",
-    ]);
 
-    // Move 'ollama' (index 2) up to index 1
-    await useSettingsStore.getState().moveAiProvider(2, "up");
+    // Move 'ollama' (index 1) up to index 0
+    await useSettingsStore.getState().moveAiProvider(1, "up");
     expect(UserService.updateProfile).toHaveBeenNthCalledWith(2, {
-      ai_provider_order: ["gemini", "ollama", "openai"],
+      ai_provider_order: ["ollama", "on_device", "openai", "gemini"],
     });
-    expect(useSettingsStore.getState().aiProviderOrder).toEqual([
-      "gemini",
-      "ollama",
-      "openai",
-    ]);
+
+    await useSettingsStore.getState().setAiLocalOnly(true);
+    expect(UserService.updateProfile).toHaveBeenNthCalledWith(3, {
+      ai_local_only: true,
+    });
+    expect(useSettingsStore.getState().aiLocalOnly).toBe(true);
+
+    await useSettingsStore.getState().setAiTierModel("ollama", "  qwen3:8b  ");
+    expect(UserService.updateProfile).toHaveBeenNthCalledWith(4, {
+      ai_tier_models: { ollama: "qwen3:8b" },
+    });
+    expect(useSettingsStore.getState().aiTierModels).toEqual({
+      ollama: "qwen3:8b",
+    });
+
+    await useSettingsStore.getState().setAiTierModel("ollama", null);
+    expect(UserService.updateProfile).toHaveBeenNthCalledWith(5, {
+      ai_tier_models: {},
+    });
+    expect(useSettingsStore.getState().aiTierModels).toEqual({});
 
     await useSettingsStore.getState().setSelectedAiModelId("ollama-gemma4-e4b");
-    expect(UserService.updateProfile).toHaveBeenNthCalledWith(3, {
+    expect(UserService.updateProfile).toHaveBeenNthCalledWith(6, {
       selected_ai_model_id: "ollama-gemma4-e4b",
     });
-    expect(useSettingsStore.getState().selectedAiModelId).toBe(
-      "ollama-gemma4-e4b",
-    );
   });
 
   it("resets all preferences cleanly on logout", () => {
     useSettingsStore.setState({
       showAiInsights: true,
-      aiProviderOrder: ["ollama", "gemini", "openai"],
+      aiProviderOrder: ["on_device", "ollama", "gemini", "openai"],
+      aiLocalOnly: true,
+      aiTierModels: { openai: "gpt-5.4" },
       selectedAiModelId: "gpt-5.4",
       isLoaded: true,
     });
@@ -142,10 +178,13 @@ describe("useSettingsStore (Supabase public.profiles backed)", () => {
     useSettingsStore.getState().resetSettings();
 
     expect(useSettingsStore.getState().showAiInsights).toBe(false);
+    expect(useSettingsStore.getState().aiLocalOnly).toBe(false);
+    expect(useSettingsStore.getState().aiTierModels).toEqual({});
     expect(useSettingsStore.getState().aiProviderOrder).toEqual([
       "openai",
       "gemini",
       "ollama",
+      "on_device",
     ]);
     expect(useSettingsStore.getState().selectedAiModelId).toBe("auto");
     expect(useSettingsStore.getState().isLoaded).toBe(false);
@@ -164,12 +203,16 @@ describe("useSettingsStore (Supabase public.profiles backed)", () => {
     useSettingsStore.getState().resetSettings();
     resolveProfile({
       show_ai_insights: true,
-      ai_provider_order: ["ollama", "gemini", "openai"],
+      ai_provider_order: ["on_device", "ollama", "gemini", "openai"],
+      ai_local_only: true,
+      ai_tier_models: { openai: "gpt-5.4" },
       theme_mode: "dark",
     });
     await loadPromise;
 
     expect(useSettingsStore.getState().showAiInsights).toBe(false);
+    expect(useSettingsStore.getState().aiLocalOnly).toBe(false);
+    expect(useSettingsStore.getState().aiTierModels).toEqual({});
     expect(useThemeStore.getState().isDarkMode).toBe(false);
   });
 });

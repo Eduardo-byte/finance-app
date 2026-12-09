@@ -10,6 +10,18 @@ export type LocalAiCoreStatus =
   | "downloading"
   | "unavailable";
 
+export type AiCoreVariant = "full" | "fast" | "full_preview" | "fast_preview";
+
+export interface AiCoreModelInfo {
+  id: `aicore:${AiCoreVariant}`;
+  variant: AiCoreVariant;
+  label: string;
+  description: string;
+  status: Exclude<LocalAiCoreStatus, "unavailable">;
+  available: boolean;
+  baseModelName: string | null;
+}
+
 export type LocalAiRuntimeEnvironment =
   | "android_native"
   | "expo_go_or_unsupported";
@@ -37,6 +49,7 @@ export interface LocalAiDeviceCapabilities {
   recommendedModel: LocalAiRecommendedModel;
   aicoreAvailable: boolean;
   aicoreStatus: LocalAiCoreStatus;
+  aicoreModels: AiCoreModelInfo[];
   modelsDirectory: string | null;
   installedLocalModels: InstalledLocalModel[];
   loadedModelPath: string | null;
@@ -62,12 +75,14 @@ export interface LocalAiLoadModelResult {
 export interface LocalAiGenerateTextOptions {
   prompt: string;
   systemInstruction?: string;
+  variant?: AiCoreVariant;
 }
 
 export interface LocalAiGenerateWithImageOptions {
   prompt: string;
   imagePath: string;
   systemInstruction?: string;
+  variant?: AiCoreVariant;
 }
 
 export interface LocalAiGenerationResult {
@@ -93,6 +108,9 @@ export interface LocalAiNativeModule {
   ): Promise<LocalAiGenerationResult>;
   generateWithAiCoreAsync(
     options: LocalAiGenerateTextOptions,
+  ): Promise<LocalAiGenerationResult>;
+  generateWithAiCoreImageAsync?(
+    options: LocalAiGenerateWithImageOptions,
   ): Promise<LocalAiGenerationResult>;
   unloadModelAsync(): Promise<boolean>;
   deleteModelAsync(fileName: string): Promise<boolean>;

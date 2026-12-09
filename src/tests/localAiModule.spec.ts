@@ -9,7 +9,10 @@ import {
   PIXEL_11_RECOMMENDED_RAM_THRESHOLD_GB,
   buildTier1OnDeviceFallbackOrder,
   describeOnDeviceRuntimeStatus,
+  formatAndroidDeviceName,
+  formatDetectedDeviceHeadline,
   inferLocalModelKeyFromFileName,
+  isBuiltInGeminiNanoSupported,
   resolveRecommendedOnDeviceModel,
   type LocalAiDeviceCapabilities,
 } from "../ai/services/localAiModule";
@@ -128,6 +131,26 @@ describe("Phase 13, Milestone 13.1 — Expo Native Local AI Module (modules/expo
       recommendedModel: "gemma-4-e4b",
       aicoreAvailable: true,
       aicoreStatus: "available",
+      aicoreModels: [
+        {
+          id: "aicore:full",
+          variant: "full",
+          label: "Gemini Nano 4 Full [TPU]",
+          description: "Multimodal Gemma 4 E4B on TPU.",
+          status: "available",
+          available: true,
+          baseModelName: "gemini-nano-4-full",
+        },
+        {
+          id: "aicore:fast",
+          variant: "fast",
+          label: "Gemini Nano 4 Fast [TPU]",
+          description: "Fast Gemma 4 E2B on TPU.",
+          status: "available",
+          available: true,
+          baseModelName: "gemini-nano-4-fast",
+        },
+      ],
       modelsDirectory: "/data/user/0/com.edbrito.financeapp/files/cadence-models",
       installedLocalModels: [
         {
@@ -180,9 +203,16 @@ describe("Phase 13, Milestone 13.1 — Expo Native Local AI Module (modules/expo
       generateWithAiCoreAsync: jest.fn().mockResolvedValue({
         text: "Short summary from AICore.",
         provider: "aicore",
-        backendUsed: "aicore",
+        backendUsed: "aicore:full",
         modelPath: null,
         durationMs: 190,
+      }),
+      generateWithAiCoreImageAsync: jest.fn().mockResolvedValue({
+        text: '{"merchant":"Sainsburys","total":18.4}',
+        provider: "aicore",
+        backendUsed: "aicore:full",
+        modelPath: null,
+        durationMs: 260,
       }),
       unloadModelAsync: jest.fn().mockResolvedValue(true),
       deleteModelAsync: jest.fn().mockResolvedValue(true),
@@ -222,8 +252,47 @@ describe("Phase 13, Milestone 13.1 — Expo Native Local AI Module (modules/expo
 
     const aiCoreReply = await LocalAiModuleService.generateWithAiCore({
       prompt: "Summarize spending",
+      variant: "full",
     });
     expect(aiCoreReply.provider).toBe("aicore");
+
+    const aiCoreImageReply = await LocalAiModuleService.generateWithAiCoreImage(
+      {
+        prompt: "Extract receipt JSON",
+        imagePath: "file:///tmp/receipt.jpg",
+        variant: "full",
+      },
+    );
+    expect(aiCoreImageReply.text).toContain("Sainsburys");
+
+    expect(isBuiltInGeminiNanoSupported(caps)).toBe(true);
+    expect(
+      isBuiltInGeminiNanoSupported({
+        aicoreAvailable: false,
+        aicoreStatus: "unavailable",
+        aicoreModels: [],
+      }),
+    ).toBe(false);
+
+    expect(formatAndroidDeviceName("Google", "Pixel 11")).toBe(
+      "Google Pixel 11",
+    );
+    expect(formatAndroidDeviceName("Google", "Google Pixel 9a")).toBe(
+      "Google Pixel 9a",
+    );
+    expect(formatAndroidDeviceName("Google", "sdk_gphone16k_arm64")).toBe(
+      "Android Emulator",
+    );
+    expect(formatDetectedDeviceHeadline(caps)).toBe(
+      "Google Pixel 11 · 11.5 GB RAM",
+    );
+    expect(
+      formatDetectedDeviceHeadline({
+        deviceModel: "Google Pixel 9a",
+        totalRamGb: 0,
+        nativeModuleAvailable: false,
+      }),
+    ).toBe("Google Pixel 9a · Expo Go Preview");
 
     expect(await LocalAiModuleService.unloadModel()).toBe(true);
     expect(

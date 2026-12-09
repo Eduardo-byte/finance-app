@@ -1,8 +1,10 @@
 import {
   LocalAiUnavailableError,
   deleteModel,
+  formatAndroidDeviceName,
   generateText,
   generateWithAiCore,
+  generateWithAiCoreImage,
   generateWithImage,
   getDeviceCapabilities,
   getModelsDirectory,
@@ -12,6 +14,8 @@ import {
   unloadModel,
 } from "../../../modules/expo-local-ai";
 import type {
+  AiCoreModelInfo,
+  AiCoreVariant,
   InstalledLocalModel,
   LocalAiDeviceCapabilities,
   LocalAiGenerateTextOptions,
@@ -67,13 +71,13 @@ export const CURATED_ON_DEVICE_MODELS: CuratedOnDeviceModelSpec[] = [
   },
   {
     key: "aicore",
-    label: "Android AICore (Built-in)",
+    label: "Gemini Nano 4 (Built-in Pixel TPU)",
     runtime: "aicore",
-    approximateSizeLabel: "Managed by Android",
+    approximateSizeLabel: "0 GB (Managed by Android)",
     minimumRamGb: 11,
-    supportsVision: false,
+    supportsVision: true,
     summary:
-      "Optional built-in Gemini Nano fallback on supported Android phones.",
+      "Built-in Gemma 4 TPU models managed by Android AICore on supported Pixels.",
   },
 ];
 
@@ -103,6 +107,42 @@ export function inferLocalModelKeyFromFileName(
   return "custom";
 }
 
+export function isBuiltInGeminiNanoSupported(
+  capabilities: Pick<
+    LocalAiDeviceCapabilities,
+    "aicoreAvailable" | "aicoreStatus" | "aicoreModels"
+  > | null,
+): boolean {
+  if (!capabilities) return false;
+  if (
+    Array.isArray(capabilities.aicoreModels) &&
+    capabilities.aicoreModels.length > 0
+  ) {
+    return true;
+  }
+  return (
+    capabilities.aicoreAvailable ||
+    capabilities.aicoreStatus === "downloadable" ||
+    capabilities.aicoreStatus === "downloading"
+  );
+}
+
+export function formatDetectedDeviceHeadline(
+  capabilities: Pick<
+    LocalAiDeviceCapabilities,
+    "deviceModel" | "totalRamGb" | "nativeModuleAvailable"
+  > | null,
+): string {
+  if (!capabilities) {
+    return "Checking your phone...";
+  }
+  const deviceName = capabilities.deviceModel?.trim() || "Your Phone";
+  if (capabilities.nativeModuleAvailable && capabilities.totalRamGb > 0) {
+    return `${deviceName} · ${capabilities.totalRamGb.toFixed(1)} GB RAM`;
+  }
+  return `${deviceName} · Expo Go Preview`;
+}
+
 /**
  * Builds the RAM-aware Tier-1 on-device fallback sequence:
  * - 12+ GB Pixel 11 with AICore: Gemma 4 E4B -> Gemma 4 E2B -> AICore
@@ -129,8 +169,9 @@ export function buildTier1OnDeviceFallbackOrder(
 export function describeOnDeviceRuntimeStatus(
   capabilities: LocalAiDeviceCapabilities,
 ): string {
+  const deviceName = capabilities.deviceModel?.trim() || "your phone";
   if (!capabilities.nativeModuleAvailable) {
-    return "Install the Android app build to run AI models directly on your phone. Expo Go, iOS, and Web use your Mac or cloud providers instead.";
+    return `Detected ${deviceName} in Expo Go. Install the Android app build to measure exact RAM, detect built-in Pixel TPU models, and run AI directly on your phone.`;
   }
 
   const installedCount = capabilities.installedLocalModels.length;
@@ -138,17 +179,22 @@ export function describeOnDeviceRuntimeStatus(
     capabilities.recommendedModel === "gemma-4-e4b"
       ? "Gemma 4 E4B"
       : "Gemma 4 E2B";
-
-  if (installedCount === 0 && !capabilities.aicoreAvailable) {
-    return `Your phone is ready for ${recommendedLabel}. Download a local model in Settings to run AI privately on your phone.`;
-  }
+  const builtInCount = capabilities.aicoreModels?.length ?? 0;
 
   if (installedCount === 0 && capabilities.aicoreAvailable) {
-    return `Android AICore is ready on your phone. You can also download ${recommendedLabel} for full offline chat and receipt scanning.`;
+    const countLabel =
+      builtInCount > 1
+        ? `${builtInCount} built-in Gemini Nano 4 TPU models are`
+        : "Built-in Gemini Nano 4 TPU is";
+    return `${countLabel} ready on your ${deviceName} (0 GB download). You can use it right now or also download ${recommendedLabel} below.`;
+  }
+
+  if (installedCount === 0) {
+    return `Your ${deviceName} (${capabilities.totalRamGb.toFixed(1)} GB RAM) is best matched with ${recommendedLabel}. Download it below to run AI offline inside Cadence.`;
   }
 
   const plural = installedCount === 1 ? "model" : "models";
-  return `${installedCount} local ${plural} ready on your phone (${recommendedLabel} recommended for your ${capabilities.totalRamGb.toFixed(1)} GB RAM).`;
+  return `${installedCount} local ${plural} ready on your ${deviceName} (${recommendedLabel} recommended for your ${capabilities.totalRamGb.toFixed(1)} GB RAM).`;
 }
 
 export const LocalAiModuleService = {
@@ -190,6 +236,12 @@ export const LocalAiModuleService = {
     return generateWithAiCore(options);
   },
 
+  generateWithAiCoreImage: async (
+    options: LocalAiGenerateWithImageOptions,
+  ): Promise<LocalAiGenerationResult> => {
+    return generateWithAiCoreImage(options);
+  },
+
   unloadModel: async (): Promise<boolean> => {
     return unloadModel();
   },
@@ -199,8 +251,10 @@ export const LocalAiModuleService = {
   },
 };
 
-export { LocalAiUnavailableError };
+export { LocalAiUnavailableError, formatAndroidDeviceName };
 export type {
+  AiCoreModelInfo,
+  AiCoreVariant,
   InstalledLocalModel,
   LocalAiDeviceCapabilities,
   LocalAiGenerateTextOptions,

@@ -3172,3 +3172,20 @@ curl -s -m 8 -H "User-Agent: okhttp/4.12.0" -w "\nHTTP %{http_code}\n" https://l
 
 1. Launch Cadence in **Expo Go SDK 55** and browse **Dashboard**, **AI Assistant**, **Settings**, and **Light ⇄ Dark Mode** to confirm zero native-module crashes or regressions in Expo Go.
 2. Note that Milestone 13.1 builds the native Android runtime foundation (`modules/expo-local-ai`); the user-facing **Settings → On-Device Model Downloader & RAM Recommendation Card** comes next in **Milestone 13.2**, after which building an Android APK with `eas build --platform android --profile preview` activates full native on-device execution on Pixel 11 and Pixel 9a.
+
+
+---
+
+## 2026-12-09 — Part D, Phase 13, Milestone 13.2 (+ Option B Polish): On-Device Model Downloader, Per-Tier Model Selector, Detected Device Banner & Pixel 11 Built-in Gemini Nano 4 TPU Profiles
+
+### What Was Changed
+
+- Upgraded Supabase `public.profiles` (`20261209110000_on_device_ai_provider_settings.sql`), NestJS (`models.ts`, `UserDto`/`UserMapper`/`UserService`, `AiChatDto`/`AiService`/`AiChatService`), and Zustand `useSettingsStore` to persist 4 distinct providers (`on_device`, `ollama`, `openai`, `gemini`), **Local Only (`ai_local_only`)**, and per-tier model overrides (`ai_tier_models`) strictly per user in Supabase Cloud.
+- Upgraded `modules/expo-local-ai` (`AiCoreBridge.kt`, `ExpoLocalAiModule.kt`, `index.ts`, `localAiModule.ts`) with full **Pixel 11 Built-in Gemini Nano 4 [TPU]** profile discovery (`ModelPreference.FULL`/`FAST` × `ModelReleaseStage.STABLE`/`PREVIEW` → `aicore:full`, `aicore:fast`, `aicore:full_preview`, `aicore:fast_preview`), live `getBaseModelName()`, multimodal `ImagePart(bitmap)` vision (`generateWithAiCoreImageAsync`), and real Android phone model detection (`formatAndroidDeviceName` + `formatDetectedDeviceHeadline`).
+- Built `src/ai/services/localModelDownloader.ts` (`expo-file-system/legacy` resumable downloads with progress/pause/cancel/verification + `expo-document-picker` `.litertlm`/`.task` importer), `src/ai/hooks/useOnDeviceModelManager.ts`, `AiTierModelSelector.tsx` (`299L`), hardware-gated `BuiltInAiCoreModelsSection.tsx` (`165L` — shown strictly on AICore-capable phones like Eduardo's Pixel 11 and completely hidden on Monica's Pixel 9a & Expo Go), `OnDeviceModelOptionRow.tsx` (`279L`), `OnDeviceModelManagerCard.tsx` (`417L`), and upgraded `AiRoutingSettingsCard.tsx` (`454L`) + `SettingsScreen.tsx` (`316L`) (all `.tsx` strictly `< 500` lines, zero emojis).
+- Verified with `41/41` backend Jest suites (`304/304` tests PASS in UTC & `Europe/London`), `13/13` live backend HTTP + cross-partner RLS checks PASS, real Gradle `:expo-local-ai:compileDebugKotlin` (`BUILD SUCCESSFUL in 22s`, `0` warnings), `25/25` frontend Jest suites (`117/117` tests PASS), Android Metro export (`2,945` modules, `0` errors), and 8 visually audited `Pixel_10_Pro` screenshots (`DOCS/ED-docs/cadence-prd/tests/milestone-13-2/`).
+
+### How to Test the Changes on the Frontend as a Software User and Human
+
+1. Open **Settings → AI Provider Priority** to switch between **Phone First**, **Mac First**, **OpenAI First**, and **Gemini First**, reorder tiers with up/down arrows, toggle **Local Only — Never Call Paid Cloud**, and expand **Preferred model** under any tier — confirm **Phone (On-Device)** hides unsupported AICore chips on Expo Go / Monica's Pixel 9a while dynamically injecting your detected **Gemini Nano 4 [TPU]** chips on Eduardo's Pixel 11 native build, and test custom model validation/saving (all synced per user to Supabase).
+2. Scroll to **Settings → On-Device Phone AI Models** to verify the **Detected Phone Banner** (showing your real phone name, best model recommendation, and Google AI Edge Gallery independence), Eduardo's Pixel 11 **Built-in on your Pixel (0 GB download)** TPU profiles (hidden on Pixel 9a & Expo Go), and all 3 LiteRT-LM setup paths (**Download in App** with pause/cancel/delete, **Open Model Page** + **Import Downloaded `.litertlm` File**, and the expandable **Step-by-step setup guide**), then verify **Dark Mode** contrast.

@@ -1,6 +1,10 @@
 export type AiCloudOrLocalProvider = "openai" | "gemini" | "ollama";
 
-export type AiModelIconKind = "auto" | AiCloudOrLocalProvider;
+export type AiProviderTier = "on_device" | AiCloudOrLocalProvider;
+
+export type AiTierModelPreferences = Partial<Record<AiProviderTier, string>>;
+
+export type AiModelIconKind = "auto" | AiProviderTier;
 
 export interface AiChoiceOption {
   text: string;
@@ -103,14 +107,14 @@ export interface AiModelOption {
 }
 
 export interface AiProviderOrderPreset {
-  id: "openai_first" | "local_first" | "gemini_first";
+  id: "phone_first" | "mac_first" | "openai_first" | "gemini_first";
   label: string;
   description: string;
-  order: AiCloudOrLocalProvider[];
+  order: AiProviderTier[];
 }
 
 export interface AiModelsDiscoveryResponse {
-  defaultProviderOrder: AiCloudOrLocalProvider[];
+  defaultProviderOrder: AiProviderTier[];
   providerOrderPresets: AiProviderOrderPreset[];
   providers: {
     openai: { configured: boolean; defaultModel: string };
@@ -126,38 +130,104 @@ export interface AiModelsDiscoveryResponse {
   models: AiModelOption[];
 }
 
-export const DEFAULT_AI_PROVIDER_ORDER: AiCloudOrLocalProvider[] = [
+export const DEFAULT_AI_PROVIDER_ORDER: AiProviderTier[] = [
   "openai",
   "gemini",
   "ollama",
+  "on_device",
 ];
 
-export const AI_PROVIDER_LABELS: Record<AiCloudOrLocalProvider, string> = {
+export const AI_PROVIDER_LABELS: Record<AiProviderTier, string> = {
+  on_device: "Phone (On-Device)",
+  ollama: "Mac (Local Ollama)",
   openai: "OpenAI Cloud",
   gemini: "Google Gemini",
-  ollama: "Local Ollama (Mac)",
 };
 
 export const AI_PROVIDER_ORDER_PRESETS: AiProviderOrderPreset[] = [
   {
-    id: "openai_first",
-    label: "OpenAI First",
-    description: "OpenAI -> Gemini -> Local Ollama",
-    order: ["openai", "gemini", "ollama"],
+    id: "phone_first",
+    label: "Phone First",
+    description: "Phone -> Mac -> OpenAI -> Gemini",
+    order: ["on_device", "ollama", "openai", "gemini"],
   },
   {
-    id: "local_first",
-    label: "Local First (Mac On)",
-    description: "Local Ollama -> OpenAI -> Gemini",
-    order: ["ollama", "openai", "gemini"],
+    id: "mac_first",
+    label: "Mac First",
+    description: "Mac -> Phone -> OpenAI -> Gemini",
+    order: ["ollama", "on_device", "openai", "gemini"],
+  },
+  {
+    id: "openai_first",
+    label: "OpenAI First",
+    description: "OpenAI -> Gemini -> Mac -> Phone",
+    order: ["openai", "gemini", "ollama", "on_device"],
   },
   {
     id: "gemini_first",
     label: "Gemini First",
-    description: "Gemini -> OpenAI -> Local Ollama",
-    order: ["gemini", "openai", "ollama"],
+    description: "Gemini -> OpenAI -> Mac -> Phone",
+    order: ["gemini", "openai", "ollama", "on_device"],
   },
 ];
+
+export interface AiTierPresetChoice {
+  model: string;
+  label: string;
+  note: string;
+}
+
+export const AI_TIER_MODEL_PRESETS: Record<
+  AiProviderTier,
+  AiTierPresetChoice[]
+> = {
+  on_device: [
+    {
+      model: "gemma-4-e4b",
+      label: "Gemma 4 E4B",
+      note: "Best quality (12+ GB RAM)",
+    },
+    {
+      model: "gemma-4-e2b",
+      label: "Gemma 4 E2B",
+      note: "Fast & light (8 GB RAM)",
+    },
+  ],
+  ollama: [
+    { model: "gemma4:e4b", label: "Gemma 4 E4B", note: "Default private Mac" },
+    { model: "gemma4:e2b", label: "Gemma 4 E2B", note: "Fast local Mac" },
+    { model: "gemma4:12b", label: "Gemma 4 12B", note: "Desktop reasoning" },
+    { model: "llama3.2:3b", label: "Llama 3.2 3B", note: "Compact local" },
+  ],
+  openai: [
+    { model: "gpt-5.4-nano", label: "GPT-5.4 Nano", note: "Lowest cost" },
+    { model: "gpt-5.4-mini", label: "GPT-5.4 Mini", note: "Everyday default" },
+    { model: "gpt-5.4", label: "GPT-5.4", note: "Multi-step planning" },
+    { model: "gpt-5.4-pro", label: "GPT-5.4 Pro", note: "Deepest strategy" },
+  ],
+  gemini: [
+    {
+      model: "gemini-3.5-flash-lite",
+      label: "Gemini 3.5 Flash-Lite",
+      note: "Lowest cost",
+    },
+    {
+      model: "gemini-3.8-flash",
+      label: "Gemini 3.8 Flash",
+      note: "Fast default",
+    },
+    {
+      model: "gemini-4-hydrogen",
+      label: "Gemini 4 Hydrogen",
+      note: "Structured planning",
+    },
+    {
+      model: "gemini-4-neon",
+      label: "Gemini 4 Neon",
+      note: "Deepest reasoning",
+    },
+  ],
+};
 
 export const DEFAULT_MODELS: AiModelOption[] = [
   {
