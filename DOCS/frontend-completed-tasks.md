@@ -3821,3 +3821,36 @@ cd /Users/eduardobrito/Desktop/finance-app-backend && npm test
    - Choose or photograph a receipt and tap **Scan Receipt** — confirm the assistant drops the scanned summary and editable **`DRAFT TRANSACTION`** card right into your chat thread.
 3. **Test Privacy, Local Only & Dark Mode:**
    - Toggle **Local Only — Never Call Paid Cloud** in **Settings** to confirm receipt vision skips paid cloud cleanly, and switch to **Dark Mode** from the Dashboard to verify crisp contrast across the scanner modal.
+
+
+---
+
+## 2026-12-09 — Phase 13, Milestone 13.5: Public Multi-User AI Governance, Super Admin Role, Encrypted BYOK & Direct LAN Ollama
+
+### What Was Changed
+- **Typed BYOK & Direct Phone-to-LAN Ollama Layer (`src/ai/services/aiCredentials.ts`):**
+  - Added `AiCredentialsService` calling NestJS `/ai/credentials` (`GET`, `PUT`, `POST /test`, `DELETE /:provider`) — zero direct `supabase.from()` calls and zero local storage.
+  - Added `isPrivateLanOllamaUrl`, `normalizeOllamaBaseUrl`, `testDirectLanOllama` (probes `<url>/api/tags` directly from the phone over Wi-Fi with a 3.5s timeout), and `runDirectLanOllamaChat` (multi-turn `/ai/local/context` → `<url>/api/chat` → `/ai/local/interpret` with 1:1 Draft Card parity).
+- **Hybrid Router & Store Integration:**
+  - Extended `src/services/user/user.ts` with read-only `role?: "super_admin" | "user"` and updated `src/store/useSettingsStore.ts` to hydrate `userRole` and `personalOllamaLanUrl` from Supabase and clear both cleanly on `resetSettings()`.
+  - Updated `src/ai/services/localAi.ts`, `src/ai/services/aiChat.ts`, `src/ai/services/receiptScanner.ts`, `src/ai/utils/chatResponseGuard.ts`, and `src/ai/components/AiChatThread.tsx` (`486L`) so a saved `direct_lan` Personal Ollama URL executes straight from the user's phone over home Wi-Fi in both direct and hybrid `Auto` routing.
+- **Modular Settings UI (`< 500` lines, zero emojis):**
+  - Built `src/ai/components/AiCredentialsSettingsCard.tsx` (`347L`) and `src/ai/components/AiCredentialProviderRow.tsx` (`218L`) and mounted them in `src/screens/settings/SettingsScreen.tsx` (`320L`), featuring the role status banner, masked key previews, instant input clearing on save, 1-tap **Test Connection**, and **Remove** confirmation alerts.
+- **Unit & Guardrail Tests (`src/tests/aiGovernanceByok.spec.ts`):**
+  - Added tests covering private LAN URL classification, SSRF metadata rejection, direct LAN `/api/tags` probe and multi-turn chat, hybrid `direct_lan` segment routing, store role hydration/reset, `< 500`-line limits, zero emojis, and zero `supabase.from()`.
+
+### Tests & Verification Results
+- **Phase 1 Automated Gate:** `npx tsc --noEmit` (`0` errors), `npm test` (**28/28 suites, 139/139 tests passed**), `npx expo lint` (`0` errors), Android Metro export (`2,956` modules, `0` errors).
+- **Phase 2 Live Android Emulator (`Pixel_10_Pro` / `emulator-5554`):** Verified 4 live screenshots under `DOCS/ED-docs/cadence-prd/tests/milestone-13-5/screenshots/` covering Light & Dark Mode rendering, `Super Admin · Managed AI Included` banner, SSRF metadata blocking, empty OpenAI validation, saving & live 1-tap testing direct LAN Ollama (`Connected directly on your home Wi-Fi (4 models ready)`), and Delete confirmation (`0` uncaught JS exceptions in `adb logcat`, `0` backend `5xx` errors, `0` leftover credentials in Supabase Cloud).
+
+### How to Test the Changes on the Frontend as a Software User and Human
+1. Open Cadence signed in as **Eduardo** (or **Monica**) and open **Settings** from the top-right gear button on your Dashboard.
+2. Scroll to **AI Keys & Access**: verify you see **`Super Admin · Managed AI Included`** with three panels (**OpenAI API Key**, **Google Gemini API Key**, and **Personal Ollama URL**).
+3. **Verify Security & Validation:**
+   - Tap **Save** under **OpenAI API Key** while empty — confirm it calmly tells you to paste your key first.
+   - Enter `http://169.254.169.254/latest/meta-data` in **Personal Ollama URL** and tap **Save** — confirm it blocks the unsafe address inline.
+4. **Verify Direct Home Wi-Fi Ollama & 1-Tap Test:**
+   - Enter your local Ollama URL (e.g. `http://192.168.1.50:11434` on your Pixel on home Wi-Fi, or `http://10.0.2.2:11434` on the Android emulator) and tap **Save**.
+   - Confirm the badge switches to **`Direct Home Wi-Fi`** and tap **Test Connection** — confirm it reports how many models are ready right over your Wi-Fi.
+   - Tap the red trash button and confirm **Remove** — confirm the URL disappears cleanly and the badge returns to **`Not set`**.
+5. **Verify Dark Mode & Privacy:** Toggle Dark Mode on the Dashboard and re-open **Settings → AI Keys & Access** to confirm crisp contrast; if you test saving a personal OpenAI/Gemini key, confirm the text field clears immediately and only a masked preview is ever shown again.

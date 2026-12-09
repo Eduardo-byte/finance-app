@@ -3223,3 +3223,22 @@ curl -s -m 8 -H "User-Agent: okhttp/4.12.0" -w "\nHTTP %{http_code}\n" https://l
 
 1. Open **Transactions** → tap **`Scan Receipt`**, pick or photograph a UK receipt, optionally add a note like `"Split 50/50 with Monica"`, tap **Scan Receipt**, and inspect the editable **`DRAFT TRANSACTION`** card (**Edit**, **Reject**, or **Confirm**).
 2. Open **AI Assistant** → tap the **Camera** icon beside the message box to scan a receipt directly into the chat thread as an interactive **`DRAFT TRANSACTION`** card, then check **Dark Mode** contrast.
+
+
+---
+
+## 2026-12-09 — Phase 13, Milestone 13.5: Public Multi-User AI Governance, Super Admin Role & Encrypted BYOK (Full-Stack)
+
+### Summary
+Completed **Part D — Phase 13, Milestone 13.5** across both `finance-app-backend` and `finance-app` (marking **all of Part D / Phase 13 complete**!):
+- **Database & RLS (`20261209130000_ai_governance_super_admin_and_byok.sql`):** Added `profiles.role` (`super_admin` assigned strictly to Eduardo & Monica; `'user'` default for all public sign-ups) protected by a PostgreSQL anti-self-escalation trigger (`ERRCODE 42501`), plus owner-only RLS `public.user_ai_credentials` storing AES-256-GCM encrypted BYOK keys (`v1:...`).
+- **Backend Governance & SSRF Protection:** Locked server-hosted `OPENAI_API_KEY`, `GEMINI_API_KEY`, Mac Ollama hosts, and diagnostics strictly to `super_admin` across Chat, Receipt Vision, and Dashboard Insights; added `/ai/credentials` CRUD + 1-tap `/ai/credentials/test` with SSRF URL guards.
+- **Frontend Settings & Direct LAN Ollama:** Built `AiCredentialsSettingsCard` (`347L`) + `AiCredentialProviderRow` (`218L`) in `SettingsScreen` (`320L`) plus direct phone-to-LAN Wi-Fi Ollama testing & multi-turn Draft-Card chat in `src/ai/services/aiCredentials.ts` and `src/ai/services/localAi.ts`.
+- **Verification Proof:** Backend ESLint `0/0`, `nest build` clean, Jest `44/44` suites (`327/327` tests), live Supabase Cloud & RLS suite **`11/11` PASS (`0` leftover QA rows/users)**; Frontend `tsc` `0`, Jest `28/28` suites (`139/139` tests), `expo lint` `0`, Android export `0`, and `4` live `Pixel_10_Pro` screenshots (`0` JS exceptions, `0` `5xx`, `0` leftover credentials).
+
+### How to Test the Changes on the Frontend as a Software User and Human
+1. Open Cadence as **Eduardo** or **Monica** → tap **Settings** → scroll to **AI Keys & Access**.
+2. Confirm the **`Super Admin · Managed AI Included`** badge appears and all three panels (**OpenAI API Key**, **Google Gemini API Key**, **Personal Ollama URL**) render cleanly in both Light and Dark Mode.
+3. Enter `http://169.254.169.254/latest/meta-data` under **Personal Ollama URL** and tap **Save** → confirm SSRF blocking displays a clear plain-English error.
+4. Enter your local Ollama URL (e.g. `http://192.168.1.50:11434` on Wi-Fi or `http://10.0.2.2:11434` in the emulator), tap **Save** (`Direct Home Wi-Fi` badge), tap **Test Connection** (`Connected directly on your home Wi-Fi (N models ready)`), and remove it cleanly via the red trash icon.
+5. For any newly registered public account, confirm **AI Keys & Access** displays **`Standard Account · Free On-Device AI & BYOK`**, core finance tools work free, and owner server keys/Mac Ollama are never reachable.

@@ -2,6 +2,7 @@ import apiClient from "../core/apiClient";
 import { AiProviderTier, AiTierModelPreferences } from "../../ai/types/ai";
 
 export type ThemeMode = "light" | "dark";
+export type UserRole = "super_admin" | "user";
 
 export interface ProfilePayload {
   payday_day?: number;
@@ -21,6 +22,7 @@ export interface ProfilePayload {
 export interface UserProfileResponse {
   id?: string;
   email?: string | null;
+  role?: UserRole;
   first_name?: string | null;
   last_name?: string | null;
   payday_day?: number | null;

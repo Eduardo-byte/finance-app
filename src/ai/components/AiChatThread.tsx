@@ -22,7 +22,6 @@ import { buildOnDeviceModelOptions } from "../services/localAi";
 import { LocalAiModuleService } from "../services/localAiModule";
 import {
   AiActionDraft,
-  AiChoiceOption,
   AiModelOption,
   DEFAULT_MODELS,
   Message,
@@ -32,30 +31,10 @@ import { ModelSelectorBar } from "./ModelSelectorBar";
 import { AiMessageBubble } from "./AiMessageBubble";
 import { ReceiptScannerModal } from "./ReceiptScannerModal";
 import {
+  createWelcomeMessage,
   formatAiChatErrorMessage,
   resolveAssistantReply,
 } from "../utils/chatResponseGuard";
-
-const STARTER_PROMPTS: AiChoiceOption[] = [
-  { text: "Safe to Spend today", value: "What is my Safe to Spend today?" },
-  { text: "Create a budget", value: "Help me create a monthly budget" },
-  { text: "Check my debts", value: "Show my debts and upcoming deadlines" },
-  {
-    text: "Simulate £1,200 sofa",
-    value: "Simulate buying a £1,200 sofa over 12 months at 0%",
-  },
-];
-
-function createWelcomeMessage(): Message {
-  return {
-    id: "welcome",
-    role: "assistant",
-    content:
-      "Hello! I can check your live GBP balances, run deterministic forecasts or What-If simulations, and prepare drafts for any action you can do on the dashboard — budgets, transactions, accounts, debts, savings, bills, and alerts.",
-    nextSteps: STARTER_PROMPTS,
-    timestamp: new Date(),
-  };
-}
 
 interface AiChatThreadProps {
   initialPrompt?: string;
@@ -74,6 +53,7 @@ export const AiChatThread = ({
   const aiProviderOrder = useSettingsStore((s) => s.aiProviderOrder);
   const aiLocalOnly = useSettingsStore((s) => s.aiLocalOnly);
   const aiTierModels = useSettingsStore((s) => s.aiTierModels);
+  const personalOllamaLanUrl = useSettingsStore((s) => s.personalOllamaLanUrl);
   const selectedAiModelId = useSettingsStore((s) => s.selectedAiModelId);
   const setSelectedAiModelId = useSettingsStore((s) => s.setSelectedAiModelId);
   const triggerRefresh = useFinanceRefreshStore((s) => s.triggerRefresh);
@@ -181,6 +161,7 @@ export const AiChatThread = ({
             selectedModel.provider === "auto" ? aiProviderOrder : undefined,
           aiLocalOnly,
           aiTierModels,
+          personalOllamaLanUrl,
         });
 
         const assistantMsg: Message = {
@@ -212,7 +193,14 @@ export const AiChatThread = ({
         setIsLoading(false);
       }
     },
-    [selectedModel, aiProviderOrder, aiLocalOnly, aiTierModels, nextMsgId],
+    [
+      selectedModel,
+      aiProviderOrder,
+      aiLocalOnly,
+      aiTierModels,
+      personalOllamaLanUrl,
+      nextMsgId,
+    ],
   );
 
   useEffect(() => {

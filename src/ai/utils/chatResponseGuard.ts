@@ -1,3 +1,26 @@
+import type { AiChoiceOption, Message } from "../types/ai";
+
+export const STARTER_PROMPTS: AiChoiceOption[] = [
+  { text: "Safe to Spend today", value: "What is my Safe to Spend today?" },
+  { text: "Create a budget", value: "Help me create a monthly budget" },
+  { text: "Check my debts", value: "Show my debts and upcoming deadlines" },
+  {
+    text: "Simulate £1,200 sofa",
+    value: "Simulate buying a £1,200 sofa over 12 months at 0%",
+  },
+];
+
+export function createWelcomeMessage(): Message {
+  return {
+    id: "welcome",
+    role: "assistant",
+    content:
+      "Hello! I can check your live GBP balances, run deterministic forecasts or What-If simulations, and prepare drafts for any action you can do on the dashboard — budgets, transactions, accounts, debts, savings, bills, and alerts.",
+    nextSteps: STARTER_PROMPTS,
+    timestamp: new Date(),
+  };
+}
+
 export const EMPTY_AI_REPLY_FALLBACK =
   "I received an empty reply from that AI model. Please try asking again or switch models above.";
 

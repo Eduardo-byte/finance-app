@@ -25,6 +25,7 @@ import { AppCard } from "../../components/ui/AppCard";
 import { AppText } from "../../components/ui/AppText";
 import { AppButton } from "../../components/ui/AppButton";
 import { AiRoutingSettingsCard } from "../../ai/components/AiRoutingSettingsCard";
+import { AiCredentialsSettingsCard } from "../../ai/components/AiCredentialsSettingsCard";
 import { OnDeviceModelManagerCard } from "../../ai/components/OnDeviceModelManagerCard";
 import {
   LocalAiModuleService,
@@ -254,6 +255,9 @@ export const SettingsScreen = () => {
           localCapabilities={localCapabilities}
           installedLocalModels={installedLocalModels}
         />
+
+        {/* Public Multi-User AI Governance & Encrypted BYOK Keys */}
+        <AiCredentialsSettingsCard />
 
         {/* On-Device Phone AI Models (RAM Detection, 1-Tap Download, Import & Guide) */}
         <OnDeviceModelManagerCard

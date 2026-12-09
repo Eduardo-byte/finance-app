@@ -8,6 +8,7 @@ import {
   AiTierModelPreferences,
 } from "../types/ai";
 import { LocalAiModuleService } from "./localAiModule";
+import { runDirectLanOllamaChat } from "./aiCredentials";
 import {
   executeRoutedAiChat,
   type LocalAiContextRequest,
@@ -31,6 +32,7 @@ export interface AiChatRequestPayload {
   strictProviderOrder?: boolean;
   aiLocalOnly?: boolean;
   aiTierModels?: AiTierModelPreferences;
+  personalOllamaLanUrl?: string | null;
 }
 
 export interface AiChatResponsePayload {
@@ -89,7 +91,10 @@ export const AiChatService = {
     return apiClient.post("/ai/local/interpret", payload);
   },
   chatOnServer: async (
-    payload: Omit<AiChatRequestPayload, "aiLocalOnly" | "aiTierModels">,
+    payload: Omit<
+      AiChatRequestPayload,
+      "aiLocalOnly" | "aiTierModels" | "personalOllamaLanUrl"
+    >,
   ): Promise<AiChatResponsePayload> => {
     return apiClient.post("/ai/chat", payload);
   },
@@ -105,6 +110,12 @@ export const AiChatService = {
       interpretLocalResponse: (req) => AiChatService.interpretLocalResponse(req),
       postServerChat: (req) =>
         AiChatService.chatOnServer(req) as Promise<LocalAiChatResponse>,
+      runDirectLanOllamaChat: (opts) =>
+        runDirectLanOllamaChat(opts, {
+          fetchLocalContext: (req) => AiChatService.getLocalContext(req),
+          interpretLocalResponse: (req) =>
+            AiChatService.interpretLocalResponse(req),
+        }),
     });
     return result as AiChatResponsePayload;
   },

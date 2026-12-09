@@ -6,7 +6,12 @@ import {
   DEFAULT_AI_PROVIDER_ORDER,
 } from "../ai/types/ai";
 import { clearPageAiInsightCache } from "../ai/components/PageAiInsight";
-import { UserProfileResponse, UserService } from "../services/user/user";
+import { AiCredentialsService } from "../ai/services/aiCredentials";
+import {
+  UserProfileResponse,
+  UserRole,
+  UserService,
+} from "../services/user/user";
 import { useThemeStore } from "./useThemeStore";
 
 const VALID_PROVIDER_TIERS = new Set<AiProviderTier>([
@@ -74,6 +79,8 @@ let tierModelsSeq = 0;
 let selectedModelSeq = 0;
 
 interface SettingsState {
+  userRole: UserRole;
+  personalOllamaLanUrl: string | null;
   showAiInsights: boolean;
   aiProviderOrder: AiProviderTier[];
   aiLocalOnly: boolean;
@@ -81,6 +88,8 @@ interface SettingsState {
   selectedAiModelId: string;
   isLoaded: boolean;
   isSaving: boolean;
+  setPersonalOllamaLanUrl: (url: string | null) => void;
+  setUserRole: (role: UserRole) => void;
   hydrateFromProfile: (
     profile: Partial<UserProfileResponse> | null,
     guards?: {
@@ -106,6 +115,8 @@ interface SettingsState {
 }
 
 export const useSettingsStore = create<SettingsState>((set, get) => ({
+  userRole: "user",
+  personalOllamaLanUrl: null,
   showAiInsights: false,
   aiProviderOrder: [...DEFAULT_AI_PROVIDER_ORDER],
   aiLocalOnly: false,
@@ -113,6 +124,15 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   selectedAiModelId: "auto",
   isLoaded: false,
   isSaving: false,
+
+  setPersonalOllamaLanUrl: (url: string | null) => {
+    const clean = typeof url === "string" && url.trim().length > 0 ? url.trim() : null;
+    set({ personalOllamaLanUrl: clean });
+  },
+
+  setUserRole: (role: UserRole) => {
+    set({ userRole: role });
+  },
 
   hydrateFromProfile: (profile, guards) => {
     if (!profile) return;
@@ -124,6 +144,9 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     }
 
     const nextState: Partial<SettingsState> = { isLoaded: true };
+    if (profile.role === "super_admin" || profile.role === "user") {
+      nextState.userRole = profile.role;
+    }
     if (
       typeof profile.show_ai_insights === "boolean" &&
       (guards?.insightsSeq === undefined || guards.insightsSeq === insightsSeq)
@@ -178,15 +201,36 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     const startModelSeq = selectedModelSeq;
 
     try {
-      const profile = await UserService.getProfile();
-      get().hydrateFromProfile(profile, {
-        generation: startGeneration,
-        insightsSeq: startInsightsSeq,
-        providerOrderSeq: startOrderSeq,
-        localOnlySeq: startLocalOnlySeq,
-        tierModelsSeq: startTierModelsSeq,
-        selectedModelSeq: startModelSeq,
-      });
+      const [profileRes, credsRes] = await Promise.allSettled([
+        UserService.getProfile(),
+        AiCredentialsService.getStatus(),
+      ]);
+      if (profileRes.status === "fulfilled" && profileRes.value) {
+        get().hydrateFromProfile(profileRes.value, {
+          generation: startGeneration,
+          insightsSeq: startInsightsSeq,
+          providerOrderSeq: startOrderSeq,
+          localOnlySeq: startLocalOnlySeq,
+          tierModelsSeq: startTierModelsSeq,
+          selectedModelSeq: startModelSeq,
+        });
+      }
+      if (
+        credsRes.status === "fulfilled" &&
+        credsRes.value &&
+        startGeneration === sessionGeneration
+      ) {
+        const ollama = credsRes.value.credentials?.ollama;
+        set({
+          userRole: credsRes.value.role,
+          personalOllamaLanUrl:
+            ollama?.configured &&
+            ollama.connectionMode === "direct_lan" &&
+            ollama.baseUrl
+              ? ollama.baseUrl
+              : null,
+        });
+      }
     } catch (e) {
       console.error("[SETTINGS STORE] Failed to load profile preferences:", e);
     }
@@ -201,6 +245,8 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     selectedModelSeq += 1;
     clearPageAiInsightCache();
     set({
+      userRole: "user",
+      personalOllamaLanUrl: null,
       showAiInsights: false,
       aiProviderOrder: [...DEFAULT_AI_PROVIDER_ORDER],
       aiLocalOnly: false,

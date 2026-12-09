@@ -348,6 +348,10 @@ export async function scanReceiptHybrid(
       continue;
     }
 
+    if (segment.kind !== "server") {
+      continue;
+    }
+
     try {
       return await deps.postReceiptScan({
         imageBase64: image.base64,

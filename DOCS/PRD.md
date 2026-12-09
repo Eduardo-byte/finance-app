@@ -697,7 +697,7 @@ The roadmap merges all existing and new milestones into ONE sequential execution
     - **Tier 3 (Paid Cloud):** OpenAI → Gemini safety net only when both local tiers fail/are unreachable (or stop honestly with a helpful prompt if **"Local Only"** is enabled).
 - [x] **Milestone 13.4: Multimodal Receipt Photo Scanner (`AiChatScreen` & `TransactionsScreen`)**
   - Add camera/gallery receipt capture extracting merchant, date, `£` total, suggested category, and couple split via Gemma 4 E2B/E4B / Gemini 3.8 Flash vision straight into an editable `TransactionDraftCard`.
-- [ ] **Milestone 13.5: Public Multi-User AI Governance, Super Admin Role & BYOK (`super_admin` vs `user`)**
+- [x] **Milestone 13.5: Public Multi-User AI Governance, Super Admin Role & BYOK (`super_admin` vs `user`)**
   - Add `role` (`'super_admin' | 'user'`, default `'user'`) on `public.profiles` (assigned to Eduardo & Monica as `super_admin`) plus a strictly owner-RLS-protected `user_ai_credentials` table storing optional user-supplied cloud keys encrypted at rest (`AES-256-GCM`, never logged, never returned in plaintext after save — masked preview + `"Remove key"` only).
   - Lock server-hosted `OPENAI_API_KEY`, `GEMINI_API_KEY`, server Mac Ollama hosts, and admin diagnostics strictly to `super_admin` so public users never consume owner API quota or reach the owner's home Mac.
   - Give all public users 100% access to core finance tools, free On-Device Phone AI, **Bring Your Own Key (BYOK)** inputs for OpenAI & Gemini, an optional **Personal Ollama URL** field (SSRF-safe: direct phone-to-LAN for private `192.168.x.x` / local IPs, HTTPS-only through backend), and a 1-tap **"Test Connection"** button verifying each saved key or URL immediately.

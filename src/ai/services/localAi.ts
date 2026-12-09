@@ -54,6 +54,7 @@ export interface LocalAiChatRequest {
   strictProviderOrder?: boolean;
   aiLocalOnly?: boolean;
   aiTierModels?: AiTierModelPreferences;
+  personalOllamaLanUrl?: string | null;
 }
 
 export interface LocalAiChatResponse {
@@ -77,6 +78,7 @@ export interface LocalAiInterpretResponse {
 
 export type AiRoutingSegment =
   | { kind: "client" }
+  | { kind: "direct_lan" }
   | { kind: "server"; providers: AiCloudOrLocalProvider[] };
 
 export type Tier1ExecutionCandidate =
@@ -113,6 +115,12 @@ export interface RoutedAiChatDependencies {
     model?: string;
     providerOrder?: AiProviderTier[];
     strictProviderOrder?: boolean;
+  }) => Promise<LocalAiChatResponse>;
+  runDirectLanOllamaChat?: (options: {
+    baseUrl: string;
+    message: string;
+    history: LocalAiChatHistoryMessage[];
+    preferredModel?: string;
   }) => Promise<LocalAiChatResponse>;
 }
 
@@ -185,6 +193,7 @@ function normalizeProviderTierOrder(
 export function buildRoutingSegments(
   providerOrder: readonly string[] | undefined,
   aiLocalOnly = false,
+  useDirectLanOllama = false,
 ): AiRoutingSegment[] {
   const normalized = normalizeProviderTierOrder(providerOrder);
   const filtered = aiLocalOnly
@@ -195,6 +204,11 @@ export function buildRoutingSegments(
   for (const tier of filtered) {
     if (tier === "on_device") {
       segments.push({ kind: "client" });
+      continue;
+    }
+
+    if (tier === "ollama" && useDirectLanOllama) {
+      segments.push({ kind: "direct_lan" });
       continue;
     }
 
@@ -706,6 +720,11 @@ export async function executeRoutedAiChat(
     );
   }
 
+  const cleanLanOllamaUrl = payload.personalOllamaLanUrl?.trim() || null;
+  const canRunDirectLan = Boolean(
+    cleanLanOllamaUrl && deps.runDirectLanOllamaChat,
+  );
+
   // 2. Direct Mac Ollama / OpenAI / Gemini chip
   if (isServerProvider(normalizedProvider)) {
     if (
@@ -716,6 +735,17 @@ export async function executeRoutedAiChat(
         "Local Only mode is enabled. Paid cloud providers are blocked in your Settings.",
       );
     }
+    if (normalizedProvider === "ollama" && canRunDirectLan) {
+      return deps.runDirectLanOllamaChat!({
+        baseUrl: cleanLanOllamaUrl!,
+        message: payload.message,
+        history: payload.history,
+        preferredModel:
+          payload.model && payload.model !== "default"
+            ? payload.model
+            : payload.aiTierModels?.ollama,
+      });
+    }
     return deps.postServerChat({
       message: payload.message,
       history: payload.history,
@@ -725,12 +755,12 @@ export async function executeRoutedAiChat(
     });
   }
 
-  // 3. Backwards-compatible fast path when caller passes a server-only providerOrder without Local Only
+  // 3. Backwards-compatible fast path when caller passes a server-only providerOrder without Local Only or direct LAN
   const hasExplicitOrder =
     Array.isArray(payload.providerOrder) && payload.providerOrder.length > 0;
   const includesOnDevice =
     !hasExplicitOrder || payload.providerOrder!.includes("on_device");
-  if (!includesOnDevice && !payload.aiLocalOnly) {
+  if (!includesOnDevice && !payload.aiLocalOnly && !canRunDirectLan) {
     return deps.postServerChat({
       message: payload.message,
       history: payload.history,
@@ -740,10 +770,11 @@ export async function executeRoutedAiChat(
     });
   }
 
-  // 4. Hybrid 4-provider segment routing (Phone <-> Mac -> Paid Cloud / Local Only)
+  // 4. Hybrid 4-provider segment routing (Phone <-> Direct LAN / Mac -> Paid Cloud / Local Only)
   const segments = buildRoutingSegments(
     payload.providerOrder,
     Boolean(payload.aiLocalOnly),
+    canRunDirectLan,
   );
   const useStrictSegments = segments.length > 1 || Boolean(payload.aiLocalOnly);
   let lastError: unknown = null;
@@ -767,6 +798,28 @@ export async function executeRoutedAiChat(
           err instanceof Error ? err.message : err,
         );
       }
+      continue;
+    }
+
+    if (segment.kind === "direct_lan" && canRunDirectLan) {
+      try {
+        return await deps.runDirectLanOllamaChat!({
+          baseUrl: cleanLanOllamaUrl!,
+          message: payload.message,
+          history: payload.history,
+          preferredModel: payload.aiTierModels?.ollama,
+        });
+      } catch (err) {
+        lastError = err;
+        console.warn(
+          "[HybridAiRouter] Direct phone-to-LAN Ollama unavailable, continuing fallback order:",
+          err instanceof Error ? err.message : err,
+        );
+      }
+      continue;
+    }
+
+    if (segment.kind !== "server") {
       continue;
     }
 
