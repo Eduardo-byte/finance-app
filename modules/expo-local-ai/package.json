@@ -1,0 +1,8 @@
+{
+  "name": "expo-local-ai",
+  "version": "1.0.0",
+  "description": "Cadence Android on-device AI Expo module wrapping Google AI Edge LiteRT-LM and optional Android AICore.",
+  "main": "index.ts",
+  "types": "index.ts",
+  "private": true
+}

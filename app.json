@@ -33,7 +33,8 @@
         {
           "faceIDPermission": "Allow Cadence to use Face ID or Touch ID to sign in and unlock your finances securely."
         }
-      ]
+      ],
+      "./modules/expo-local-ai/app.plugin.js"
     ],
     "extra": {
       "eas": {

@@ -3654,3 +3654,43 @@ cd /Users/eduardobrito/Desktop/finance-app-backend && npm test
    - **Test cancel & Forget This Device:** Log out, tap **Sign in with Fingerprint**, cancel the prompt — confirm a calm message appears and your email/password fields work right away. Sign back in, open **Settings → Security**, and tap **Forget This Device** → confirm the alert clears your saved biometric token while keeping your cloud account safe.
 2. **Test on a device or emulator without biometrics enrolled:**
    - Open **Settings → Security**, confirm the status banner honestly explains that biometrics are not enrolled yet, tap **Biometric Sign-In** to see the calm amber guidance banner without any crash, and toggle **Dark Mode** from Dashboard to verify Dark Mode contrast.
+
+
+---
+
+## 2026-12-09 — Part D, Phase 13, Milestone 13.1: Create Expo Native Local AI Module (`modules/expo-local-ai`)
+
+### What Was Changed
+
+- **Native Kotlin Expo SDK 55 Module (`modules/expo-local-ai/`):**
+  - Created `package.json`, `expo-module.config.json`, `android/build.gradle`, `android/src/main/AndroidManifest.xml`, and `app.plugin.js` (registered in `app.json`) automatically configuring `android.minSdkVersion=26`, `android.kotlinVersion=2.3.0` (aligned with `kotlin-gradle-plugin` so Expo SDK 55 compiles LiteRT-LM 0.20.1's Kotlin 2.4 metadata cleanly), and optional Pixel GPU OpenCL `<uses-native-library android:required="false" />` declarations (`libOpenCL.so`, `libOpenCL-pixel.so`, `libvndksupport.so`).
+  - Built 4 focused Kotlin classes under `modules/expo-local-ai/android/src/main/java/expo/modules/localai/`:
+    - `DeviceCapabilityInspector.kt`: Reads `ActivityManager.MemoryInfo` (`totalRamGb`, `availableRamGb`), maps `>= 11.0 GB` RAM (Pixel 11 reporting ~11.2–11.8 GB) to `"gemma-4-e4b"` and `< 11.0 GB` (Monica's 8 GB Pixel 9a) to `"gemma-4-e2b"`, scans `<filesDir>/cadence-models/` for installed `.litertlm` / `.task` files, and enforces canonical path-traversal-safe deletion.
+    - `LiteRtLmRuntime.kt`: Wraps **Google AI Edge LiteRT-LM (`com.google.ai.edge.litertlm:litertlm-android:0.20.1`)** off the UI thread (`Mutex` + `Dispatchers.IO`) with automatic GPU-to-CPU backend fallback, reusable `Engine` lifecycle, text generation, multimodal `Content.ImageFile` receipt-vision readiness, and clean native memory release.
+    - `AiCoreBridge.kt`: Wraps optional **Android AICore / ML Kit GenAI Prompt API (`com.google.mlkit:genai-prompt:1.0.0`)** behind defensive runtime guards so Pixel 11 exposes built-in Gemini Nano when available while Monica's Pixel 9a, emulators, older Android devices, iOS, Web, and Expo Go cleanly report `aicoreAvailable: false` (`aicoreStatus: "unavailable"`) with zero crashes.
+    - `ExpoLocalAiModule.kt`: Exposes coroutine-backed Expo `AsyncFunction`s (`getDeviceCapabilitiesAsync`, `listInstalledModelsAsync`, `getModelsDirectoryAsync`, `loadModelAsync`, `generateTextAsync`, `generateWithImageAsync`, `generateWithAiCoreAsync`, `unloadModelAsync`, `deleteModelAsync`) and `OnDestroy` cleanup.
+- **Typed JS/TS Bridge & App Facade (`modules/expo-local-ai/index.ts`, `src/ai/services/localAiModule.ts`):**
+  - Used `requireOptionalNativeModule("ExpoLocalAi")` so Expo Go SDK 55, iOS, Web, and Jest never crash when the native binary is absent, returning deterministic fallback capabilities (`nativeModuleAvailable: false`) and throwing a friendly `LocalAiUnavailableError` if inference is invoked without a native Android build.
+  - Added `src/ai/services/localAiModule.ts` with `CURATED_ON_DEVICE_MODELS`, `resolveRecommendedOnDeviceModel`, `inferLocalModelKeyFromFileName`, `buildTier1OnDeviceFallbackOrder` (Pixel 11: `gemma-4-e4b → gemma-4-e2b → aicore`; Pixel 9a: `gemma-4-e2b → gemma-4-e4b`), and `describeOnDeviceRuntimeStatus`.
+- **Tests & Proof-of-Work Evidence:**
+  - Added `src/tests/localAiModule.spec.ts` (`24/24` suites, `111/111` tests PASS), marked `[x] Milestone 13.1` in `DOCS/PRD.md`, updated `DOCS/ED-docs/cadence-prd/tests/README.md`, and committed 4 audited `Pixel_10_Pro` screenshots + Gradle Kotlin compilation proof under `DOCS/ED-docs/cadence-prd/tests/milestone-13-1/`.
+
+### Tests Run & Verification Result
+
+- `npx expo-modules-autolinking search --platform android --json`: **PASS** (`expo-local-ai` linked cleanly, `0` duplicates)
+- Isolated Android Prebuild + `./gradlew :expo-local-ai:compileDebugKotlin --no-daemon` against live Google Maven `litertlm-android:0.20.1` + `genai-prompt:1.0.0`: **PASS** (`BUILD SUCCESSFUL`, `0` errors, `0` warnings)
+- `npx tsc --noEmit`: **PASS** (`0` errors)
+- `npm test`: **PASS** (`24/24` suites, `111/111` tests, `0` skipped)
+- `npx expo lint`: **PASS** (`0` errors, `0` warnings in Milestone 13.1 files)
+- `npx expo export --platform android`: **PASS** (`2,931` modules bundled, `0` errors)
+- **Live `Pixel_10_Pro` Expo Go Verification:** 4 visually audited screenshots (`Dashboard Light`, `AI Assistant Light`, `Settings Light`, `Dashboard Dark`), `0` uncaught JS exceptions in `adb logcat`, `0` unexpected `4xx`/`5xx` backend responses.
+
+### How to Test the Changes on the Frontend as a Software User and Human
+
+1. **Test Expo Go compatibility today (on your phone or Android emulator):**
+   - Start Cadence in **Expo Go SDK 55** as usual (`npx expo start`).
+   - Open **Dashboard**, tap **AI Assistant**, open **Settings** (top-right gear icon), and toggle **Light ⇄ Dark Mode**.
+   - Confirm everything loads smoothly with zero red error screens or crashes — even though Expo Go does not include custom native Android C++/Kotlin code, the new `modules/expo-local-ai` bridge falls back cleanly without interrupting your daily app usage.
+2. **Note about seeing On-Device AI buttons in the UI (coming next in Milestones 13.2–13.4):**
+   - Milestone 13.1 delivers the underlying Android native engine and capability detector (`modules/expo-local-ai`). No new visible buttons were added to Settings or Chat yet.
+   - In **Milestone 13.2** (the very next task), **Settings → AI Provider Priority** will display your phone's detected RAM (`12 GB` on Pixel 11 recommending **Gemma 4 E4B**; `8 GB` on Monica's Pixel 9a recommending **Gemma 4 E2B**), live AICore status badge, and 1-tap in-app model downloader — and once you install an **EAS Android development or preview build** (`eas build --platform android --profile preview`), your phone will execute LiteRT-LM and optional AICore natively on-device!

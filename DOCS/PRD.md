@@ -678,7 +678,7 @@ The roadmap merges all existing and new milestones into ONE sequential execution
 > **Note:** Former **Phase 12 (Multi-Host Local Ollama, Active Cloud Matrix, Deterministic AI Tools, 100% Universal Draft Confirmation & Modular Copilot UI)** was promoted and expanded into **Part B2 — Phase 9B (Milestones 9B.1–9B.4)** ahead of Part C so the AI Copilot achieves 1:1 service-backed dashboard parity immediately across all 24 backend domains.
 
 #### 🟠 Phase 13: Android On-Device AI (Pixel 11 & Pixel 9a — `LiteRT-LM / AI Edge` + Optional `AICore`) & Receipt Vision *(Est. 3–4 days | Depends on: Phase 9B & Part C)*
-- [ ] **Milestone 13.1: Create Expo Native Local AI Module (`modules/expo-local-ai`)**
+- [x] **Milestone 13.1: Create Expo Native Local AI Module (`modules/expo-local-ai`)**
   - Build a clean Kotlin Expo Module wrapping **Google AI Edge / LiteRT-LM** (`.litertlm` / MediaPipe GenAI runtime — runs natively on **both Pixel 11 and Monica's Pixel 9a** via GPU/CPU/NPU with **zero AICore dependency**) plus **optional Android AICore** (automatically detected and used on supported Pixels like Pixel 11, cleanly skipped on Pixel 9a, iOS, Web, and Expo Go).
   - Expose device capability checks (`totalRamGb`, `recommendedModel: 'gemma-4-e4b' | 'gemma-4-e2b'`, `aicoreAvailable`, `installedLocalModels`).
 - [ ] **Milestone 13.2: On-Device Model Downloader, Per-Tier Model Selector & 4-Provider Settings Manager (`Phone` vs `Mac`)**

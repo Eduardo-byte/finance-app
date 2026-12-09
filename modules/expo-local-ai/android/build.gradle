@@ -1,0 +1,33 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.edbrito.financeapp.localai'
+version = '1.0.0'
+
+android {
+  namespace "expo.modules.localai"
+
+  defaultConfig {
+    minSdkVersion 26
+    versionCode 1
+    versionName "1.0.0"
+  }
+
+  packaging {
+    jniLibs {
+      pickFirsts += [
+        "**/libLiteRtClGlAccelerator.so",
+        "**/libLiteRtWebGpuAccelerator.so",
+        "**/libc++_shared.so"
+      ]
+    }
+  }
+}
+
+dependencies {
+  implementation "com.google.ai.edge.litertlm:litertlm-android:0.20.1"
+  implementation "com.google.mlkit:genai-prompt:1.0.0"
+  implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2"
+}

@@ -1,9 +1,9 @@
-# Cadence Frontend — Master PRD Proof-of-Work Evidence Index (Phases 0–11.7)
+# Cadence Frontend — Master PRD Proof-of-Work Evidence Index (Phases 0–13.1)
 
-- **Updated:** 2026-12-08
-- **Completed PRD Scope Covered:** All shipped frontend milestones across **Part A (`Phases 0–2`)**, **Part B2 (`Phase 9B` AI Copilot)**, and **Part C (`Phase 10` `10.1–10.5` + `Phase 11` `11.1`, `11.1B`, `11.2`, `11.3`, `11.4`, `11.5`, `11.6` & `11.7`)**
-- **Automated Gate (`finance-app`):** `npx tsc --noEmit` (`0` errors) · Jest **`23/23` suites (`105/105` tests)** · `npx expo lint` (`0` errors) · Android Metro bundle (`2,931` modules, `0` errors)
-- **Live Android Emulator Gate (`Pixel_10_Pro` / `emulator-5554`):** **76 visually verified live screenshots** across Light & Dark themes, happy + error/retry negative states, and **`0` uncaught JS exceptions** in `adb logcat`
+- **Updated:** 2026-12-09
+- **Completed PRD Scope Covered:** All shipped frontend milestones across **Part A (`Phases 0–2`)**, **Part B2 (`Phase 9B` AI Copilot)**, **Part C (`Phase 10` `10.1–10.5` + `Phase 11` `11.1–11.7`)**, and **Part D (`Phase 13` `13.1`)**
+- **Automated Gate (`finance-app`):** `npx tsc --noEmit` (`0` errors) · Jest **`24/24` suites (`111/111` tests)** · `npx expo lint` (`0` errors) · Android Metro bundle (`2,931` modules, `0` errors) · Expo Android autolinking + real Gradle `:expo-local-ai:compileDebugKotlin` (`BUILD SUCCESSFUL`, `0` warnings)
+- **Live Android Emulator Gate (`Pixel_10_Pro` / `emulator-5554`):** **80 visually verified live screenshots** across Light & Dark themes, happy + error/retry negative states, and **`0` uncaught JS exceptions** in `adb logcat`
 
 ---
 
@@ -22,6 +22,7 @@
 | **`milestone-11-5`** | Part C (`11.5`) — Refactored `AnalyticsScreen` 3-Mode Top Switcher (`Spending & Cash Flow \| 24-Month Forecast \| What-If Simulator`) & Modular `SpendingAnalyticsView` (<500L), Payday vs Calendar Cycle, `Combined \| My Share \| Household`, Debt Repayments, Actual Net Savings, Fixed/Variable & Essential/Discretionary Mix, Top Merchants & Factual Explainable Insights | `9` PNGs | `0` JS errors | [`milestone-11-5-evidence.md`](./milestone-11-5/milestone-11-5-evidence.md) |
 | **`milestone-11-6`** | Part C (`11.6`) — `ForecastView` (`3/6/12/24M`, `Optimistic \| Expected \| Conservative`, `Personal \| Household`, Balance/Savings/Debt/Net Worth SVG Trajectory, Loan-Completion Disposable Jumps, Shortage Badges, Per-Month Derivation Sheet) & `WhatIfSimulatorView` (13 UK Preset Templates, Saved Scenarios CRUD, Isolated Baseline vs Scenario Overlay, Explicit `"Convert to Planned Events"` Dialog) | `9` PNGs | `0` JS errors | [`milestone-11-6-evidence.md`](./milestone-11-6/milestone-11-6-evidence.md) |
 | **`milestone-11-7`** | Part C (`11.7`) — Hardware-Backed Biometric Sign-In & App Unlock (`expo-local-authentication` + `expo-secure-store` Refresh-Token Rotation), 1-Tap `LoginScreen` Biometric Sign-In, First-Sign-In Opt-In Modal, Cold-Launch & Background-Resume Lock Overlay (`3s` Picker Grace Window), and `Settings → Security` Biometric Toggles + `"Forget This Device"` | `4` PNGs | `0` JS errors | [`milestone-11-7-evidence.md`](./milestone-11-7/milestone-11-7-evidence.md) |
+| **`milestone-13-1`** | Part D (`13.1`) — Native Kotlin Expo Local AI Module (`modules/expo-local-ai`) wrapping Google AI Edge LiteRT-LM (`0.20.1`, text + multimodal vision, GPU→CPU fallback) & Optional Android AICore (`com.google.mlkit:genai-prompt:1.0.0`), RAM-Aware Device Capability Checks (`totalRamGb`, `recommendedModel`, `aicoreAvailable`, `installedLocalModels`), `app.plugin.js` (`minSdkVersion=26`, `kotlinVersion=2.3.0`, OpenCL libs), Real Gradle `:expo-local-ai:compileDebugKotlin` Proof & Safe Expo Go Fallback | `4` PNGs | `0` JS errors | [`milestone-13-1-evidence.md`](./milestone-13-1/milestone-13-1-evidence.md) |
 
 ---
 

@@ -3156,3 +3156,19 @@ curl -s -m 8 -H "User-Agent: okhttp/4.12.0" -w "\nHTTP %{http_code}\n" https://l
 2. Open **Settings → Security** to inspect the green hardware status pill, **Biometric Sign-In** toggle, **Lock App on Launch & Resume** toggle, and **Forget This Device** reset.
 3. Log out and verify the 1-tap **"Sign in with Fingerprint / Face"** button on **Login** signs you back in cleanly without typing credentials, and cancelling falls back seamlessly to email & password.
 4. Background the app for `>= 4` seconds with App Lock enabled to verify the **Unlock Cadence** overlay, then check **Dark Mode** contrast in **Settings → Security**.
+
+
+---
+
+## 2026-12-09 — Part D, Phase 13, Milestone 13.1: Expo Native Local AI Module (`modules/expo-local-ai`)
+
+### What Was Changed
+
+- Built the local Android Expo SDK 55 module `modules/expo-local-ai` wrapping **Google AI Edge LiteRT-LM (`0.20.1`)** (text + multimodal image inference, GPU with automatic CPU fallback, zero AICore dependency so it runs on both Eduardo's Pixel 11 and Monica's Pixel 9a) and **optional Android AICore (`com.google.mlkit:genai-prompt:1.0.0`)** with defensive runtime guards.
+- Added `modules/expo-local-ai/app.plugin.js` (wired into `app.json`) enforcing `android.minSdkVersion=26`, `android.kotlinVersion=2.3.0` + aligned `kotlin-gradle-plugin` classpath, and optional OpenCL `<uses-native-library android:required="false" />` entries.
+- Created the non-crashing `requireOptionalNativeModule("ExpoLocalAi")` TypeScript bridge (`modules/expo-local-ai/index.ts`), app-level facade (`src/ai/services/localAiModule.ts`), and unit/contract test suite (`src/tests/localAiModule.spec.ts`), verified via real Gradle `:expo-local-ai:compileDebugKotlin` (`BUILD SUCCESSFUL`, `0` errors, `0` warnings), `24/24` Jest suites (`111/111` tests PASS), Android Metro export, and live `Pixel_10_Pro` Expo Go walkthrough (`DOCS/ED-docs/cadence-prd/tests/milestone-13-1/`).
+
+### How to Test the Changes on the Frontend as a Software User and Human
+
+1. Launch Cadence in **Expo Go SDK 55** and browse **Dashboard**, **AI Assistant**, **Settings**, and **Light ⇄ Dark Mode** to confirm zero native-module crashes or regressions in Expo Go.
+2. Note that Milestone 13.1 builds the native Android runtime foundation (`modules/expo-local-ai`); the user-facing **Settings → On-Device Model Downloader & RAM Recommendation Card** comes next in **Milestone 13.2**, after which building an Android APK with `eas build --platform android --profile preview` activates full native on-device execution on Pixel 11 and Pixel 9a.
