@@ -3741,3 +3741,42 @@ cd /Users/eduardobrito/Desktop/finance-app-backend && npm test
    - **Path 1 (In-App Download):** On Wi-Fi, tap **Download in App** on Gemma 4 E2B or E4B to watch the live progress bar and test **Pause**, **Resume**, **Cancel**, or **Delete** once finished.
    - **Path 2 (Browser + Import):** Tap **Open Model Page** to open the official Hugging Face model page in Chrome, or tap **Import Downloaded `.litertlm` File** (trying a non-model file like a PDF shows a clear plain-English message; selecting a `.litertlm` file imports it right into Cadence).
    - **Path 3 (Setup Guide & Dark Mode):** Tap **Step-by-step setup guide** to read all 3 plain-English steps, then switch to **Dark Mode** from the Dashboard and reopen Settings to confirm crisp readability.
+
+
+---
+
+## 2026-12-09 — Part D, Phase 13, Milestone 13.3: Wire Tier-1 On-Device Inference & Two-Layer Free Local Fallback Into `AiChatService`
+
+### What Was Changed
+
+- **Tier-1 On-Device Inference & Two-Layer Free Local Fallback (`src/ai/services/localAi.ts`, `src/services/localAi.ts`, `src/ai/services/aiChat.ts`):**
+  - Built `buildRoutingSegments()` splitting any 4-provider order into true contiguous client (`on_device`) vs server (`ollama`/`openai`/`gemini`) segments so **`Phone First`** tries `Phone → Mac → OpenAI → Gemini`, **`Mac First`** genuinely tries `Mac → Phone → OpenAI → Gemini` (via `strictProviderOrder: true`) before ever touching paid cloud APIs, and **`Local Only`** strictly drops OpenAI & Gemini everywhere.
+  - Built `resolveTier1CandidateChain()` enforcing RAM-aware Tier-1 internal fallback (**Pixel 11:** user override → installed `Gemma 4 E4B` → installed `Gemma 4 E2B` → ready `Gemini Nano 4 Full / Fast / Preview [TPU]`; **Pixel 9a:** installed `Gemma 4 E2B` → optional `Gemma 4 E4B`, cleanly skipping unavailable AICore).
+  - Built `runOnDeviceChat()` orchestrating privacy-safe NestJS context (`POST /ai/local/context`), on-device LiteRT-LM or Pixel 11 AICore TPU inference, and NestJS interpretation (`POST /ai/local/interpret`) for multi-turn deterministic read/simulation tools (up to 3 turns) and 100% Human-in-the-Loop editable Draft Confirmation Cards (`POST /ai/confirm-action`), plus graceful offline-mode replies when disconnected.
+  - Wired `AiChatService.chat()` cleanly through `executeRoutedAiChat()` while keeping explicit Phone chips 100% honest (zero silent paid cloud billing when a model isn't downloaded or when running in Expo Go).
+- **Hardware-Gated Phone Model Chips in `ModelSelectorBar` & `AiChatThread` (Strictly `< 500` Lines, Zero Emojis):**
+  - Extended `AiModelOption` (`src/ai/types/ai.ts`), added the `Smartphone` icon (`lucide-react-native`) in `ModelSelectorBar.tsx` (`126L`), and upgraded `AiChatThread.tsx` (`436L`) to merge `buildOnDeviceModelOptions(capabilities)` right after `Auto (My Order)` — showing detected Pixel 11 `Gemini Nano 4 [TPU]` chips strictly on AICore hardware while hiding AICore cleanly on Monica's Pixel 9a & Expo Go — and passing `aiLocalOnly` + `aiTierModels` on every chat request.
+- **Tests & Proof-of-Work Evidence:**
+  - Added `src/tests/localAiRouting.spec.ts` (`26/26` suites, `126/126` tests PASS), marked `[x] Milestone 13.3` in `DOCS/PRD.md`, updated `DOCS/ED-docs/cadence-prd/tests/README.md`, and committed 5 visually audited `Pixel_10_Pro` screenshots under `DOCS/ED-docs/cadence-prd/tests/milestone-13-3/`.
+
+### Tests Run & Verification Result
+
+- `npx tsc --noEmit`: **PASS** (`0` errors)
+- `npm test`: **PASS** (`26/26` suites, `126/126` tests, `0` failed, `0` skipped)
+- `npx expo lint`: **PASS** (`0` errors, `0` warnings in Milestone 13.3 files)
+- `npx expo export --platform android`: **PASS** (`2,946` modules bundled, `0` errors)
+- **Live `Pixel_10_Pro` & Companion Backend Verification:** 5 visually audited screenshots (`ModelSelectorBar Hardware-Gated Phone Chips Light`, `Explicit Phone Chip Expo Go Honesty Guard`, `Live Phone First -> Mac Ollama gemma4:latest Fallback (£3,154.27, £0 cloud spend)`, `Local Only Blocking Direct GPT-5.4 Mini Chip`, `Dark Mode AI Assistant`), `0` uncaught JS exceptions in `adb logcat`, plus `12/12` live backend HTTP, Draft Parity & Cross-Partner RLS checks PASS (`0` leftover QA records).
+
+### How to Test the Changes on the Frontend as a Software User and Human
+
+1. Open **Cadence** and tap the **AI Assistant** tab (or open the Copilot modal from Dashboard).
+2. **Verify Hardware-Gated Phone Chips in the Top Model Bar:**
+   - On **Expo Go** or **Monica's Pixel 9a**: confirm you see **`Auto (My Order)`**, **`Phone Gemma 4 E2B`**, and **`Phone Gemma 4 E4B`** with phone icons — and **zero** unsupported AICore chips.
+   - On **Eduardo's Pixel 11** (installed Android APK build): confirm your detected **`Gemini Nano 4 Full [TPU]`** and **`Fast [TPU]`** chips automatically appear right after **`Auto (My Order)`** alongside Gemma 4 E4B/E2B.
+3. **Test Explicit Phone Chip Honesty:**
+   - In Expo Go (or on a phone without that `.litertlm` downloaded yet), tap **`Phone Gemma 4 E2B`** and tap **`Safe to Spend today`**. Confirm Cadence shows a clear plain-English message explaining what's needed instead of silently calling OpenAI/Gemini behind your back.
+4. **Test Live Two-Layer Free Local Fallback (`Phone First` → `Mac Ollama`):**
+   - Open **Settings → AI Provider Priority**, tap **Phone First**, return to **AI Assistant**, select **`Auto (My Order)`**, and tap **`Safe to Spend today`**.
+   - In Expo Go, confirm Cadence smoothly falls over to your local **Mac Ollama (`gemma4:latest`)** and replies with your exact live GBP Safe to Spend figure (`£0.00` cloud spend). On a native Android APK with a phone model or Pixel 11 TPU ready, confirm it answers straight on your phone and produces editable Draft Confirmation Cards for any write request (such as `"Log £12 at Tesco on HSBC"`).
+5. **Test Strict `Local Only` Protection & Dark Mode:**
+   - Switch **Local Only — Never Call Paid Cloud** ON in **Settings**, return to **AI Assistant**, scroll the model bar to **`GPT-5.4 Mini`**, and send any question — confirm Cadence blocks paid cloud immediately with `"Local Only mode is enabled. Paid cloud providers are blocked in your Settings."`, then verify **Dark Mode** contrast cleanly.

@@ -689,7 +689,7 @@ The roadmap merges all existing and new milestones into ONE sequential execution
     1. **1-Tap Direct In-App Model Download** (`expo-file-system` resumable download with live progress bar, pause/cancel, file verification, and delete/free-space button);
     2. **"Open Model Page in Browser"** button (when a gated license acceptance is required) paired with an **"Import Downloaded `.litertlm` File"** picker;
     3. **Plain-English step-by-step setup guide** right inside Settings whenever direct download is unavailable.
-- [ ] **Milestone 13.3: Wire Tier-1 On-Device Inference & Two-Layer Free Local Fallback Into `AiChatService` (`src/services/localAi.ts`)**
+- [x] **Milestone 13.3: Wire Tier-1 On-Device Inference & Two-Layer Free Local Fallback Into `AiChatService` (`src/services/localAi.ts`)**
   - Fetch privacy-safe user financial context & deterministic tool results from NestJS, execute prompts locally on the phone when `Phone First` or an On-Device chip is active, display editable Draft Confirmation Cards, and commit confirmed actions via `POST /ai/confirm-action`.
   - Enforce **two layers of free local fallback before ever touching paid cloud**:
     - **Tier 1 (Phone On-Device):** RAM-aware internal fallback (`Pixel 11: Gemma 4 E4B → Gemma 4 E2B → AICore`; `Pixel 9a: Gemma 4 E2B → optional E4B`, skipping unavailable AICore cleanly);

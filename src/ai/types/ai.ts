@@ -96,9 +96,9 @@ export interface Message {
 export interface AiModelOption {
   id: string;
   name: string;
-  provider: "auto" | AiCloudOrLocalProvider;
+  provider: "auto" | AiProviderTier;
   model: string;
-  group: "smart_default" | "openai" | "gemini" | "ollama";
+  group: "smart_default" | "on_device" | "openai" | "gemini" | "ollama";
   tier: string;
   bestFor: string;
   isDefault: boolean;

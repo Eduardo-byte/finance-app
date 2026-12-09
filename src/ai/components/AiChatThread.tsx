@@ -15,6 +15,8 @@ import { useAppTheme } from "../../theme";
 import { useSettingsStore } from "../../store/useSettingsStore";
 import { useFinanceRefreshStore } from "../../store/useFinanceRefreshStore";
 import { AiChatService } from "../services/aiChat";
+import { buildOnDeviceModelOptions } from "../services/localAi";
+import { LocalAiModuleService } from "../services/localAiModule";
 import {
   AiActionDraft,
   AiChoiceOption,
@@ -66,6 +68,8 @@ export const AiChatThread = ({
 }: AiChatThreadProps) => {
   const { colors, spacing, radius } = useAppTheme();
   const aiProviderOrder = useSettingsStore((s) => s.aiProviderOrder);
+  const aiLocalOnly = useSettingsStore((s) => s.aiLocalOnly);
+  const aiTierModels = useSettingsStore((s) => s.aiTierModels);
   const selectedAiModelId = useSettingsStore((s) => s.selectedAiModelId);
   const setSelectedAiModelId = useSettingsStore((s) => s.setSelectedAiModelId);
   const triggerRefresh = useFinanceRefreshStore((s) => s.triggerRefresh);
@@ -95,15 +99,39 @@ export const AiChatThread = ({
 
   useEffect(() => {
     let active = true;
-    AiChatService.getModels()
-      .then((res) => {
-        if (active && Array.isArray(res?.models) && res.models.length > 0) {
-          setModels(res.models);
-        }
-      })
-      .catch(() => {
-        // Keep offline-safe curated defaults when unreachable
-      });
+
+    const loadModels = async () => {
+      const [serverResult, capabilitiesResult] = await Promise.allSettled([
+        AiChatService.getModels(),
+        LocalAiModuleService.getCapabilities(),
+      ]);
+
+      if (!active) return;
+
+      const serverModels =
+        serverResult.status === "fulfilled" &&
+        Array.isArray(serverResult.value?.models) &&
+        serverResult.value.models.length > 0
+          ? serverResult.value.models
+          : DEFAULT_MODELS;
+
+      const capabilities =
+        capabilitiesResult.status === "fulfilled"
+          ? capabilitiesResult.value
+          : null;
+      const phoneModels = buildOnDeviceModelOptions(capabilities);
+
+      const autoOption =
+        serverModels.find((m) => m.id === "auto") || DEFAULT_MODELS[0];
+      const remainingServer = serverModels.filter(
+        (m) => m.id !== "auto" && m.provider !== "on_device",
+      );
+
+      setModels([autoOption, ...phoneModels, ...remainingServer]);
+    };
+
+    void loadModels();
+
     return () => {
       active = false;
     };
@@ -146,6 +174,8 @@ export const AiChatThread = ({
           model: selectedModel.model,
           providerOrder:
             selectedModel.provider === "auto" ? aiProviderOrder : undefined,
+          aiLocalOnly,
+          aiTierModels,
         });
 
         const assistantMsg: Message = {
@@ -177,7 +207,7 @@ export const AiChatThread = ({
         setIsLoading(false);
       }
     },
-    [selectedModel, aiProviderOrder, nextMsgId],
+    [selectedModel, aiProviderOrder, aiLocalOnly, aiTierModels, nextMsgId],
   );
 
   useEffect(() => {

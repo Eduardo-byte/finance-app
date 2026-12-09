@@ -1,6 +1,6 @@
 import React from "react";
 import { View, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
-import { Sparkles, Bot, Cpu, Server } from "lucide-react-native";
+import { Sparkles, Bot, Cpu, Server, Smartphone } from "lucide-react-native";
 import { useAppTheme } from "../../theme";
 import { AppText } from "../../components/ui/AppText";
 import { AiModelOption } from "../types/ai";
@@ -24,6 +24,8 @@ export const ModelSelectorBar = ({
   ) => {
     const iconColor = isSelected ? "#ffffff" : colors.textSecondary;
     if (provider === "auto") return <Sparkles size={13} color={iconColor} />;
+    if (provider === "on_device")
+      return <Smartphone size={13} color={iconColor} />;
     if (provider === "openai") return <Bot size={13} color={iconColor} />;
     if (provider === "gemini") return <Cpu size={13} color={iconColor} />;
     return <Server size={13} color={iconColor} />;

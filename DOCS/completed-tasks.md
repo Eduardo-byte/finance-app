@@ -3189,3 +3189,21 @@ curl -s -m 8 -H "User-Agent: okhttp/4.12.0" -w "\nHTTP %{http_code}\n" https://l
 
 1. Open **Settings → AI Provider Priority** to switch between **Phone First**, **Mac First**, **OpenAI First**, and **Gemini First**, reorder tiers with up/down arrows, toggle **Local Only — Never Call Paid Cloud**, and expand **Preferred model** under any tier — confirm **Phone (On-Device)** hides unsupported AICore chips on Expo Go / Monica's Pixel 9a while dynamically injecting your detected **Gemini Nano 4 [TPU]** chips on Eduardo's Pixel 11 native build, and test custom model validation/saving (all synced per user to Supabase).
 2. Scroll to **Settings → On-Device Phone AI Models** to verify the **Detected Phone Banner** (showing your real phone name, best model recommendation, and Google AI Edge Gallery independence), Eduardo's Pixel 11 **Built-in on your Pixel (0 GB download)** TPU profiles (hidden on Pixel 9a & Expo Go), and all 3 LiteRT-LM setup paths (**Download in App** with pause/cancel/delete, **Open Model Page** + **Import Downloaded `.litertlm` File**, and the expandable **Step-by-step setup guide**), then verify **Dark Mode** contrast.
+
+
+---
+
+## 2026-12-09 — Part D, Phase 13, Milestone 13.3: Wire Tier-1 On-Device Inference & Two-Layer Free Local Fallback Into `AiChatService`
+
+### What Was Changed
+
+- **Backend (`finance-app-backend`, branch `feat/13.3-tier1-on-device-inference-fallback`):** Added authenticated RLS-safe `POST /ai/local/context` (core + dashboard preload + read-only tools, zero LLM spend, ignores mutations) and `POST /ai/local/interpret` (tolerant JSON parser, multi-turn read/simulation tool loop, 100% Rule F17 editable Draft Card interception with zero silent writes), added `strictProviderOrder` segment routing on `POST /ai/chat`, and upgraded `AiService` `Local Only` / unavailable throws to clean `503 ServiceUnavailableException`.
+- **Frontend (`finance-app`, branch `feat/13.3-tier1-on-device-inference-fallback`):** Built `src/ai/services/localAi.ts` (+ `src/services/localAi.ts` re-export) with `buildRoutingSegments`, RAM-aware `resolveTier1CandidateChain` (Pixel 11: `Gemma 4 E4B → E2B → Gemini Nano 4 TPU`; Pixel 9a: `E2B → E4B`, skipping AICore), `runOnDeviceChat`, and `executeRoutedAiChat` wired into `AiChatService.chat()`, plus hardware-gated Phone model chips in `ModelSelectorBar.tsx` (`126L`) and `AiChatThread.tsx` (`436L`).
+- **Verification:** Backend `42/42` suites (`311/311` tests PASS in UTC & `Europe/London`) + `12/12` live HTTP/Draft/Cross-Partner RLS checks PASS (`0` leftover QA rows); Frontend `26/26` suites (`126/126` tests PASS), `npx tsc --noEmit` (`0`), `npx expo lint` (`0`), Android Metro bundle (`2,946` modules), and 5 visually audited `Pixel_10_Pro` screenshots (`0` `adb logcat` errors).
+
+### How to Test the Changes on the Frontend as a Software User and Human
+
+1. Open **AI Assistant** and verify **`Auto (My Order)`** plus hardware-gated Phone chips (`Phone Gemma 4 E2B` / `E4B` on Expo Go & Pixel 9a; plus **`Gemini Nano 4 [TPU]`** chips on Eduardo's Pixel 11 native APK).
+2. Tap **`Phone Gemma 4 E2B`** in Expo Go and send a prompt to confirm the honest plain-English APK guidance card (zero silent cloud fallback).
+3. Switch **Settings → AI Provider Priority** to **Phone First**, return to **AI Assistant** on **`Auto (My Order)`**, and ask **`What is my Safe to Spend today?`** — verify seamless Tier-1 → Tier-2 Mac Ollama (`gemma4:latest`) live GBP fallback (or direct on-device execution + Draft Confirmation Cards on native APK).
+4. Enable **Local Only — Never Call Paid Cloud** in Settings, tap **`GPT-5.4 Mini`** in AI Assistant, and confirm paid cloud is blocked with a clear plain-English explanation; verify **Dark Mode** contrast.

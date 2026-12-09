@@ -5,7 +5,17 @@ import {
   AiConfirmedActionReceipt,
   AiModelsDiscoveryResponse,
   AiProviderTier,
+  AiTierModelPreferences,
 } from "../types/ai";
+import { LocalAiModuleService } from "./localAiModule";
+import {
+  executeRoutedAiChat,
+  type LocalAiContextRequest,
+  type LocalAiContextResponse,
+  type LocalAiInterpretRequest,
+  type LocalAiInterpretResponse,
+  type LocalAiChatResponse,
+} from "./localAi";
 
 export interface ChatMessage {
   role: string;
@@ -18,6 +28,9 @@ export interface AiChatRequestPayload {
   provider?: string;
   model?: string;
   providerOrder?: AiProviderTier[];
+  strictProviderOrder?: boolean;
+  aiLocalOnly?: boolean;
+  aiTierModels?: AiTierModelPreferences;
 }
 
 export interface AiChatResponsePayload {
@@ -35,10 +48,35 @@ export const AiChatService = {
   getModels: async (): Promise<AiModelsDiscoveryResponse> => {
     return apiClient.get("/ai/models");
   },
+  getLocalContext: async (
+    payload: LocalAiContextRequest = {},
+  ): Promise<LocalAiContextResponse> => {
+    return apiClient.post("/ai/local/context", payload);
+  },
+  interpretLocalResponse: async (
+    payload: LocalAiInterpretRequest,
+  ): Promise<LocalAiInterpretResponse> => {
+    return apiClient.post("/ai/local/interpret", payload);
+  },
+  chatOnServer: async (
+    payload: Omit<AiChatRequestPayload, "aiLocalOnly" | "aiTierModels">,
+  ): Promise<AiChatResponsePayload> => {
+    return apiClient.post("/ai/chat", payload);
+  },
   chat: async (
     payload: AiChatRequestPayload,
   ): Promise<AiChatResponsePayload> => {
-    return apiClient.post("/ai/chat", payload);
+    const result: LocalAiChatResponse = await executeRoutedAiChat(payload, {
+      getCapabilities: LocalAiModuleService.getCapabilities,
+      loadModel: LocalAiModuleService.loadModel,
+      generateText: LocalAiModuleService.generateText,
+      generateWithAiCore: LocalAiModuleService.generateWithAiCore,
+      fetchLocalContext: (req) => AiChatService.getLocalContext(req),
+      interpretLocalResponse: (req) => AiChatService.interpretLocalResponse(req),
+      postServerChat: (req) =>
+        AiChatService.chatOnServer(req) as Promise<LocalAiChatResponse>,
+    });
+    return result as AiChatResponsePayload;
   },
   confirmAction: async (
     draft: AiActionDraft | Record<string, unknown>,
