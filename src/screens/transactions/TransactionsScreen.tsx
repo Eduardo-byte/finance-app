@@ -8,7 +8,13 @@ import {
   ActivityIndicator,
 } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
-import { ChevronLeft, ChevronRight, Plus, Upload } from "lucide-react-native";
+import {
+  Camera,
+  ChevronLeft,
+  ChevronRight,
+  Plus,
+  Upload,
+} from "lucide-react-native";
 import { useRefreshOnAiMutation } from "../../hooks/useRefreshOnAiMutation";
 import { useTransactionsLedger } from "../../hooks/useTransactionsLedger";
 import { TransactionRecord } from "../../services/transactions/transactions";
@@ -27,6 +33,7 @@ import { AppButton } from "../../components/ui/AppButton";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { PageAiInsight } from "../../ai/components/PageAiInsight";
 import { AiHeaderButton } from "../../ai/components/AiHeaderButton";
+import { ReceiptScannerModal } from "../../ai/components/ReceiptScannerModal";
 
 export const TransactionsScreen = () => {
   const { colors, spacing } = useAppTheme();
@@ -49,6 +56,7 @@ export const TransactionsScreen = () => {
 
   const [isFormVisible, setIsFormVisible] = useState(false);
   const [isImportVisible, setIsImportVisible] = useState(false);
+  const [isReceiptModalVisible, setIsReceiptModalVisible] = useState(false);
   const [editingTransaction, setEditingTransaction] =
     useState<TransactionRecord | null>(null);
 
@@ -78,41 +86,62 @@ export const TransactionsScreen = () => {
     >
       <View
         style={[
-          styles.monthSelector,
+          styles.monthHeaderCard,
           {
             backgroundColor: colors.surface,
             borderBottomColor: colors.border,
           },
         ]}
       >
-        <View style={styles.monthControls}>
-          <TouchableOpacity
-            onPress={handlePrevMonth}
-            style={styles.chevron}
-            accessibilityLabel="Previous month"
-          >
-            <ChevronLeft color={colors.textPrimary} size={22} />
-          </TouchableOpacity>
-          <AppText
-            variant="cardTitle"
-            weight="bold"
-            style={{ marginHorizontal: spacing.md }}
-          >
-            {formatMonthHeading(selectedDate)}
-          </AppText>
-          <TouchableOpacity
-            onPress={handleNextMonth}
-            style={styles.chevron}
-            accessibilityLabel="Next month"
-          >
-            <ChevronRight color={colors.textPrimary} size={22} />
-          </TouchableOpacity>
+        <View style={styles.monthSelector}>
+          <View style={styles.monthControls}>
+            <TouchableOpacity
+              onPress={handlePrevMonth}
+              style={styles.chevron}
+              accessibilityLabel="Previous month"
+            >
+              <ChevronLeft color={colors.textPrimary} size={22} />
+            </TouchableOpacity>
+            <AppText
+              variant="cardTitle"
+              weight="bold"
+              style={{ marginHorizontal: spacing.sm }}
+            >
+              {formatMonthHeading(selectedDate)}
+            </AppText>
+            <TouchableOpacity
+              onPress={handleNextMonth}
+              style={styles.chevron}
+              accessibilityLabel="Next month"
+            >
+              <ChevronRight color={colors.textPrimary} size={22} />
+            </TouchableOpacity>
+          </View>
+          <AiHeaderButton />
         </View>
-        <View style={styles.headerActions}>
+
+        <View style={styles.quickActionBar}>
+          <TouchableOpacity
+            onPress={() => setIsReceiptModalVisible(true)}
+            style={[
+              styles.quickActionPill,
+              {
+                backgroundColor: colors.surfaceMuted,
+                borderColor: colors.border,
+              },
+            ]}
+            accessibilityLabel="Scan receipt photo"
+            activeOpacity={0.75}
+          >
+            <Camera size={16} color={colors.primary} />
+            <AppText variant="label" weight="semibold" color="primary">
+              Scan Receipt
+            </AppText>
+          </TouchableOpacity>
           <TouchableOpacity
             onPress={() => setIsImportVisible(true)}
             style={[
-              styles.importButton,
+              styles.quickActionPill,
               {
                 backgroundColor: colors.surfaceMuted,
                 borderColor: colors.border,
@@ -123,10 +152,9 @@ export const TransactionsScreen = () => {
           >
             <Upload size={16} color={colors.primary} />
             <AppText variant="label" weight="semibold" color="primary">
-              Import
+              Import Statement
             </AppText>
           </TouchableOpacity>
-          <AiHeaderButton />
         </View>
       </View>
 
@@ -318,6 +346,13 @@ export const TransactionsScreen = () => {
         onClose={() => setIsImportVisible(false)}
         onImported={fetchTransactions}
       />
+
+      <ReceiptScannerModal
+        visible={isReceiptModalVisible}
+        mode="transactions"
+        onClose={() => setIsReceiptModalVisible(false)}
+        onSaved={fetchTransactions}
+      />
     </AppScreen>
   );
 };
@@ -326,13 +361,16 @@ const styles = StyleSheet.create({
   flex: {
     flex: 1,
   },
+  monthHeaderCard: {
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderBottomWidth: 1,
+    gap: 10,
+  },
   monthSelector: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderBottomWidth: 1,
   },
   monthControls: {
     flex: 1,
@@ -340,20 +378,22 @@ const styles = StyleSheet.create({
     justifyContent: "flex-start",
     alignItems: "center",
   },
-  headerActions: {
+  quickActionBar: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: 10,
   },
-  importButton: {
+  quickActionPill: {
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    borderRadius: 20,
+    justifyContent: "center",
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    borderRadius: 12,
     borderWidth: 1,
-    minHeight: 38,
+    minHeight: 44,
   },
   chevron: {
     padding: 8,

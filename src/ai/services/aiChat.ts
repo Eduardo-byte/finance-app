@@ -44,6 +44,36 @@ export interface AiChatResponsePayload {
   modelUsed?: string;
 }
 
+export interface ScanReceiptRequestPayload {
+  imageBase64?: string;
+  mimeType?: "image/jpeg" | "image/png" | "image/webp";
+  rawExtractionJson?: string;
+  note?: string;
+  provider?: string;
+  model?: string;
+  providerOrder?: AiProviderTier[];
+  strictProviderOrder?: boolean;
+  providerUsed?: string;
+  modelUsed?: string;
+}
+
+export interface ReceiptExtractionSummary {
+  merchant: string;
+  amount: number;
+  date: string;
+  categoryName: string;
+  lineItemsSummary: string;
+  confidence: number;
+}
+
+export interface ScanReceiptResponsePayload {
+  reply: string;
+  draft: AiActionDraft;
+  extraction: ReceiptExtractionSummary;
+  providerUsed: string;
+  modelUsed: string;
+}
+
 export const AiChatService = {
   getModels: async (): Promise<AiModelsDiscoveryResponse> => {
     return apiClient.get("/ai/models");
@@ -82,5 +112,10 @@ export const AiChatService = {
     draft: AiActionDraft | Record<string, unknown>,
   ): Promise<AiConfirmedActionReceipt> => {
     return apiClient.post("/ai/confirm-action", draft);
+  },
+  scanReceipt: async (
+    payload: ScanReceiptRequestPayload,
+  ): Promise<ScanReceiptResponsePayload> => {
+    return apiClient.post("/ai/receipt/scan", payload);
   },
 };

@@ -3207,3 +3207,19 @@ curl -s -m 8 -H "User-Agent: okhttp/4.12.0" -w "\nHTTP %{http_code}\n" https://l
 2. Tap **`Phone Gemma 4 E2B`** in Expo Go and send a prompt to confirm the honest plain-English APK guidance card (zero silent cloud fallback).
 3. Switch **Settings → AI Provider Priority** to **Phone First**, return to **AI Assistant** on **`Auto (My Order)`**, and ask **`What is my Safe to Spend today?`** — verify seamless Tier-1 → Tier-2 Mac Ollama (`gemma4:latest`) live GBP fallback (or direct on-device execution + Draft Confirmation Cards on native APK).
 4. Enable **Local Only — Never Call Paid Cloud** in Settings, tap **`GPT-5.4 Mini`** in AI Assistant, and confirm paid cloud is blocked with a clear plain-English explanation; verify **Dark Mode** contrast.
+
+
+---
+
+## 2026-12-09 — Part D, Phase 13, Milestone 13.4: Multimodal Receipt Photo Scanner (`AiChatScreen` & `TransactionsScreen`)
+
+### What Was Changed
+
+- **Backend (`finance-app-backend`, branch `feat/13.4-multimodal-receipt-scanner`):** Added multimodal vision support to `OllamaProviderService` (`/api/chat` `images`), `GeminiProviderService` (`inline_data`), `OpenAiProviderService` (`image_url`), and `AiService.getAiVisionCompletion`, plus authenticated `POST /ai/receipt/scan` accepting either zero-upload on-device `rawExtractionJson` or `imageBase64` and returning a UUID-resolved editable `TransactionDraft` (`needsConfirmation: true`, `0` silent writes).
+- **Frontend (`finance-app`, branch `feat/13.4-multimodal-receipt-scanner`):** Installed `expo-image-picker` (+ `app.json` permissions & biometric camera lock grace), built `src/ai/services/receiptScanner.ts`, `ReceiptCaptureOptions.tsx` (`188L`), and `ReceiptScannerModal.tsx` (`391L`), and wired receipt scanning cleanly into both `TransactionsScreen.tsx` (`459L`, two-row header with **`Scan Receipt`** & **`Import Statement`**) and `AiChatThread.tsx` (`498L`, `Camera` button beside chat input).
+- **Verification:** Backend `43/43` suites (`316/316` tests PASS in UTC & `Europe/London`) + `7/7` live multimodal vision & Cross-Partner RLS checks PASS (live local Mac Ollama `gemma4:latest` scanned a UK Tesco Express `£5.55` receipt to the exact penny with `£0` cloud spend); Frontend `27/27` suites (`132/132` tests PASS), `npx tsc --noEmit` (`0`), `npx expo lint` (`0`), Android Metro bundle (`2,953` modules), and 6 visually audited `Pixel_10_Pro` screenshots (`0` uncaught JS exceptions).
+
+### How to Test the Changes on the Frontend as a Software User and Human
+
+1. Open **Transactions** → tap **`Scan Receipt`**, pick or photograph a UK receipt, optionally add a note like `"Split 50/50 with Monica"`, tap **Scan Receipt**, and inspect the editable **`DRAFT TRANSACTION`** card (**Edit**, **Reject**, or **Confirm**).
+2. Open **AI Assistant** → tap the **Camera** icon beside the message box to scan a receipt directly into the chat thread as an interactive **`DRAFT TRANSACTION`** card, then check **Dark Mode** contrast.

@@ -10,11 +10,14 @@ import {
   ActivityIndicator,
   Alert,
 } from "react-native";
-import { Send } from "lucide-react-native";
+import { Camera, Send } from "lucide-react-native";
 import { useAppTheme } from "../../theme";
 import { useSettingsStore } from "../../store/useSettingsStore";
 import { useFinanceRefreshStore } from "../../store/useFinanceRefreshStore";
-import { AiChatService } from "../services/aiChat";
+import {
+  AiChatService,
+  type ScanReceiptResponsePayload,
+} from "../services/aiChat";
 import { buildOnDeviceModelOptions } from "../services/localAi";
 import { LocalAiModuleService } from "../services/localAiModule";
 import {
@@ -27,6 +30,7 @@ import {
 import { AppText } from "../../components/ui/AppText";
 import { ModelSelectorBar } from "./ModelSelectorBar";
 import { AiMessageBubble } from "./AiMessageBubble";
+import { ReceiptScannerModal } from "./ReceiptScannerModal";
 import {
   formatAiChatErrorMessage,
   resolveAssistantReply,
@@ -78,6 +82,7 @@ export const AiChatThread = ({
   const [messages, setMessages] = useState<Message[]>([createWelcomeMessage()]);
   const [inputText, setInputText] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [isReceiptModalVisible, setIsReceiptModalVisible] = useState(false);
 
   const flatListRef = useRef<FlatList<Message>>(null);
   const triggeredInitialRef = useRef<string | null>(null);
@@ -285,6 +290,30 @@ export const AiChatThread = ({
     }
   };
 
+  const handleScannedReceiptInChat = useCallback(
+    (result: ScanReceiptResponsePayload) => {
+      const userMsg: Message = {
+        id: nextMsgId("receipt-user"),
+        role: "user",
+        content: `Scanned receipt: ${result.extraction.merchant} (£${result.extraction.amount.toFixed(2)})`,
+        timestamp: new Date(),
+      };
+      const assistantMsg: Message = {
+        id: nextMsgId("receipt-ai"),
+        role: "assistant",
+        content: resolveAssistantReply(result.reply),
+        draft: result.draft || null,
+        choices: null,
+        nextSteps: null,
+        providerUsed: result.providerUsed,
+        modelUsed: result.modelUsed,
+        timestamp: new Date(),
+      };
+      setMessages((prev) => [...prev, userMsg, assistantMsg]);
+    },
+    [nextMsgId],
+  );
+
   const handleRejectDraft = (messageId: string) => {
     setMessages((prev) =>
       prev.map((msg) =>
@@ -361,6 +390,22 @@ export const AiChatThread = ({
             },
           ]}
         >
+          <TouchableOpacity
+            onPress={() => setIsReceiptModalVisible(true)}
+            disabled={isLoading}
+            style={[
+              styles.cameraBtn,
+              {
+                backgroundColor: colors.background,
+                borderColor: colors.border,
+                borderRadius: radius.full,
+              },
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel="Scan receipt photo"
+          >
+            <Camera size={18} color={colors.primary} />
+          </TouchableOpacity>
           <TextInput
             value={inputText}
             onChangeText={setInputText}
@@ -400,6 +445,15 @@ export const AiChatThread = ({
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>
+
+      <ReceiptScannerModal
+        visible={isReceiptModalVisible}
+        mode="chat"
+        selectedProvider={selectedModel.provider}
+        selectedModel={selectedModel.model}
+        onClose={() => setIsReceiptModalVisible(false)}
+        onScannedInChat={handleScannedReceiptInChat}
+      />
     </View>
   );
 };
@@ -430,6 +484,14 @@ const styles = StyleSheet.create({
     width: 46,
     height: 46,
     marginLeft: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  cameraBtn: {
+    width: 44,
+    height: 44,
+    marginRight: 8,
+    borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
   },

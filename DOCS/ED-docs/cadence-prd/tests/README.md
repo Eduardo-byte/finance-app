@@ -1,9 +1,9 @@
-# Cadence Frontend — Master PRD Proof-of-Work Evidence Index (Phases 0–13.3)
+# Cadence Frontend — Master PRD Proof-of-Work Evidence Index (Phases 0–13.4)
 
 - **Updated:** 2026-12-09
-- **Completed PRD Scope Covered:** All shipped frontend milestones across **Part A (`Phases 0–2`)**, **Part B2 (`Phase 9B` AI Copilot)**, **Part C (`Phase 10` `10.1–10.5` + `Phase 11` `11.1–11.7`)**, and **Part D (`Phase 13` `13.1–13.3`)**
-- **Automated Gate (`finance-app`):** `npx tsc --noEmit` (`0` errors) · Jest **`26/26` suites (`126/126` tests)** · `npx expo lint` (`0` errors) · Android Metro bundle (`2,946` modules, `0` errors) · Expo Android autolinking + real Gradle `:expo-local-ai:compileDebugKotlin` (`BUILD SUCCESSFUL`, `0` warnings)
-- **Live Android Emulator Gate (`Pixel_10_Pro` / `emulator-5554`):** **93 visually verified live screenshots** across Light & Dark themes, happy + error/retry negative states, and **`0` uncaught JS exceptions** in `adb logcat`
+- **Completed PRD Scope Covered:** All shipped frontend milestones across **Part A (`Phases 0–2`)**, **Part B2 (`Phase 9B` AI Copilot)**, **Part C (`Phase 10` `10.1–10.5` + `Phase 11` `11.1–11.7`)**, and **Part D (`Phase 13` `13.1–13.4`)**
+- **Automated Gate (`finance-app`):** `npx tsc --noEmit` (`0` errors) · Jest **`27/27` suites (`132/132` tests)** · `npx expo lint` (`0` errors) · Android Metro bundle (`2,953` modules, `0` errors) · Expo Android autolinking + real Gradle `:expo-local-ai:compileDebugKotlin` (`BUILD SUCCESSFUL`, `0` warnings)
+- **Live Android Emulator Gate (`Pixel_10_Pro` / `emulator-5554`):** **99 visually verified live screenshots** across Light & Dark themes, happy + error/retry negative states, and **`0` uncaught JS exceptions** in `adb logcat`
 
 ---
 
@@ -25,12 +25,13 @@
 | **`milestone-13-1`** | Part D (`13.1`) — Native Kotlin Expo Local AI Module (`modules/expo-local-ai`) wrapping Google AI Edge LiteRT-LM (`0.20.1`, text + multimodal vision, GPU→CPU fallback) & Optional Android AICore (`com.google.mlkit:genai-prompt:1.0.0`), RAM-Aware Device Capability Checks (`totalRamGb`, `recommendedModel`, `aicoreAvailable`, `installedLocalModels`), `app.plugin.js` (`minSdkVersion=26`, `kotlinVersion=2.3.0`, OpenCL libs), Real Gradle `:expo-local-ai:compileDebugKotlin` Proof & Safe Expo Go Fallback | `4` PNGs | `0` JS errors | [`milestone-13-1-evidence.md`](./milestone-13-1/milestone-13-1-evidence.md) |
 | **`milestone-13-2`** | Part D (`13.2` + Option B) — 4-Provider Settings Manager (`Phone` vs `Mac` vs `OpenAI` vs `Gemini`), **Local Only — Never Call Paid Cloud** Switch, Per-Tier Model Selector (Curated Presets + Auto-Discovered Local Models + Custom Model Name Input persisted in Supabase `profiles.ai_tier_models`), Real Detected Phone & RAM Recommendation Banner, Hardware-Gated Pixel 11 **Built-in Gemini Nano 4 [TPU]** (`Full`/`Fast` × `Stable`/`Preview` + `ImagePart` vision, hidden on Pixel 9a & Expo Go), Google AI Edge Gallery Independence, and 3 Frictionless LiteRT-LM Setup Paths (`expo-file-system/legacy` Resumable Download + Open Model Page / `.litertlm` Importer + Plain-English Setup Guide) | `8` PNGs | `0` JS errors | [`milestone-13-2-evidence.md`](./milestone-13-2/milestone-13-2-evidence.md) |
 | **`milestone-13-3`** | Part D (`13.3`) — Tier-1 On-Device Inference (`LiteRT-LM` + Pixel 11 Built-in `Gemini Nano 4 [TPU]`) & Two-Layer Free Local Fallback (`Phone ⇄ Mac → Paid Cloud` / strict `Local Only`) in `src/ai/services/localAi.ts` + `AiChatService`, NestJS RLS-Safe `/ai/local/context` & `/ai/local/interpret` (100% Rule F17 Draft Card Parity, Zero Silent Writes), Hardware-Gated Phone Chips in `ModelSelectorBar` (`AiChatThread` `436L`, `ModelSelectorBar` `126L`), Live `Phone First → Mac Ollama (gemma4:latest)` Fallback & Strict `Local Only` Cloud Block | `5` PNGs | `0` JS errors | [`milestone-13-3-evidence.md`](./milestone-13-3/milestone-13-3-evidence.md) |
+| **`milestone-13-4`** | Part D (`13.4`) — Multimodal Receipt Photo Scanner (`expo-image-picker` Camera/Gallery + Biometric Lock Grace), Zero-Upload Tier-1 On-Device Vision (`LiteRT-LM` + Pixel 11 AICore `ImagePart`) → Tier-2 Mac Ollama Gemma 4 → Tier-3 Gemini 3.8 Flash / OpenAI Vision (`POST /ai/receipt/scan`), Modular `ReceiptScannerModal` (`391L`) & `ReceiptCaptureOptions` (`188L`) wired into `TransactionsScreen` (`459L`) & `AiChatThread` (`498L`), Live UK Tesco `£5.55` 50/50 Couple Split Scan into Editable `TransactionDraftCard` & Dark Mode | `6` PNGs | `0` JS errors | [`milestone-13-4-evidence.md`](./milestone-13-4/milestone-13-4-evidence.md) |
 
 ---
 
 ## Companion Backend Proof-of-Work Index
 
-All 13 backend PRD phases (`phase-0-to-2`, `phase-3`, `phase-4`, `phase-5`, `phase-6`, `phase-7`, `phase-8`, `phase-9`, `phase-9b`, `phase-10`, `milestone-11-1b`, `milestone-13-2`, `milestone-13-3` — **`195/195` live HTTP & Supabase Cloud RLS checks PASSED, `0` failed, `0` leftover QA rows**) are committed under:
+All 14 backend PRD phases (`phase-0-to-2`, `phase-3`, `phase-4`, `phase-5`, `phase-6`, `phase-7`, `phase-8`, `phase-9`, `phase-9b`, `phase-10`, `milestone-11-1b`, `milestone-13-2`, `milestone-13-3`, `milestone-13-4` — **`202/202` live HTTP & Supabase Cloud RLS checks PASSED, `0` failed, `0` leftover QA rows**) are committed under:
 
 - `finance-app-backend/docs/ED-docs/cadence-prd/tests/README.md`
 

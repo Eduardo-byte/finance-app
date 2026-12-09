@@ -3780,3 +3780,44 @@ cd /Users/eduardobrito/Desktop/finance-app-backend && npm test
    - In Expo Go, confirm Cadence smoothly falls over to your local **Mac Ollama (`gemma4:latest`)** and replies with your exact live GBP Safe to Spend figure (`£0.00` cloud spend). On a native Android APK with a phone model or Pixel 11 TPU ready, confirm it answers straight on your phone and produces editable Draft Confirmation Cards for any write request (such as `"Log £12 at Tesco on HSBC"`).
 5. **Test Strict `Local Only` Protection & Dark Mode:**
    - Switch **Local Only — Never Call Paid Cloud** ON in **Settings**, return to **AI Assistant**, scroll the model bar to **`GPT-5.4 Mini`**, and send any question — confirm Cadence blocks paid cloud immediately with `"Local Only mode is enabled. Paid cloud providers are blocked in your Settings."`, then verify **Dark Mode** contrast cleanly.
+
+
+---
+
+## 2026-12-09 — Part D, Phase 13, Milestone 13.4: Multimodal Receipt Photo Scanner (`AiChatScreen` & `TransactionsScreen`)
+
+### What Was Changed
+
+- **Native Image Picker & Biometric Lock Grace (`package.json`, `app.json`, `src/services/auth/biometricAuth.ts`):**
+  - Installed Expo SDK 55 `expo-image-picker` and configured the `"expo-image-picker"` plugin in `app.json` with plain UK English camera & photo library permission strings.
+  - Added `runWithBackgroundLockSuspended` in `biometricAuth.ts` so photographing a receipt in the Android Camera app never spuriously triggers the Biometric Lock Overlay mid-capture.
+- **Hybrid 4-Tier Receipt Vision Service (`src/ai/services/receiptScanner.ts`, `src/ai/services/aiChat.ts`):**
+  - Built `pickReceiptImage("camera" | "gallery")` with calm permission-denied handling and `scanReceiptHybrid()` honoring your 4-provider order & `Local Only` switch:
+    - **Tier 1 (Phone On-Device Vision on Android APK):** Runs `LiteRT-LM` (`loadModel({ enableVision: true })` + `generateWithImage`) or Pixel 11 Built-in `Gemini Nano 4 [TPU]` (`generateWithAiCoreImage`) locally and sends ONLY the extracted JSON text (`rawExtractionJson`) to `POST /ai/receipt/scan` so the receipt photo never leaves your phone.
+    - **Tier 2/3 Fallback:** Falls over cleanly to Mac Ollama Gemma 4 vision → Gemini 3.8 Flash / OpenAI vision via `POST /ai/receipt/scan`, strictly blocking paid cloud when **Local Only** is ON.
+- **Modular Receipt Scanner UI Across Both Screens (Strictly `< 500` Lines, Zero Emojis):**
+  - Built `ReceiptCaptureOptions.tsx` (`188L`) and `ReceiptScannerModal.tsx` (`391L`) supporting both `"transactions"` mode (renders your editable `<TransactionDraftCard />` directly inside the modal and refreshes the ledger via `useFinanceRefreshStore` on Confirm) and `"chat"` mode (inserts the scanned receipt + editable `<TransactionDraftCard />` straight into the AI conversation).
+  - Upgraded `TransactionsScreen.tsx` (`459L`) with a clean two-row header preserving spacious `< Month Year >` navigation plus symmetrical **`Scan Receipt`** & **`Import Statement`** buttons, and upgraded `AiChatThread.tsx` (`498L`) with an accessible `Camera` icon button beside the chat input dock.
+- **Tests & Proof-of-Work Evidence:**
+  - Added `src/tests/receiptScanner.spec.ts` (`27/27` suites, `132/132` tests PASS), marked `[x] Milestone 13.4` in `DOCS/PRD.md`, updated `DOCS/ED-docs/cadence-prd/tests/README.md`, and committed 6 visually audited `Pixel_10_Pro` screenshots under `DOCS/ED-docs/cadence-prd/tests/milestone-13-4/`.
+
+### Tests Run & Verification Result
+
+- `npx tsc --noEmit`: **PASS** (`0` errors)
+- `npm test`: **PASS** (`27/27` suites, `132/132` tests, `0` failed, `0` skipped)
+- `npx expo lint`: **PASS** (`0` errors, `0` warnings in Milestone 13.4 files)
+- `npx expo export --platform android`: **PASS** (`2,953` modules bundled, `0` errors)
+- **Live `Pixel_10_Pro` & Companion Backend Verification:** 6 visually audited screenshots (`TransactionsScreen Scan Receipt + Import Bar`, `ReceiptScannerModal Capture Light`, `Real Tesco Express £5.55 Preview`, `Live Mac Ollama gemma4:latest Vision -> Editable TransactionDraftCard with 50/50 Split`, `AiChatScreen Camera Button Light`, `Dark Mode ReceiptScannerModal`), `0` uncaught JS exceptions in `adb logcat`, plus `7/7` live backend multimodal vision & Cross-Partner RLS checks PASS (`0` leftover QA records).
+
+### How to Test the Changes on the Frontend as a Software User and Human
+
+1. **Test from Transactions:**
+   - Open **Cadence → Transactions** and tap **`Scan Receipt`** beside **`Import Statement`**.
+   - Tap **Take Receipt Photo** (to photograph a real till receipt) or **Choose From Gallery** (to pick a saved receipt photo).
+   - Optionally type a split hint like `"Split 50/50 with Monica"`, then tap **`Scan Receipt`**.
+   - Confirm the merchant, GBP (`£`) total, date, suggested category, account, and couple split appear inside the editable **`DRAFT TRANSACTION`** card — tap **Edit** to tweak any field, **Reject** to cancel without saving, or **Confirm** to post it live to your ledger!
+2. **Test from AI Assistant:**
+   - Open **Cadence → AI Assistant** and tap the **Camera** icon to the left of the message box.
+   - Choose or photograph a receipt and tap **Scan Receipt** — confirm the assistant drops the scanned summary and editable **`DRAFT TRANSACTION`** card right into your chat thread.
+3. **Test Privacy, Local Only & Dark Mode:**
+   - Toggle **Local Only — Never Call Paid Cloud** in **Settings** to confirm receipt vision skips paid cloud cleanly, and switch to **Dark Mode** from the Dashboard to verify crisp contrast across the scanner modal.

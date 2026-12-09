@@ -97,6 +97,21 @@ export function formatBiometricLabel(
   return { label: "Fingerprint or Face", iconKind: "fingerprint" };
 }
 
+let activeExternalPickerCount = 0;
+let externalPickerGraceUntilMs = 0;
+
+export async function runWithBackgroundLockSuspended<T>(
+  operation: () => Promise<T>,
+): Promise<T> {
+  activeExternalPickerCount += 1;
+  try {
+    return await operation();
+  } finally {
+    activeExternalPickerCount = Math.max(0, activeExternalPickerCount - 1);
+    externalPickerGraceUntilMs = Date.now() + 2000;
+  }
+}
+
 export function shouldTriggerBackgroundLock(
   backgroundedAtMs: number | null,
   nowMs: number,
@@ -104,6 +119,9 @@ export function shouldTriggerBackgroundLock(
   graceMs: number = BACKGROUND_LOCK_GRACE_MS,
 ): boolean {
   if (!appLockEnabled || backgroundedAtMs === null) return false;
+  if (activeExternalPickerCount > 0 || nowMs < externalPickerGraceUntilMs) {
+    return false;
+  }
   return nowMs - backgroundedAtMs >= graceMs;
 }
 

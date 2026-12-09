@@ -695,7 +695,7 @@ The roadmap merges all existing and new milestones into ONE sequential execution
     - **Tier 1 (Phone On-Device):** RAM-aware internal fallback (`Pixel 11: Gemma 4 E4B → Gemma 4 E2B → AICore`; `Pixel 9a: Gemma 4 E2B → optional E4B`, skipping unavailable AICore cleanly);
     - **Tier 2 (Mac Ollama):** fast `1.5s` LAN/tunnel probe (`Mac mini → MacBook Pro → OLLAMA_URL`, `120s` timeout, installed-first fallback);
     - **Tier 3 (Paid Cloud):** OpenAI → Gemini safety net only when both local tiers fail/are unreachable (or stop honestly with a helpful prompt if **"Local Only"** is enabled).
-- [ ] **Milestone 13.4: Multimodal Receipt Photo Scanner (`AiChatScreen` & `TransactionsScreen`)**
+- [x] **Milestone 13.4: Multimodal Receipt Photo Scanner (`AiChatScreen` & `TransactionsScreen`)**
   - Add camera/gallery receipt capture extracting merchant, date, `£` total, suggested category, and couple split via Gemma 4 E2B/E4B / Gemini 3.8 Flash vision straight into an editable `TransactionDraftCard`.
 - [ ] **Milestone 13.5: Public Multi-User AI Governance, Super Admin Role & BYOK (`super_admin` vs `user`)**
   - Add `role` (`'super_admin' | 'user'`, default `'user'`) on `public.profiles` (assigned to Eduardo & Monica as `super_admin`) plus a strictly owner-RLS-protected `user_ai_credentials` table storing optional user-supplied cloud keys encrypted at rest (`AES-256-GCM`, never logged, never returned in plaintext after save — masked preview + `"Remove key"` only).

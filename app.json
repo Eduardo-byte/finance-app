@@ -34,6 +34,13 @@
           "faceIDPermission": "Allow Cadence to use Face ID or Touch ID to sign in and unlock your finances securely."
         }
       ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Allow Cadence to use your camera to scan UK receipts into editable expense drafts.",
+          "photosPermission": "Allow Cadence to pick receipt photos from your library to create editable expense drafts."
+        }
+      ],
       "./modules/expo-local-ai/app.plugin.js"
     ],
     "extra": {
