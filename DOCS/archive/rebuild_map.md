@@ -1,3 +1,5 @@
+> **Archived Historical Document (Phase 14.1):** Kept for historical reference only. See the active architecture guides and `DOCS/PRD.md` for current shipped behavior.
+
 # Existing App Rebuild Map
 
 This document is the complete audit and structural reorganization map for the transition of the finance app into a **Personal Household Spending Coach** using a clean 5-tab structure, a unified Money Hub, conversational AI drafts, and robust backend TypeScript calculations.

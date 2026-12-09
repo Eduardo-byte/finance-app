@@ -1,3 +1,5 @@
+> **Archived Historical Document (Phase 14.1):** Kept for historical reference only. See the active architecture guides and `DOCS/PRD.md` for current shipped behavior.
+
 # 🗺️ Premium Finance App - Concept & Master Architecture Map
 
 This document outlines the core business concept, technical architecture, and database design of your Premium AI-powered Finance Application. It maps both the backend and frontend systems, detail the agentic AI logic, and proposes a robust architectural path for couple/partner-based transactional segregation.

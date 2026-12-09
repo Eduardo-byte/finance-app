@@ -3242,3 +3242,19 @@ Completed **Part D — Phase 13, Milestone 13.5** across both `finance-app-backe
 3. Enter `http://169.254.169.254/latest/meta-data` under **Personal Ollama URL** and tap **Save** → confirm SSRF blocking displays a clear plain-English error.
 4. Enter your local Ollama URL (e.g. `http://192.168.1.50:11434` on Wi-Fi or `http://10.0.2.2:11434` in the emulator), tap **Save** (`Direct Home Wi-Fi` badge), tap **Test Connection** (`Connected directly on your home Wi-Fi (N models ready)`), and remove it cleanly via the red trash icon.
 5. For any newly registered public account, confirm **AI Keys & Access** displays **`Standard Account · Free On-Device AI & BYOK`**, core finance tools work free, and owner server keys/Mac Ollama are never reachable.
+
+
+---
+
+## 2026-12-09 — Phase 14, Milestone 14.1: Docs Cleanup, Legacy Archival & AI Guide Consolidation (Full-Stack)
+
+### Summary
+Completed **Part E — Phase 14, Milestone 14.1** across both repos:
+- Deleted obsolete/foreign docs (`JWT_MASTER_GUIDE.md`, `AI-overview-logic.md`, `supabase_migrations.md`, `EXPO_CLEAN_SLATE_SETUP_GUIDE.md`).
+- Archived historical maps/blueprints into `DOCS/archive/` (`rebuild_map.md`, `APP_CONCEPT_AND_ARCHITECTURE_MAP.md`, `example-prd.md`, `keep_alive.md`).
+- Consolidated `finance-app-backend/DOCS/AI_ARCHITECTURE_GUIDE.md` to 100% match shipped Phase 13.5 code and updated stale doc links in `CRON_KEEP_ALIVE_SETUP.md` and `Rules.md`.
+- Verified zero regressions: Backend `44/44` suites (`327/327` tests, ESLint `0/0`, `nest build` clean); Frontend `28/28` suites (`139/139` tests, `tsc` `0`, `expo lint` `0`).
+
+### How to Test the Changes on the Frontend as a Software User and Human
+1. Open Cadence on your phone or Android emulator and confirm all 5 tabs and **Settings** continue running smoothly with zero behavioral changes (documentation-only milestone).
+2. Browse `finance-app/DOCS/` and `finance-app-backend/DOCS/` to verify the cleaned root documentation layout and unified `AI_ARCHITECTURE_GUIDE.md`.

@@ -3854,3 +3854,21 @@ cd /Users/eduardobrito/Desktop/finance-app-backend && npm test
    - Confirm the badge switches to **`Direct Home Wi-Fi`** and tap **Test Connection** — confirm it reports how many models are ready right over your Wi-Fi.
    - Tap the red trash button and confirm **Remove** — confirm the URL disappears cleanly and the badge returns to **`Not set`**.
 5. **Verify Dark Mode & Privacy:** Toggle Dark Mode on the Dashboard and re-open **Settings → AI Keys & Access** to confirm crisp contrast; if you test saving a personal OpenAI/Gemini key, confirm the text field clears immediately and only a masked preview is ever shown again.
+
+
+---
+
+## 2026-12-09 — Phase 14, Milestone 14.1: Docs Cleanup, Legacy Archival & AI Guide Consolidation
+
+### What Was Changed
+- **Deleted Obsolete Docs:** Removed `DOCS/supabase_migrations.md` (obsolete Edge Function proxy doc) and `DOCS/EXPO_CLEAN_SLATE_SETUP_GUIDE.md` (obsolete port `54321` local clean-slate doc).
+- **Archived Legacy Maps:** Moved `DOCS/rebuild_map.md` → `DOCS/archive/rebuild_map.md` and `DOCS/APP_CONCEPT_AND_ARCHITECTURE_MAP.md` → `DOCS/archive/APP_CONCEPT_AND_ARCHITECTURE_MAP.md` with archive headers so root `DOCS/` stays clean while preserving history.
+- **Marked Milestone 14.1 `[x]`** in `DOCS/PRD.md` alongside backend consolidation of `AI_ARCHITECTURE_GUIDE.md`.
+
+### Tests & Verification Results
+- Verified `0` broken references across source, tests, and active docs.
+- `npx tsc --noEmit` (`0` errors), `npm test` (**28/28 suites, 139/139 tests passed**), `npx expo lint` (`0` errors).
+
+### How to Test the Changes on the Frontend as a Software User and Human
+1. Since Milestone 14.1 modifies documentation only (zero runtime source files touched), launch Cadence on your phone or Android emulator and verify all 5 main tabs (**Dashboard**, **AI Assistant**, **Money Hub**, **Transactions**, **Analytics**) and **Settings** continue operating identically.
+2. Inspect `finance-app/DOCS/` and `finance-app/DOCS/archive/` to verify obsolete guides are removed and historical maps are neatly archived.
