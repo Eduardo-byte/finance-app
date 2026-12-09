@@ -1,102 +1,58 @@
-# 📜 Project Architecture Master Guide ("The Bible")
+# Cadence — Full-Stack Ecosystem Architecture Guide
 
-This document serves as the absolute reference guide for the full-stack architecture of the Finance App ecosystem. It covers both the **NestJS Backend** and the **React Native Frontend**, detailing folder structures, design patterns, and the reasoning behind each architectural decision.
-
----
-
-## 🧭 1. System Overview
-
-The project is split into two primary repositories to ensure clear separation of concerns, scalability, and independent deployment cycles.
-
-1.  **Backend (`finance-app-backend`)**: A robust NestJS microservice that acts as the secure gateway to the database and external AI providers.
-2.  **Frontend (`finance-app`)**: A premium React Native (Expo) mobile application designed for personal and collaborative household spending tracking.
-
-### 🔗 Communication Pattern
-The Frontend communicates with the Backend via a **RESTful API** using **JSON** payloads. Security is enforced through **Bearer JWT tokens** passed in the `Authorization` header, which the backend uses to propagate user identity and enforce **Row-Level Security (RLS)** in the database.
+> **Version:** `v1.1.0` · **Currency & Locale:** UK GBP (`£`), `Europe/London` (BST/GMT safe) · **Users:** Personal & Linked Couples (`Eduardo` & `Monica` as `super_admin`; multi-user public ready via `'user'` role + BYOK).
 
 ---
 
-## ⚙️ 2. Backend Architecture (`finance-app-backend`)
+## 1. High-Level System Architecture
 
-The backend follows an enterprise-grade **Controller-Service-Repository** pattern to ensure testability, maintainability, and security.
-
-### 📂 Folder Structure Breakdown
+Cadence separates presentation, deterministic UK financial engines, encrypted AI governance, and PostgreSQL persistence cleanly across two repositories:
 
 ```text
-finance-app-backend
-├── src/
-│   ├── auth/           # Authentication logic and JWT Guards.
-│   ├── controllers/    # HTTP layer. Handles routing and request/response formatting.
-│   ├── db/             # Supabase connection management and request-scoped services.
-│   ├── exceptions/     # Custom NestJS HTTP exceptions.
-│   ├── mappers/        # Logic to map database rows to clean DTOs.
-│   ├── middleware/     # Global logic like request logging and latency tracking.
-│   ├── models/         # TypeScript DTOs (Data Transfer Objects).
-│   ├── module/         # NestJS modules grouping features (Accounts, Budgets, etc.).
-│   ├── repositories/   # Pure database access. Only place allowed to query Supabase.
-│   ├── services/       # Business logic layer. Orchestrates data flow and rules.
-│   ├── tests/          # Unit tests for services and logic.
-│   ├── utils/          # Generic utility functions (e.g., custom logger).
-│   └── main.ts         # Backend entry point and global configuration.
-├── supabase/
-│   └── migrations/     # SQL scripts defining schema, triggers, and RLS policies.
-└── test/
-    └── scripts/        # Local maintenance and integration testing scripts.
+┌────────────────────────────────────────────────────────────────────────────┐
+│  Cadence Mobile App (`finance-app` — Expo 55 / React Native 0.83.6)       │
+│  • 5-Tab Shell + Settings Stack + Hardware Biometric Lock                  │
+│  • Tier-1 On-Device AI (`modules/expo-local-ai`: LiteRT-LM + Pixel TPU)    │
+│  • Direct Phone-to-LAN Home Wi-Fi Ollama (`http://192.168.x.x:11434`)      │
+└───────────────────┬───────────────────────────────────────┬────────────────┘
+                    │ HTTPS REST + Supabase Bearer JWT      │ Local Wi-Fi (direct_lan)
+                    ▼                                       ▼
+┌─────────────────────────────────────────────┐   ┌──────────────────────────┐
+│  Cadence API (`finance-app-backend`)        │   │ User's Personal LAN PC   │
+│  NestJS 11 · TypeScript 5.7 (Render)        │   │ (Ollama Gemma 4 Models)  │
+│  • 25 Controllers / 23 Domain Services      │   └──────────────────────────┘
+│  • Deterministic Integer-Pence Engines      │
+│  • AI ReAct + Draft Interception + Vision   │
+│  • super_admin vs BYOK AES-256-GCM Guard    │
+└───────────┬─────────────────────┬───────────┘
+            │ Request-Scoped JWT  │ Outbound HTTPS (Owner or User BYOK)
+            ▼                     ▼
+┌───────────────────────┐   ┌────────────────────────────────────────────────┐
+│ Supabase Cloud PG 17  │   │ OpenAI (`gpt-5.4-mini`) · Gemini (`3.8-flash`) │
+│ • 29 Tables / 37 Migs │   │ Owner Mac Ollama (super_admin) / User HTTPS    │
+│ • Strict RLS & RPCs   │   └────────────────────────────────────────────────┘
+└───────────────────────┘
 ```
 
-### 🧠 Why this structure?
+---
 
-1.  **Separation of Concerns**: Controllers only handle "Web" concerns. Services handle "Business" rules. Repositories handle "Data" storage. This makes the code extremely easy to navigate and test.
-2.  **Request-Scoped Security**: The `SupabaseService` is request-scoped, meaning it creates a unique DB client for every request using the user's actual JWT. This ensures that the backend never "sees" data it shouldn't, as Supabase enforces RLS automatically.
-3.  **Modular Feature Set**: By using NestJS Modules, we can turn features on or off and manage dependency injection cleanly.
+## 2. Core Engineering Pillars
+
+1. **Request-Scoped PostgreSQL RLS (Zero Bypass):** Every request extracts the caller's Supabase Bearer JWT inside `AuthGuard` and builds a user-scoped client via `SupabaseService`. Linked household partners share household-scoped data while `scope = 'private'` items and `public.user_ai_credentials` remain strictly invisible to everyone except their owner.
+2. **Integer-Pence & UTC Date Integrity:** Financial math executes in integer minor units (`bigint` / pence) and `Date.UTC` calendar windows to eliminate floating-point drift and UK BST/GMT off-by-one shifts.
+3. **1:1 AI Service Parity & Human-in-the-Loop Safety:** Every AI read and confirmed write executes through real NestJS domain Services. Zero AI mutations write directly to PostgreSQL — every write returns an editable Confirmation Draft Card requiring explicit tap-to-confirm (`POST /ai/confirm-action`).
+4. **Two-Layer Free Local AI + Multi-User Governance:** Supports 4 user-ordered tiers (**Phone On-Device** via LiteRT-LM / Pixel 11 Gemini Nano 4 TPU, **Mac / Personal Ollama**, **OpenAI**, **Google Gemini**) with a hard **Local Only** toggle and `super_admin` vs `'user'` encrypted BYOK governance so public sign-ups never consume owner API quota.
+5. **Cloud-Synced Preferences:** Every user setting (theme, AI routing order, Local Only, per-tier models, payday cycle, buffer, alert thresholds) persists in Supabase `public.profiles` — zero preference data is trapped in mobile local storage.
 
 ---
 
-## 📱 3. Frontend Architecture (`finance-app`)
+## 3. Repository Deep-Dive Links
 
-The frontend is a modular React Native application built on the **Expo** framework, following a component-driven design system.
-
-### 📂 Folder Structure Breakdown
-
-```text
-finance-app
-├── src/
-│   ├── components/     # UI building blocks.
-│   │   ├── money-hub/  # Specialized feature tabs (Accounts, Budgets, etc.).
-│   │   ├── dashboard/  # Stats cards and summary components.
-│   │   └── ui/         # Reusable design tokens (Buttons, Inputs, AppText).
-│   ├── hooks/          # Custom React hooks for shared logic.
-│   ├── navigation/     # Navigators (Auth, App, Root) managing the 5-Tab shell.
-│   ├── screens/        # Full-page layouts and view logic.
-│   ├── services/       # REST API clients (Talking exclusively to NestJS).
-│   ├── store/          # Zustand state management (Auth, Theme, Settings).
-│   ├── theme/          # Design system tokens (Onyx-Mint-Coral palette).
-│   ├── types/          # Global TypeScript interfaces and navigation types.
-│   └── utils/          # Frontend-specific utilities (e.g., formatting).
-├── assets/             # Images, icons, and fonts.
-└── App.tsx             # Root component wrapping providers and navigators.
-```
-
-### 🧠 Why this structure?
-
-1.  **Atomic Component Design**: By splitting UI into `ui/` (generic) and feature-specific folders (like `money-hub/`), we keep files small (<500 lines) and highly reusable.
-2.  **Centralized API Access**: All network requests go through the `services/` layer. Direct Supabase calls are forbidden in the UI to ensure the NestJS backend remains the "source of truth".
-3.  **Lightweight State**: Zustand provides a fast, boilerplate-free way to manage global state like user sessions and theme preferences without the complexity of Redux.
-4.  **Brand Integrity**: The `theme/` folder enforces a strict visual identity with **strictly no blue colors**, using neon mint and coral accents.
-
----
-
-## 🚀 4. Developer Onboarding: How it fits together
-
-When a user interacts with the app (e.g., creating a transaction):
-
-1.  **Frontend**: The user fills a form in a `Screen`. The screen calls a `Service` (e.g., `TransactionsService.create`).
-2.  **API Call**: The service uses `apiClient` to send a POST request with the user's JWT to the **Backend**.
-3.  **Backend Controller**: `TransactionsController` receives the request, validates the body, and calls `TransactionsService`.
-4.  **Backend Service**: The service applies business rules and calls `TransactionsRepository`.
-5.  **Repository & DB**: The repository uses the request-scoped Supabase client to insert the record. **Supabase RLS** verifies the token.
-6.  **Response**: Success propagates back up the chain as a clean JSON object, and the Frontend updates the UI.
-
----
-
-*Last Updated: 2026-07-01*
+- **Master Product Spec & Roadmap:** [`DOCS/PRD.md`](./PRD.md)
+- **Frontend Architecture (`finance-app`):** [`DOCS/frontend_architecture.md`](./frontend_architecture.md)
+- **Backend Architecture (`finance-app-backend`):** `../finance-app-backend/DOCS/backend_architecture.md`
+- **Database Schema & Migrations (29 Tables / 37 Migrations):** `../finance-app-backend/DOCS/DATABASE_SCHEMA_GUIDE.md`
+- **AI Orchestration, On-Device & BYOK Governance:** `../finance-app-backend/DOCS/AI_ARCHITECTURE_GUIDE.md`
+- **Production Deployment Guide (Supabase + Render + EAS `v1.1.0`):** [`DOCS/production-deployment-guide.md`](./production-deployment-guide.md)
+- **End-User Setup Guide:** [`DOCS/USER_SETUP_GUIDE.md`](./USER_SETUP_GUIDE.md)
+- **Proof-of-Work Verification Matrix:** [`DOCS/ED-docs/cadence-prd/tests/README.md`](./ED-docs/cadence-prd/tests/README.md)

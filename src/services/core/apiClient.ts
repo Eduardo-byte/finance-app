@@ -1,8 +1,8 @@
-import axios from "axios";
+import axios, { create as createAxios } from "axios";
 import { useAuthStore } from "../../store/useAuthStore";
 import AppLogger from "../../utils/logger";
 
-const apiClient = axios.create({
+const apiClient = createAxios({
   baseURL: process.env.EXPO_PUBLIC_BACKEND_URL,
   headers: {
     "Content-Type": "application/json",

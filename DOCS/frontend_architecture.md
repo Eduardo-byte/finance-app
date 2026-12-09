@@ -1,73 +1,66 @@
-# 📱 Premium Finance App - Frontend Architecture Bible
+# Cadence — Frontend Architecture Guide (`finance-app`)
 
-This document is the absolute master reference for the **finance-app** repository (React Native / Expo). It explains every directory, subfolder, and file, detailing the "Why" and "How" of the system's construction.
-
----
-
-## 🧭 1. Architectural Philosophy: Modular & Backend-Driven
-
-The frontend is designed to be **thin, visual, and secure**. 
-
-### Why this pattern?
-*   **Zero Business Logic in UI**: All financial calculations (Safe to Spend, Budget Health, Analytics Aggregates) are calculated by the NestJS backend to ensure 100% precision. The frontend only *renders* the results.
-*   **Modular Components**: UI is split into tiny, reusable pieces (<500 lines each) for maximum readability and speed.
-*   **Centralized State**: We use Zustand for lightweight global state (Auth, Theme, Settings) without the boilerplate of Redux.
-*   **Security**: The UI never queries the database directly. It communicates strictly via REST to the NestJS gateway.
+> **Stack:** Expo 55 · React Native 0.83.6 · React 19.2 · TypeScript 5.9 · React Navigation 7 · Zustand · `lucide-react-native` · Custom Native Kotlin Expo Module (`modules/expo-local-ai`) · Jest (`28` suites, `139` tests).
 
 ---
 
-## 📂 2. Full Folder & File Registry
+## 1. Architectural Philosophy & Guardrails
 
-### 📁 `src/` (The Core Source)
-
-#### 📁 `src/screens/` (The Page Layouts)
-The top-level views matching the app's 5-tab shell.
-*   **`DashboardScreen.tsx`**: The home cockpit. Consumes the `/dashboard/summary` endpoint.
-*   **`AiChatScreen.tsx`**: The assistant portal. Handles conversational JSON responses and confirms transaction drafts.
-*   **`MoneyHubScreen.tsx`**: A unified 5-segment view for Accounts, Budgets, Bills, Savings, and Categories.
-*   **`TransactionsScreen.tsx`**: The main financial ledger with advanced filtering.
-*   **`AnalyticsScreen.tsx`**: Renders double-chart spending insights (Category vs Nature).
-*   **`TogetherScreen.tsx`**: (LEGACY) Managed shared partner link views. Features migrated to Money Hub.
-*   **`SettingsScreen.tsx`**: App configuration, dark mode toggles, and partner link invites.
-*   **`LoginScreen.tsx` / `SignupScreen.tsx`**: User onboarding.
-
-#### 📁 `src/components/` (The UI Building Blocks)
-Organized by feature to prevent file bloat.
-*   **`ui/`**: Standard design tokens.
-    *   `AppButton.tsx`, `AppCard.tsx`, `AppProgressBar.tsx`, `AmountText.tsx`, etc.
-*   **`money-hub/`**: Specific sub-tabs for the Money Hub.
-    *   `AccountsTab.tsx`, `BudgetsTab.tsx`, `SavingsTab.tsx`, `BillsTab.tsx`, `CategoriesTab.tsx`.
-*   **`ai/`**: Assistant-specific UI.
-    *   `TransactionDraftCard.tsx`: The interactive receipt for confirming AI logs.
-
-#### 📁 `src/services/` (The API Connectors)
-The only layer allowed to make network calls.
-*   **`apiClient.ts`**: The Axios engine. Automatically attaches the user's JWT token to every request.
-*   **Feature Services**: `accounts.ts`, `budgets.ts`, `savings.ts`, `transactions.ts`, `user.ts` (manages profile payday & buffer settings), etc. These provide typed methods for calling the backend.
-
-#### 📁 `src/store/` (The Brain)
-*   **`useAuthStore.ts`**: Persists the session token and user profile using `expo-secure-store`.
-*   **`useThemeStore.ts`**: Manages the dark/light mode states.
-
-#### 📁 `src/navigation/` (The Router)
-*   **`AppNavigator.tsx`**: Defines the 5-Tab bar and the header configuration (including the Settings Cog).
-*   **`AuthNavigator.tsx`**: Manages the onboarding flow.
-
-#### 📁 `src/theme/` (The Brand Identity)
-*   Enforces the "strictly no blue" rule. Uses neon mint (`#10B981`) and slate colors.
-
-#### 📁 `src/types/` (The Contracts)
-Defines shared TypeScript interfaces for navigation params and AI response schemas.
+- **Backend-Driven Precision:** All deterministic UK GBP (`£`) calculations (Safe to Spend, Payday Cycles, Partner Splits, Debt Amortization, 24-Month Forecast, What-If Deltas, Statement Reconciliation) run on the NestJS backend (`finance-app-backend`). The UI renders verified server figures and handles calm loading, empty, and error/retry states.
+- **Strict `< 500`-Line Modularity:** Every `.tsx` screen and component stays strictly under `500` lines (largest component: `489` lines). Pages compose focused feature cards, modals, and hooks.
+- **Zero Direct Database Queries (`Rule 8`):** Zero `supabase.from()` calls exist anywhere in `src/`. Every domain call goes through typed modules under `src/services/<domain>/` using `apiClient` (`src/services/core/apiClient.ts`).
+- **Zero Local Storage for User Preferences:** `useSettingsStore` and `useThemeStore` persist every user setting (`theme_mode`, `show_ai_insights`, `ai_provider_order`, `ai_local_only`, `ai_tier_models`, `selected_ai_model_id`) directly in Supabase `public.profiles` via `GET/PUT /user/profile`. Only auth tokens / biometric unlock credentials use hardware-backed `expo-secure-store`.
+- **Calm UK Fintech Copy & Zero Emojis:** All UI copy addresses `"you"` plainly in GBP (`£`) with `lucide-react-native` icons exclusively (`0` emojis across all `.tsx` components).
+- **Live Cross-Tab Sync:** Financial screens wire `useRefreshOnAiMutation` (`src/store/useFinanceRefreshStore.ts`) so confirming any AI Draft Card immediately refreshes affected tabs.
 
 ---
 
-## 🚀 3. Developer Onboarding: How it fits together
+## 2. Navigation Shell (5-Tab Architecture + Settings Stack)
 
-1.  **UI Action**: User taps "Add Transaction".
-2.  **Service Call**: Screen calls `TransactionsService.create(payload)`.
-3.  **API Client**: `apiClient.ts` wraps the payload and adds the `Authorization: Bearer <TOKEN>` header.
-4.  **Wait**: The UI shows a loading state (`isLoading`).
-5.  **Sync**: Once the backend returns a 200 OK, the UI updates the local state and refreshes the balances.
+Managed in `src/navigation/AppNavigator.tsx` and `src/navigation/AuthNavigator.tsx`:
+1. **Dashboard** (`src/screens/dashboard/DashboardScreen.tsx`) — Personal/Household cockpit, Safe to Spend breakdown, Payday Countdown, Couple Ledger + Settle Up, Savings Resilience, Calm Alerts, header Theme toggle, Settings gear, and AI Assistant modal launcher.
+2. **AI Assistant** (`src/ai/screens/AiChatScreen.tsx`) — Unified `<AiChatThread />` with `<ModelSelectorBar />`, Receipt Photo Scanner trigger, editable Confirmation Draft Cards, and receipts.
+3. **Money Hub** (`src/screens/money-hub/MoneyHubScreen.tsx`) — Segmented hub composing `AccountsTab`, `BudgetsTab` (+ Temporary Holiday Plans), `BillsAndCalendarTab` (`Month | Week | Timeline` + Recurring Bills + Income Sources), `DebtsTab` (+ 0% Balance Transfer Simulator), `SavingsTab` (+ Emergency Fund Resilience & Contributions), and `CategoriesTab` (+ Account Types & Expense Natures).
+4. **Transactions** (`src/screens/transactions/TransactionsScreen.tsx`) — Full 4-type ledger (`Expense | Income | Transfer | Refund`), Couple Responsibilities & Splits, 3-way Privacy, Pending/Posted status, **Scan Receipt** & **Import Statement** (HSBC / Chase / Revolut / Generic CSV & PDF) triggers.
+5. **Analytics** (`src/screens/analytics/AnalyticsScreen.tsx`) — 3-mode switcher: **Spending & Cash Flow** (`SpendingAnalyticsView`), **24-Month Forecast** (`ForecastView` + `ForecastMonthDetailModal`), and **What-If Simulator** (`WhatIfSimulatorView` + 13 UK templates + saved scenarios).
+- **Stack Screen — Settings** (`src/screens/settings/SettingsScreen.tsx`) — Account info, Smart AI Insights toggle, `AiRoutingSettingsCard` (4-provider priority + `Local Only` + per-tier models), `AiCredentialsSettingsCard` (`super_admin` vs `'user'` + encrypted BYOK & Personal Ollama URL), `OnDeviceModelManagerCard` (RAM detection, Pixel 11 Gemini Nano 4 TPU, 3 LiteRT-LM setup paths), `PaydaySettingsCard`, `AlertPreferencesCard`, `HouseholdSettingsCard`, `SecuritySettingsCard` (Biometric Sign-In/Unlock + Password Update).
 
 ---
-*Last Updated: 2026-07-01 (Milestone 6 Complete)*
+
+## 3. Folder Structure Registry
+
+```text
+finance-app/
+├── App.tsx                         # Root session bootstrap, biometric lock gate, navigation
+├── app.json / eas.json             # Expo 55 config (v1.1.0), plugins, EAS preview/prod profiles
+├── modules/expo-local-ai/          # Custom native Kotlin Expo Module (LiteRT-LM + Pixel AICore TPU)
+└── src/
+    ├── ai/
+    │   ├── components/             # AiChatThread, ModelSelectorBar, Draft Cards, ReceiptScannerModal,
+    │   │                           # AiRoutingSettingsCard, AiCredentialsSettingsCard, OnDeviceModelManagerCard
+    │   ├── hooks/                  # useOnDeviceModelManager
+    │   ├── screens/                # AiChatScreen
+    │   ├── services/               # aiChat, aiCredentials (BYOK + direct LAN Ollama), localAi,
+    │   │                           # localAiModule, localModelDownloader, receiptScanner
+    │   ├── types/                  # Shared AI model, draft, and routing contracts
+    │   └── utils/                  # chatResponseGuard, pillDedupe
+    ├── components/
+    │   ├── accounts/               # Shared account sub-components
+    │   ├── analytics/              # SpendingAnalyticsView, ForecastView, WhatIfSimulatorView, modals
+    │   ├── auth/                   # BiometricLockOverlay, BiometricOptInModal
+    │   ├── dashboard/              # SafeToSpendCard, CoupleLedgerCard, SettleUpModal, AlertsPanel
+    │   ├── imports/                # StatementImportModal, UploadStep, ReconciliationReview, RowEditor
+    │   ├── money-hub/              # AccountsTab, BudgetsTab, BillsAndCalendarTab, DebtsTab, SavingsTab, CategoriesTab + modals
+    │   ├── settings/               # PaydaySettingsCard, AlertPreferencesCard, HouseholdSettingsCard, SecuritySettingsCard
+    │   ├── transactions/           # TransactionForm, filters, split/responsibility controls
+    │   └── ui/                     # AppScreen, AppCard, AppButton, AppText, AmountText, AppProgressBar
+    ├── hooks/                      # useRefreshOnAiMutation, useBiometricLock, shared hooks
+    ├── navigation/                 # AppNavigator, AuthNavigator
+    ├── screens/                    # Route-level screen containers
+    ├── services/                   # 19 typed REST service domains + core/apiClient.ts
+    ├── store/                      # useAuthStore, useSettingsStore, useThemeStore, useFinanceRefreshStore
+    ├── theme/                      # Light & Dark tokens (emerald/mint primary + slate palette)
+    ├── types/                      # Shared domain TypeScript interfaces
+    ├── utils/                      # Formatting, logger, biometric helpers
+    └── tests/                      # 28 Jest suites (139 tests) covering logic, stores & guardrails
+```

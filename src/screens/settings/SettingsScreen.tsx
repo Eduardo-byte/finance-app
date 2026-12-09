@@ -293,7 +293,7 @@ export const SettingsScreen = () => {
             align="center"
             style={{ marginTop: spacing.md }}
           >
-            Cadence v1.0.0
+            Cadence v1.1.0
           </AppText>
         </View>
       </View>

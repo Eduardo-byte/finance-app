@@ -1,8 +1,8 @@
-# Cadence Frontend — Master PRD Proof-of-Work Evidence Index (Phases 0–13.5)
+# Cadence Frontend — Master PRD Proof-of-Work Evidence Index (Phases 0–14 / Release v1.1.0)
 
 - **Updated:** 2026-12-09
-- **Completed PRD Scope Covered:** All shipped frontend milestones across **Part A (`Phases 0–2`)**, **Part B2 (`Phase 9B` AI Copilot)**, **Part C (`Phase 10` `10.1–10.5` + `Phase 11` `11.1–11.7`)**, and **Part D (`Phase 13` `13.1–13.5`)**
-- **Automated Gate (`finance-app`):** `npx tsc --noEmit` (`0` errors) · Jest **`28/28` suites (`139/139` tests)** · `npx expo lint` (`0` errors) · Android Metro bundle (`2,956` modules, `0` errors) · Expo Android autolinking + real Gradle `:expo-local-ai:compileDebugKotlin` (`BUILD SUCCESSFUL`, `0` warnings)
+- **Completed PRD Scope Covered:** **100% of Master PRD** — **Part A (`Phases 0–2`)**, **Part B2 (`Phase 9B`)**, **Part C (`Phase 10` `10.1–10.5` + `Phase 11` `11.1–11.7`)**, **Part D (`Phase 13` `13.1–13.5`)**, and **Part E (`Phase 14` `14.1–14.3`, Release `v1.1.0`)**
+- **Automated Gate (`finance-app`):** `npx tsc --noEmit` (`0` errors) · Jest **`29/29` suites (`143/143` tests, including full-app `<500L`, zero-emoji, zero-`supabase.from()`, zero-local-pref-storage guardrails)** · `npx expo lint` (`0` errors, `0` warnings) · Android Metro bundle (`2,956` modules, `0` errors) · Expo Android autolinking + real Gradle `:expo-local-ai:compileDebugKotlin` (`BUILD SUCCESSFUL`, `0` warnings)
 - **Live Android Emulator Gate (`Pixel_10_Pro` / `emulator-5554`):** **103 visually verified live screenshots** across Light & Dark themes, happy + error/retry negative states, and **`0` uncaught JS exceptions** in `adb logcat`
 
 ---

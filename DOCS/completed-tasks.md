@@ -3258,3 +3258,19 @@ Completed **Part E — Phase 14, Milestone 14.1** across both repos:
 ### How to Test the Changes on the Frontend as a Software User and Human
 1. Open Cadence on your phone or Android emulator and confirm all 5 tabs and **Settings** continue running smoothly with zero behavioral changes (documentation-only milestone).
 2. Browse `finance-app/DOCS/` and `finance-app-backend/DOCS/` to verify the cleaned root documentation layout and unified `AI_ARCHITECTURE_GUIDE.md`.
+
+
+---
+
+## 2026-12-09 — Phase 14 Complete (Milestones 14.1–14.3) & Cadence `v1.1.0` Full PRD Release
+
+### Summary
+Completed **100% of the Cadence Master PRD (Parts A–E, Phases 0–14)** across both `finance-app-backend` and `finance-app`, merged cleanly into `develop` and `main`, and prepared Release **`v1.1.0`**:
+- **Docs Cleanup & Parity Sync (`14.1`–`14.2`):** Deleted obsolete/foreign docs, archived historical maps under `DOCS/archive/`, consolidated `AI_ARCHITECTURE_GUIDE.md`, and synced `DATABASE_SCHEMA_GUIDE.md`, `backend_architecture.md`, `frontend_architecture.md`, `architecture.md`, `production-deployment-guide.md`, `USER_SETUP_GUIDE.md`, and `Rules.md` to 100% shipped parity.
+- **Dead-Code Cleanup, Zero-Warning Polish & Version `1.1.0` (`14.3`):** Removed unused dead files (`AiFloatingButton.tsx`, `BillsTab.tsx`, `user.exception.ts`), cleared the last frontend lint warning (`apiClient.ts`), added permanent `phase14QualityGuards.spec.ts` (`< 500` lines on every `.tsx` file, `0` emojis, `0` `supabase.from()`, `0` local storage for preferences), and bumped version to `1.1.0` in `app.json`, `package.json`, and `SettingsScreen.tsx`.
+- **Final Automated Gates:** Backend `44/44` suites (`327/327` tests, ESLint `0/0`, `nest build` clean, `213/213` live Supabase Cloud & RLS checks); Frontend `29/29` suites (`143/143` tests, `tsc` `0`, `expo lint` `0/0`, Android Metro export `2,956` modules clean, `103` visually audited live Android screenshots).
+
+### How to Test the Changes on the Frontend as a Software User and Human
+1. Add `AI_CREDENTIALS_ENCRYPTION_KEY` from local `finance-app-backend/.env` into Render Environment Variables and confirm `https://your-backend.onrender.com/health` returns `200 OK` after Render deploys `main`.
+2. Build the `v1.1.0` Android preview APK (`npx eas-cli build --platform android --profile preview`) and install it on Eduardo's Pixel 11 & Monica's Pixel 9a (or test JS updates immediately in Expo Go).
+3. Verify `Cadence v1.1.0` in **Settings**, Biometric Unlock, On-Device Phone AI (Pixel 11 TPU + LiteRT-LM), Receipt Scanner, Statement Import, 24-Month Forecast, What-If Simulator, and **AI Keys & Access**.

@@ -708,8 +708,8 @@ The roadmap merges all existing and new milestones into ONE sequential execution
 
 #### 🟡 Phase 14: Docs Cleanup, Full Section 19 Acceptance Suite & Production Polish *(Est. 1–2 days | Depends on: Phases 10–13)*
 - [x] **Milestone 14.1:** Delete obsolete/foreign docs (`JWT_MASTER_GUIDE.md`, `supabase_migrations.md`, `EXPO_CLEAN_SLATE_SETUP_GUIDE.md`), archive legacy maps, merge `AI-overview-logic.md` into `AI_ARCHITECTURE_GUIDE.md`.
-- [ ] **Milestone 14.2:** Sync `DATABASE_SCHEMA_GUIDE.md`, `backend_architecture.md`, `frontend_architecture.md`, `architecture.md`, `production-deployment-guide.md`, `USER_SETUP_GUIDE.md`, and `Rules.md` to 100% match shipped code.
-- [ ] **Milestone 14.3:** Dead-code cleanup, verify every `.tsx` file is `<500` lines and zero local storage is used for user preferences (already persisted in Supabase `public.profiles`), and pass 100% of unit, integration, and Section 19 acceptance suites across both repos.
+- [x] **Milestone 14.2:** Sync `DATABASE_SCHEMA_GUIDE.md`, `backend_architecture.md`, `frontend_architecture.md`, `architecture.md`, `production-deployment-guide.md`, `USER_SETUP_GUIDE.md`, and `Rules.md` to 100% match shipped code.
+- [x] **Milestone 14.3:** Dead-code cleanup, verify every `.tsx` file is `<500` lines and zero local storage is used for user preferences (already persisted in Supabase `public.profiles`), and pass 100% of unit, integration, and Section 19 acceptance suites across both repos.
 
 ---
 

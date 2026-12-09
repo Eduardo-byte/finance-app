@@ -3872,3 +3872,29 @@ cd /Users/eduardobrito/Desktop/finance-app-backend && npm test
 ### How to Test the Changes on the Frontend as a Software User and Human
 1. Since Milestone 14.1 modifies documentation only (zero runtime source files touched), launch Cadence on your phone or Android emulator and verify all 5 main tabs (**Dashboard**, **AI Assistant**, **Money Hub**, **Transactions**, **Analytics**) and **Settings** continue operating identically.
 2. Inspect `finance-app/DOCS/` and `finance-app/DOCS/archive/` to verify obsolete guides are removed and historical maps are neatly archived.
+
+
+---
+
+## 2026-12-09 — Phase 14, Milestones 14.2 & 14.3: Core Docs Sync, Dead-Code Cleanup, Quality Guardrails & Release `v1.1.0`
+
+### What Was Changed
+- **Milestone 14.2 — Documentation Sync:**
+  - Rewrote `DOCS/frontend_architecture.md`, `DOCS/architecture.md`, `DOCS/production-deployment-guide.md` (correcting user-JWT RLS trust model, documenting `AI_CREDENTIALS_ENCRYPTION_KEY` on Render, `v1.1.0` EAS APK build vs GitHub OTA workflow), and `DOCS/USER_SETUP_GUIDE.md` to 100% match shipped `v1.1.0` features.
+- **Milestone 14.3 — Dead-Code Cleanup, Zero-Warning Lint & `v1.1.0` Release Bump:**
+  - Deleted verified unused dead files `src/ai/components/AiFloatingButton.tsx` and `src/components/money-hub/BillsTab.tsx`.
+  - Cleaned up the final `expo lint` warning in `src/services/core/apiClient.ts` (`create as createAxios`) achieving **`0` errors, `0` warnings**.
+  - Bumped release version to **`1.1.0`** in `app.json`, `package.json`, and `src/screens/settings/SettingsScreen.tsx` footer (`Cadence v1.1.0`) so `runtimeVersion.policy: "appVersion"` cleanly isolates `v1.1.0` native builds from `v1.0.0`.
+  - Added permanent automated full-app guardrail suite `src/tests/phase14QualityGuards.spec.ts` proving every `.tsx` file is `< 500` lines (max `489` lines), `0` emojis across `.tsx`, `0` `supabase.from()`, `0` `AsyncStorage`/`localStorage`, and `v1.1.0` version parity.
+  - Marked Milestones `14.2` & `14.3` `[x]` in `DOCS/PRD.md` (**100% of Master PRD complete**).
+
+### Tests & Verification Results
+- `npx tsc --noEmit`: **`0` errors**
+- `npm test`: **`29/29` suites, `143/143` tests passed** (0 failed, 0 skipped)
+- `npx expo lint`: **`0` errors, `0` warnings**
+- `npx expo export --platform android`: **`2,956` modules bundled, `0` errors**
+
+### How to Test the Changes on the Frontend as a Software User and Human
+1. Build and install the **`Cadence v1.1.0`** Android preview APK (`npx eas-cli build --platform android --profile preview`) on **Eduardo's Pixel 11** and **Monica's Pixel 9a** (or preview JS updates instantly in Expo Go).
+2. Open **Settings**: verify the bottom footer displays **`Cadence v1.1.0`**, **Security** unlocks with your fingerprint/face, **On-Device Phone AI Models** detects your exact phone model & RAM (and built-in Gemini Nano 4 TPU on Pixel 11), and **AI Keys & Access** shows **`Super Admin · Managed AI Included`**.
+3. Walk through all 5 tabs (**Dashboard**, **AI Assistant** with Receipt Camera, **Money Hub** with Calendar/Debts/Savings/Budgets, **Transactions** with Statement Import & Receipt Scanner, and **Analytics** with 24-Month Forecast & What-If Simulator) in both Light and Dark Mode to verify everything runs smoothly end-to-end.
