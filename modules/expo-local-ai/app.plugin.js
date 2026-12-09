@@ -1,5 +1,8 @@
+const fs = require("fs");
+const path = require("path");
 const {
   withAndroidManifest,
+  withDangerousMod,
   withGradleProperties,
   withProjectBuildGradle,
 } = require("@expo/config-plugins");
@@ -120,11 +123,59 @@ function withLocalAiKotlinClasspath(config) {
   });
 }
 
+/**
+ * Pure helper to patch react-native-gesture-handler 2.30.x for Kotlin 2.3.0+,
+ * where local variable `val rootViewTag` shadows Java synthetic property
+ * `ReactRootView.rootViewTag` (`Function invocation 'getRootViewTag()' expected`).
+ */
+function patchGestureHandlerKotlinSource(source) {
+  return source.replace(
+    /it\.rootView\s+is\s+ReactRootView\s+&&\s+it\.rootView\.rootViewTag\s*==\s*rootViewTag/g,
+    "it.rootView is ReactRootView && it.rootView.getRootViewTag() == rootViewTag",
+  );
+}
+
+function withGestureHandlerKotlin23Compat(config) {
+  return withDangerousMod(config, [
+    "android",
+    async (modConfig) => {
+      const targetFile = path.join(
+        modConfig.modRequest.projectRoot,
+        "node_modules",
+        "react-native-gesture-handler",
+        "android",
+        "src",
+        "main",
+        "java",
+        "com",
+        "swmansion",
+        "gesturehandler",
+        "react",
+        "RNGestureHandlerModule.kt",
+      );
+
+      if (fs.existsSync(targetFile)) {
+        const current = fs.readFileSync(targetFile, "utf8");
+        const patched = patchGestureHandlerKotlinSource(current);
+        if (patched !== current) {
+          fs.writeFileSync(targetFile, patched, "utf8");
+        }
+      }
+
+      return modConfig;
+    },
+  ]);
+}
+
 function withExpoLocalAi(config) {
   let updated = withLocalAiGradleProperties(config);
   updated = withLocalAiKotlinClasspath(updated);
   updated = withOptionalGpuNativeLibraries(updated);
+  updated = withGestureHandlerKotlin23Compat(updated);
   return updated;
 }
+
+withExpoLocalAi.patchGestureHandlerKotlinSource =
+  patchGestureHandlerKotlinSource;
 
 module.exports = withExpoLocalAi;

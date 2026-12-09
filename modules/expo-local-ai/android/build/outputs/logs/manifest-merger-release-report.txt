@@ -1,0 +1,24 @@
+-- Merging decision tree log ---
+manifest
+ADDED from /Users/eduardobrito/Desktop/finance-app/modules/expo-local-ai/android/src/main/AndroidManifest.xml:1:1-13:12
+INJECTED from /Users/eduardobrito/Desktop/finance-app/modules/expo-local-ai/android/src/main/AndroidManifest.xml:1:1-13:12
+	package
+		INJECTED from /Users/eduardobrito/Desktop/finance-app/modules/expo-local-ai/android/src/main/AndroidManifest.xml
+	xmlns:android
+		ADDED from /Users/eduardobrito/Desktop/finance-app/modules/expo-local-ai/android/src/main/AndroidManifest.xml:1:11-69
+application
+ADDED from /Users/eduardobrito/Desktop/finance-app/modules/expo-local-ai/android/src/main/AndroidManifest.xml:2:3-12:17
+uses-native-library
+ADDED from /Users/eduardobrito/Desktop/finance-app/modules/expo-local-ai/android/src/main/AndroidManifest.xml:3:5-5:34
+	android:required
+		ADDED from /Users/eduardobrito/Desktop/finance-app/modules/expo-local-ai/android/src/main/AndroidManifest.xml:5:7-31
+	android:name
+		ADDED from /Users/eduardobrito/Desktop/finance-app/modules/expo-local-ai/android/src/main/AndroidManifest.xml:4:7-34
+uses-sdk
+INJECTED from /Users/eduardobrito/Desktop/finance-app/modules/expo-local-ai/android/src/main/AndroidManifest.xml reason: use-sdk injection requested
+INJECTED from /Users/eduardobrito/Desktop/finance-app/modules/expo-local-ai/android/src/main/AndroidManifest.xml
+INJECTED from /Users/eduardobrito/Desktop/finance-app/modules/expo-local-ai/android/src/main/AndroidManifest.xml
+	android:targetSdkVersion
+		INJECTED from /Users/eduardobrito/Desktop/finance-app/modules/expo-local-ai/android/src/main/AndroidManifest.xml
+	android:minSdkVersion
+		INJECTED from /Users/eduardobrito/Desktop/finance-app/modules/expo-local-ai/android/src/main/AndroidManifest.xml
