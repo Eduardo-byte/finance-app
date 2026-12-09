@@ -651,7 +651,7 @@ cd ../finance-app && npx tsc --noEmit
 - **Fixed Budgets Deletion**:
   - Standardized URL query params on DELETE and UPDATE inside `BudgetsController`, resolving the `TypeError: Cannot read properties of undefined (reading 'id')` 500 error.
 - **Native DB Seeding (`supabase/seed.sql`)**:
-  - Programmed a comprehensive, natively automatic database seeder file in `supabase/seed.sql` to register pre-confirmed Auth users for Eduardo (`primary.member@example.com`/`Eduardo`) and Monica (`partner.member@example.com`/`Monica`), connecting you as partners, and seeding your personal cards and lloyds joint account instantly upon every `supabase db reset`!
+  - Programmed a comprehensive, natively automatic database seeder file in `supabase/seed.sql` to register pre-confirmed Auth users for Eduardo (`primary-member@example.com`/`Eduardo`) and Monica (`partner-member@example.com`/`Monica`), connecting you as partners, and seeding your personal cards and lloyds joint account instantly upon every `supabase db reset`!
 
 ### Why It Was Changed
 
@@ -1051,7 +1051,7 @@ npm test && npm run lint
 
 ### Why It Was Changed
 
-- `finance-app/.env` was pointing at the office IP (`192.168.20.171:3000`) while the Mac mini is currently on `192.168.1.50:3000`, causing the mobile app to hang on `"Connecting to secure vault..."`.
+- `finance-app/.env` was pointing at the office IP (`192.168.1.60:3000`) while the Mac mini is currently on `192.168.1.50:3000`, causing the mobile app to hang on `"Connecting to secure vault..."`.
 
 ### How It Works
 
@@ -1163,12 +1163,12 @@ ollama list
 
 ---
 
-## 2026-11-30 — Switch Active Frontend `.env` Backend URL to Mac mini Wi-Fi (`10.10.10.48`)
+## 2026-11-30 — Switch Active Frontend `.env` Backend URL to Mac mini Wi-Fi (`192.168.1.50`)
 
 ### What Was Changed
 
-- Detected Mac mini Ethernet (`en0: 192.168.1.50`) and Wi-Fi (`en1: 10.10.10.48`) are on separate subnets (`192.168.0.x` vs `10.10.10.x`).
-- Updated `/Users/eduardobrito/Desktop/finance-app/.env` to set active `EXPO_PUBLIC_BACKEND_URL=http://10.10.10.48:3000` (keeping `192.168.1.50:3000` commented as Mac mini Ethernet) and added `# OLLAMA_URL=http://10.10.10.48:11434/api/generate` in `/Users/eduardobrito/Desktop/finance-app-backend/.env`.
+- Detected Mac mini Ethernet (`en0: 192.168.1.50`) and Wi-Fi (`en1: 192.168.1.50`) are on separate subnets (`192.168.0.x` vs `10.10.10.x`).
+- Updated `/Users/eduardobrito/Desktop/finance-app/.env` to set active `EXPO_PUBLIC_BACKEND_URL=http://192.168.1.50:3000` (keeping `192.168.1.50:3000` commented as Mac mini Ethernet) and added `# OLLAMA_URL=http://192.168.1.50:11434/api/generate` in `/Users/eduardobrito/Desktop/finance-app-backend/.env`.
 
 ### Why It Was Changed
 
@@ -1176,7 +1176,7 @@ ollama list
 
 ### How It Works
 
-- NestJS binds `0.0.0.0:3000`, so `http://10.10.10.48:3000` serves the same local backend directly over Wi-Fi to both the phone and Android emulator.
+- NestJS binds `0.0.0.0:3000`, so `http://192.168.1.50:3000` serves the same local backend directly over Wi-Fi to both the phone and Android emulator.
 
 ### Files Created
 
@@ -1197,12 +1197,12 @@ ollama list
 ### Tests Run
 
 ```bash
-curl -s -m 2 -w " HTTP %{http_code}\n" http://10.10.10.48:3000/
+curl -s -m 2 -w " HTTP %{http_code}\n" http://192.168.1.50:3000/
 ```
 
 ### Verification Result
 
-- Confirmed `http://10.10.10.48:3000/` responds `Hello World! HTTP 200`.
+- Confirmed `http://192.168.1.50:3000/` responds `Hello World! HTTP 200`.
 
 ### Frontend Impact
 
@@ -1210,13 +1210,13 @@ curl -s -m 2 -w " HTTP %{http_code}\n" http://10.10.10.48:3000/
 
 ### How to Test This in the Frontend
 
-1. Restart Expo bound to the Wi-Fi IP (`REACT_NATIVE_PACKAGER_HOSTNAME=10.10.10.48 npx expo start -c`, or `npx expo start --tunnel -c`).
+1. Restart Expo bound to the Wi-Fi IP (`REACT_NATIVE_PACKAGER_HOSTNAME=192.168.1.50 npx expo start -c`, or `npx expo start --tunnel -c`).
 2. Scan the QR code on your phone (on the same `10.10.10.x` Wi-Fi with phone VPN off).
 3. Sign in on the **Login** screen and confirm `POST /auth/login` appears in the NestJS backend logs (`201`) and **Dashboard** loads your live balances (`£3,000` / `£2,400` Safe-to-Spend).
 
 ### Notes / Limitations
 
-- Because Mac mini Ethernet (`192.168.1.50`) has higher default interface priority than Wi-Fi (`10.10.10.48`), passing `REACT_NATIVE_PACKAGER_HOSTNAME=10.10.10.48` makes Expo's QR code use the Wi-Fi IP directly without needing `--tunnel`.
+- Because Mac mini Ethernet (`192.168.1.50`) has higher default interface priority than Wi-Fi (`192.168.1.50`), passing `REACT_NATIVE_PACKAGER_HOSTNAME=192.168.1.50` makes Expo's QR code use the Wi-Fi IP directly without needing `--tunnel`.
 
 
 ---
@@ -1225,7 +1225,7 @@ curl -s -m 2 -w " HTTP %{http_code}\n" http://10.10.10.48:3000/
 
 ### What Was Changed
 
-- Added active `EXPO_PUBLIC_BACKEND_URL=https://loud-ghosts-listen.loca.lt` under a dedicated **Temporary Tunnel** section at the top of `/Users/eduardobrito/Desktop/finance-app/.env`, commenting out `http://10.10.10.48:3000` without deleting any existing Mac mini, MacBook Pro, or Render profiles.
+- Added active `EXPO_PUBLIC_BACKEND_URL=https://loud-ghosts-listen.loca.lt` under a dedicated **Temporary Tunnel** section at the top of `/Users/eduardobrito/Desktop/finance-app/.env`, commenting out `http://192.168.1.50:3000` without deleting any existing Mac mini, MacBook Pro, or Render profiles.
 
 ### Why It Was Changed
 
@@ -2794,7 +2794,7 @@ curl -s -m 8 -H "User-Agent: okhttp/4.12.0" -w "\nHTTP %{http_code}\n" https://l
 ### How to Test This in the Frontend
 
 1. Restart the NestJS backend (`npm run start:dev`) and reload **Cadence** (`r` in Metro).
-2. Explore **Dashboard**, **Money Hub**, **Transactions**, **Analytics**, and **AI Assistant** as **Eduardo** (`primary.member@example.com`) and **Monica** (`partner.member@example.com`) — test Personal vs Household queries in AI Assistant, check the symmetrical `£50.00` Couple Ledger, and confirm strict RLS privacy on each partner's private gift transaction.
+2. Explore **Dashboard**, **Money Hub**, **Transactions**, **Analytics**, and **AI Assistant** as **Eduardo** (`primary-member@example.com`) and **Monica** (`partner-member@example.com`) — test Personal vs Household queries in AI Assistant, check the symmetrical `£50.00` Couple Ledger, and confirm strict RLS privacy on each partner's private gift transaction.
 
 
 ---
@@ -2809,7 +2809,7 @@ curl -s -m 8 -H "User-Agent: okhttp/4.12.0" -w "\nHTTP %{http_code}\n" https://l
 
 ### How to Test This in the Frontend (Human User Guide)
 
-1. Reload **Cadence** (`r` in Metro) with the backend running and sign in as **Eduardo** (`primary.member@example.com`).
+1. Reload **Cadence** (`r` in Metro) with the backend running and sign in as **Eduardo** (`primary-member@example.com`).
 2. Verify full greeting (`Hello, Eduardo`), toggle **Personal ⇄ Household** (`£3,204.27` vs `£4,118.27`), expand **"How this is calculated"** on the 5-metric Safe-to-Spend card, inspect **Calm Notices** and dismiss one via `X`, verify **Financial Resilience** (`£3,558.00` Active Debt, `6.0 mo` Emergency Fund, Barclaycard 0% Promo card), tap **Settle Up** on **Couple Ledger** to record a full/partial settlement, inspect **Joint Account Top-Up**, tap a **Smart Insight** to open AI Chat, and verify error + **Try Again** recovery when offline.
 
 
@@ -2899,7 +2899,7 @@ curl -s -m 8 -H "User-Agent: okhttp/4.12.0" -w "\nHTTP %{http_code}\n" https://l
 ### How to Test the Changes on the Frontend as a Software User and Human
 
 1. Browse the master evidence indices at `finance-app/DOCS/ED-docs/cadence-prd/tests/README.md` and `finance-app-backend/docs/ED-docs/cadence-prd/tests/README.md` to review all 19 screenshots, 10 backend live verification reports, and `curl` guides.
-2. Open **Cadence** on your Android device or `Pixel_10_Pro` emulator logged in as **Eduardo** (`primary.member@example.com`) and verify:
+2. Open **Cadence** on your Android device or `Pixel_10_Pro` emulator logged in as **Eduardo** (`primary-member@example.com`) and verify:
    - **Dashboard:** Safe to Spend (`£3,204.27`), expandable 10-line breakdown, Calm Notices (`8 active`), Couple Ledger (`£50.00`), Joint Top-Up (`£1,345.00`), Dark/Light theme toggle, and Dashboard AI modal.
    - **Settings:** Cloud-loaded AI Provider Priority (`OpenAI / Gemini / Ollama`), Payday (`25`, `£250`, `Payday to Payday`), Calm Alerts (`90/60/30/7`), and Linked Partner (`Monica`).
    - **AI Assistant, Money Hub (`Accounts`, `Budgets`, `Holiday Plans`, `Bills`, `Savings`, `Categories`), Transactions, and Analytics (`My Share` / `Household`)** all render live UK GBP (`£`) data smoothly with zero errors.
@@ -2917,7 +2917,7 @@ curl -s -m 8 -H "User-Agent: okhttp/4.12.0" -w "\nHTTP %{http_code}\n" https://l
 
 ### How to Test the Changes on the Frontend as a Software User and Human
 
-1. Open **Money Hub → Calendar** logged in as **Eduardo** (`primary.member@example.com`).
+1. Open **Money Hub → Calendar** logged in as **Eduardo** (`primary-member@example.com`).
 2. Switch between **Month**, **Week**, and **Timeline** views and toggle **Personal ⇄ Household** to inspect daily projected balances, safety-buffer highlights, and chronological upcoming events.
 3. Tap **+ Planned Event** to test empty-title validation, add a planned future expense (confirming today's real bank balance stays unchanged), and test 1-tap **Mark Paid** or delete it cleanly.
 4. Open **Bills (4)** and **Income (2)** to manage recurring bills (`Pay Now` / Edit / Delete) and expected income sources, and test Dark Mode via the Dashboard header toggle.
@@ -3286,3 +3286,18 @@ Resolved the EAS `v1.1.0` Android `:react-native-gesture-handler:compileReleaseK
 ### How to Test the Changes on the Frontend as a Software User and Human
 1. Run `git push origin develop main` in `finance-app`, then trigger `npx eas-cli build --platform android --profile preview`.
 2. Download and install the built `Cadence v1.1.0` APK on Eduardo's Pixel 11 and Monica's Pixel 9a and verify smooth navigation, Biometrics, Receipt Scanner, and On-Device Phone AI.
+
+
+---
+
+## 2026-12-09 — Production Security Hardening, `expo-doctor` 20/20 & Public Portfolio Readiness (Full-Stack)
+
+### Summary
+Hardened both `finance-app-backend` and `finance-app` for production & public GitHub portfolio showcase:
+- **Backend:** Added `helmet`, `@nestjs/throttler` (global + brute-force `/auth/*` + `/ai/*` cost caps, `@SkipThrottle()` on `/health`), mobile-first CORS, global `AllExceptionsFilter`, `ALLOW_PUBLIC_SIGNUP` flag, fail-closed `SupabaseService` RLS key guard, pinned `@supabase/supabase-js` (`^2.108.1`), removed legacy `POST /db/query`, added `SECURITY.md` & `security-hardening.spec.ts` (**`45/45` suites, `331/331` tests** + live HTTP security checks passing).
+- **Frontend:** Replaced legacy `supabase.ts` `/db/query` wrapper with `AuthService.updatePassword`, added `15s` timeout in `apiClient.ts`, stopped logging user emails, aligned all Expo SDK 55 patch versions + `expo-system-ui` (**`expo-doctor 20/20`**), added `SECURITY.md`, removed personal bank statement PDFs/screenshot, and verified a full clean local **`gradlew :app:assembleRelease`** (**`738/738` tasks, `131 MB` `app-release.apk`**).
+- **Privacy Scrub:** Anonymized all tracked personal emails, live Supabase/Render references, real LAN IPs, and weak local seed passwords across both repositories (`0` remaining matches in `HEAD`).
+
+### How to Test the Changes on the Frontend as a Software User and Human
+1. Push `develop` and `main` on both repos, ensure `AI_CREDENTIALS_ENCRYPTION_KEY` is configured on Render, and build the `v1.1.0` APK (`npx eas-cli build --platform android --profile preview`).
+2. Install the APK on your Pixel 11 and Pixel 9a and verify login, Biometrics, Change Password, Light/Dark system bars, Receipt Scanner, On-Device Phone AI, and all 5 tabs.

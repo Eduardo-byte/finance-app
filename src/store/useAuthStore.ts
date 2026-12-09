@@ -92,7 +92,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   hasBiometricVault: false,
 
   setUser: (user) => {
-    AppLogger.auth("Setting User:", user?.email);
+    AppLogger.auth("Setting User:", user ? "Authenticated" : "None");
     set({ user });
   },
 
@@ -223,7 +223,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           savedBiometricEmail: vaultSummary.email,
           isAppLocked: effectiveAppLock,
         });
-        AppLogger.auth("Restored persisted session:", session?.user?.email);
+        AppLogger.auth("Restored persisted session");
       } else {
         set({
           session: null,

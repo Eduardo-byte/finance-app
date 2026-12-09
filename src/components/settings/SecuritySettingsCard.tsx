@@ -1,7 +1,7 @@
 import React, { useRef, useState } from "react";
 import { View, StyleSheet, Alert } from "react-native";
 import { Shield } from "lucide-react-native";
-import { supabase } from "../../services/core/supabase";
+import { AuthService } from "../../services/auth/auth";
 import { useAppTheme } from "../../theme";
 import { AppCard } from "../ui/AppCard";
 import { AppText } from "../ui/AppText";
@@ -38,22 +38,21 @@ export const SecuritySettingsCard = () => {
     AppLogger.auth("Attempting password update");
 
     try {
-      const { error } = await supabase.auth.updateUser({
-        password: newPassword,
-      });
-
-      if (error) {
-        AppLogger.error("Password update failed:", error.message);
-        setErrorMessage(error.message);
-      } else {
-        AppLogger.auth("Password updated successfully");
-        setNewPassword("");
-        setConfirmPassword("");
-        Alert.alert(
-          "Password updated",
-          "Your account password has been changed.",
-        );
-      }
+      await AuthService.updatePassword(newPassword);
+      AppLogger.auth("Password updated successfully");
+      setNewPassword("");
+      setConfirmPassword("");
+      Alert.alert(
+        "Password updated",
+        "Your account password has been changed.",
+      );
+    } catch (error) {
+      const message =
+        error instanceof Error && error.message.trim().length > 0
+          ? error.message.trim()
+          : "We couldn't update your password right now. Please try again.";
+      AppLogger.error("Password update failed:", message);
+      setErrorMessage(message);
     } finally {
       isUpdatingRef.current = false;
       setIsUpdating(false);

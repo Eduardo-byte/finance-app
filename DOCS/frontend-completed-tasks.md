@@ -56,7 +56,7 @@ npx tsc --noEmit && npm test && npm run lint
 
 ### Notes / Limitations
 
-- All client traffic continues to route through `EXPO_PUBLIC_BACKEND_URL` (`http://192.168.20.171:3000`); when you later deploy the NestJS backend to Render or another cloud host, update `EXPO_PUBLIC_BACKEND_URL` accordingly.
+- All client traffic continues to route through `EXPO_PUBLIC_BACKEND_URL` (`http://192.168.1.60:3000`); when you later deploy the NestJS backend to Render or another cloud host, update `EXPO_PUBLIC_BACKEND_URL` accordingly.
 
 
 ---
@@ -288,7 +288,7 @@ npm run build && npm run build && npm test && npm run lint
 
 ### Why It Was Changed
 
-- Resolved the connection hang caused by pointing `EXPO_PUBLIC_BACKEND_URL` at an unreachable office IP (`192.168.20.171:3000`).
+- Resolved the connection hang caused by pointing `EXPO_PUBLIC_BACKEND_URL` at an unreachable office IP (`192.168.1.60:3000`).
 
 ### How It Works
 
@@ -390,11 +390,11 @@ ollama list
 
 ---
 
-## 2026-11-30 — Update Frontend `.env` to Mac mini Wi-Fi IP (`10.10.10.48`)
+## 2026-11-30 — Update Frontend `.env` to Mac mini Wi-Fi IP (`192.168.1.50`)
 
 ### What Was Changed
 
-- Updated `/Users/eduardobrito/Desktop/finance-app/.env` active `EXPO_PUBLIC_BACKEND_URL` from Ethernet (`192.168.1.50:3000`) to Wi-Fi (`http://10.10.10.48:3000`), keeping Ethernet commented below it.
+- Updated `/Users/eduardobrito/Desktop/finance-app/.env` active `EXPO_PUBLIC_BACKEND_URL` from Ethernet (`192.168.1.50:3000`) to Wi-Fi (`http://192.168.1.50:3000`), keeping Ethernet commented below it.
 
 ### Why It Was Changed
 
@@ -421,12 +421,12 @@ ollama list
 ### Tests Run
 
 ```bash
-curl -s -m 2 -w " HTTP %{http_code}\n" http://10.10.10.48:3000/
+curl -s -m 2 -w " HTTP %{http_code}\n" http://192.168.1.50:3000/
 ```
 
 ### Verification Result
 
-- Confirmed `http://10.10.10.48:3000/` returns `Hello World! HTTP 200`.
+- Confirmed `http://192.168.1.50:3000/` returns `Hello World! HTTP 200`.
 
 ### Frontend Impact
 
@@ -434,7 +434,7 @@ curl -s -m 2 -w " HTTP %{http_code}\n" http://10.10.10.48:3000/
 
 ### How to Test This in the Frontend
 
-1. Run `REACT_NATIVE_PACKAGER_HOSTNAME=10.10.10.48 npx expo start -c` (or `npx expo start --tunnel -c`) in `/Users/eduardobrito/Desktop/finance-app`.
+1. Run `REACT_NATIVE_PACKAGER_HOSTNAME=192.168.1.50 npx expo start -c` (or `npx expo start --tunnel -c`) in `/Users/eduardobrito/Desktop/finance-app`.
 2. Open Expo Go on your phone, sign in on the **Login** screen, and confirm **Dashboard** loads live balances cleanly.
 
 ### Notes / Limitations
@@ -3047,8 +3047,8 @@ cd /Users/eduardobrito/Desktop/finance-app-backend && npm test
 ### How to Test This in the Frontend
 
 1. Restart the NestJS backend (`npm run start:dev`) and reload **Cadence** (`r` in Metro).
-2. Log in as **Eduardo** (`primary.member@example.com`): verify Dashboard (`£3,204.27` Personal Safe to Spend, `+£50.00` owed by Monica), Money Hub (7 accounts incl. Lloyds Joint 50/50, budgets, bills, 4 savings goals), Transactions (agreed bills, 50/50 splits, transfer, refund, private gift), Analytics (Nov & Dec trends), and AI Assistant (alerts, debts, 0% promo countdown, emergency fund 6.01 months, 24-month forecast, holiday budget).
-3. Log in as **Monica** (`partner.member@example.com`): verify her Personal Safe to Spend (`£1,205.50`), symmetrical Couple Ledger (`-£50.00`), and strict RLS privacy shield (neither partner can view the other's private gift).
+2. Log in as **Eduardo** (`primary-member@example.com`): verify Dashboard (`£3,204.27` Personal Safe to Spend, `+£50.00` owed by Monica), Money Hub (7 accounts incl. Lloyds Joint 50/50, budgets, bills, 4 savings goals), Transactions (agreed bills, 50/50 splits, transfer, refund, private gift), Analytics (Nov & Dec trends), and AI Assistant (alerts, debts, 0% promo countdown, emergency fund 6.01 months, 24-month forecast, holiday budget).
+3. Log in as **Monica** (`partner-member@example.com`): verify her Personal Safe to Spend (`£1,205.50`), symmetrical Couple Ledger (`-£50.00`), and strict RLS privacy shield (neither partner can view the other's private gift).
 
 
 ---
@@ -3135,7 +3135,7 @@ cd /Users/eduardobrito/Desktop/finance-app-backend && npm test
    - Try tapping all 4 promo chips off — verify the app blocks removing the last threshold with `"Keep at least one 0% promo expiry reminder selected."`.
    - Toggle one switch (e.g., `Annual & Irregular Expenses`) or adjust bill notice days, tap **Save Alert Preferences**, pull down to refresh Settings, and confirm your change persisted in Supabase Cloud.
 5. **Test Partner Household Sharing (`HouseholdService`):**
-   - Scroll to **Partner Household Sharing**: as Eduardo, confirm it cleanly displays **Linked Partner Account — Monica** (`partner.member@example.com`) without any green circle or people emojis.
+   - Scroll to **Partner Household Sharing**: as Eduardo, confirm it cleanly displays **Linked Partner Account — Monica** (`partner-member@example.com`) without any green circle or people emojis.
    - *(Optional, on a non-linked test account)* Verify sending an invite shows it under **Pending Sent Invitations** with a **Cancel** button, and receiving an invite shows **Accept** / **Decline**.
 6. **Test Security & Pull-to-Refresh:**
    - Under **Security**, enter a short password like `123` and tap **Update Password** to verify friendly inline validation (`"Your new password must be at least 6 characters long."`).
@@ -3285,7 +3285,7 @@ cd /Users/eduardobrito/Desktop/finance-app-backend && npm test
 1. **Inspect the Saved Proof-of-Work Gallery & Reports:**
    - Open `finance-app/DOCS/ED-docs/cadence-prd/tests/README.md` to browse `phase-0-to-2`, `phase-9b`, and `phase-10` reports and view all 19 saved `Pixel_10_Pro` screenshots directly inside `screenshots/`.
 2. **Verify Live on Your Phone or Android Emulator (`Pixel_10_Pro`):**
-   - Start `finance-app-backend` (`npm run start:dev`), start your tunnel if using one (`npx localtunnel --port 3020 --subdomain ...`), and open **Cadence** logged in as **Eduardo** (`primary.member@example.com`).
+   - Start `finance-app-backend` (`npm run start:dev`), start your tunnel if using one (`npx localtunnel --port 3020 --subdomain ...`), and open **Cadence** logged in as **Eduardo** (`primary-member@example.com`).
    - **Dashboard:** Check **Safe to Spend Today (`£3,204.27`)**, tap **How this is calculated** to confirm the 10-line breakdown matches to the penny, scroll to **Calm Notices (8 active)**, **Couple Ledger (`Monica owes you £50.00`)**, and **Joint Account Top-Up (`£1,345.00`)**, and tap the Moon icon in the header to test **Dark Mode** and switch back to **Light Mode**.
    - **Settings (top-right gear):** Verify **AI Provider Priority** (`OpenAI First / Local First / Gemini First`), **Payday (`25`, `£250`, `Payday to Payday`, `Previous working day`)**, **Calm Alert Preferences (`90/60/30/7` days)**, and **Linked Partner Account (`Monica`)** load cleanly from Supabase Cloud.
    - **AI Assistant & Dashboard AI Modal:** Open the **AI Assistant** tab and also tap the Dashboard Sparkles icon — verify both show `Auto (My Order)`, active model chips (zero retired models), calm GBP copy, and quick-action pills.
@@ -3316,7 +3316,7 @@ cd /Users/eduardobrito/Desktop/finance-app-backend && npm test
 ### How to Test the Changes on the Frontend as a Software User and Human
 
 1. Start the backend (`npm run start:dev` in `finance-app-backend`) and reload **Cadence** (`r` in Metro).
-2. Open the **Money Hub** tab as **Eduardo** (`primary.member@example.com`):
+2. Open the **Money Hub** tab as **Eduardo** (`primary-member@example.com`):
    - Confirm the header cleanly reads **Money Hub** (zero emoji) and tap the **Calendar** sub-tab.
    - **Test Monthly / Weekly / Timeline Views & Personal ⇄ Household Scope:**
      - On **Month**, confirm the UK Monday-first grid (`Mon–Sun`), daily projected balance labels (`£4.6k` etc.), and the projection summary card (`Opening £4,560.70`, `Lowest Point £3,911.47`, `Ending £9,611.47`). Tap any day to view that day's events and end-of-day projected balance below the grid.
@@ -3920,3 +3920,24 @@ cd /Users/eduardobrito/Desktop/finance-app-backend && npm test
 1. Push `develop` and `main` (`git push origin develop main`) and re-run `npx eas-cli build --platform android --profile preview` inside `finance-app`.
 2. Confirm the EAS Android build completes cleanly and provides the `Cadence v1.1.0` APK download link/QR code.
 3. Install the `v1.1.0` APK on Eduardo's Pixel 11 and Monica's Pixel 9a, open **Settings**, confirm **`Cadence v1.1.0`**, test gesture navigation across all 5 tabs, and verify **Biometric Unlock**, **Receipt Photo Scanner**, and **On-Device Phone AI** all run smoothly.
+
+
+---
+
+## 2026-12-09 — Production Security Hardening, `expo-doctor` 20/20 & Public Portfolio Readiness
+
+### What Was Changed
+- **Removed Legacy `/db/query` Proxy:** Created typed `src/services/auth/auth.ts` (`AuthService.updatePassword`), migrated `SecuritySettingsCard.tsx` to `AuthService.updatePassword` via `apiClient` (`15s` request timeout), removed email logging from `useAuthStore.ts`, deleted legacy `src/services/core/supabase.ts` & `src/tests/supabase.spec.ts`, and added `src/tests/authService.spec.ts`.
+- **Expo SDK 55 Alignment (`expo-doctor` 20/20):** Ran `npx expo install --fix` and installed `expo-system-ui` (aligning `expo ~55.0.32`, `react-native 0.83.10`, `expo-updates ~55.0.33`, `expo-secure-store`, `expo-constants`, `expo-linear-gradient`, `react-native-svg`, `jest-expo`, `@types/jest`).
+- **Public Portfolio Readiness:** Added `SECURITY.md`, added `modules/*/android/build/` to `.gitignore`, removed personal bank statement PDFs and WhatsApp screenshot from `DOCS/`, and anonymized all tracked personal emails, live infra hostnames, and LAN IPs across `DOCS/` and `AGENTS.md`.
+
+### Tests & Verification Results
+- `npx --yes expo-doctor`: **`20/20 checks passed. No issues detected!`**
+- `npx tsc --noEmit`: **`0` errors** · `npm test`: **`29/29` suites passed** · `npx expo lint`: **`0` errors, `0` warnings**
+- **Full Clean Local Android Release Build (`gradlew :app:assembleRelease`):** **`BUILD SUCCESSFUL` (`738/738` tasks executed, `131 MB` `app-release.apk`)** on upgraded React Native `0.83.10` + Expo `55.0.32` + `expo-system-ui` + `modules/expo-local-ai`.
+- Tracked-file privacy regex scan: **`0` personal email/live-infra/bank-PDF matches**.
+
+### How to Test the Changes on the Frontend as a Software User and Human
+1. Push `develop` and `main` on both repositories, then run `npx eas-cli build --platform android --profile preview` inside `finance-app`.
+2. Download and install the built **`Cadence v1.1.0`** APK on your Pixel 11 and Pixel 9a.
+3. Verify login, biometric unlock, **Settings → Security → Change Password**, **Settings → AI Keys & Access**, **Settings → On-Device Phone AI Models**, **Receipt Scanner**, and smooth Light/Dark system bar styling (`expo-system-ui`) across all 5 tabs.

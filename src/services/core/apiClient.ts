@@ -4,6 +4,7 @@ import AppLogger from "../../utils/logger";
 
 const apiClient = createAxios({
   baseURL: process.env.EXPO_PUBLIC_BACKEND_URL,
+  timeout: 15000,
   headers: {
     "Content-Type": "application/json",
   },
