@@ -3274,3 +3274,15 @@ Completed **100% of the Cadence Master PRD (Parts A–E, Phases 0–14)** across
 1. Add `AI_CREDENTIALS_ENCRYPTION_KEY` from local `finance-app-backend/.env` into Render Environment Variables and confirm `https://your-backend.onrender.com/health` returns `200 OK` after Render deploys `main`.
 2. Build the `v1.1.0` Android preview APK (`npx eas-cli build --platform android --profile preview`) and install it on Eduardo's Pixel 11 & Monica's Pixel 9a (or test JS updates immediately in Expo Go).
 3. Verify `Cadence v1.1.0` in **Settings**, Biometric Unlock, On-Device Phone AI (Pixel 11 TPU + LiteRT-LM), Receipt Scanner, Statement Import, 24-Month Forecast, What-If Simulator, and **AI Keys & Access**.
+
+
+---
+
+## 2026-12-09 — Fix EAS Android Release Build (`Kotlin 2.3.0` × `react-native-gesture-handler`)
+
+### Summary
+Resolved the EAS `v1.1.0` Android `:react-native-gesture-handler:compileReleaseKotlin` failure under Kotlin `2.3.0` by adding an idempotent `withGestureHandlerKotlin23Compat` patch inside `modules/expo-local-ai/app.plugin.js` (`it.rootView.getRootViewTag()`), adding a regression test in `src/tests/localAiModule.spec.ts`, and verifying a complete local `./gradlew :app:assembleRelease` (`738` tasks, **`BUILD SUCCESSFUL`**, `130 MB` `app-release.apk`) plus `tsc`/`jest`/`expo lint` (`0` errors, `0` warnings).
+
+### How to Test the Changes on the Frontend as a Software User and Human
+1. Run `git push origin develop main` in `finance-app`, then trigger `npx eas-cli build --platform android --profile preview`.
+2. Download and install the built `Cadence v1.1.0` APK on Eduardo's Pixel 11 and Monica's Pixel 9a and verify smooth navigation, Biometrics, Receipt Scanner, and On-Device Phone AI.

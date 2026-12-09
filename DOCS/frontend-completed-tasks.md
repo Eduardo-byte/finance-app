@@ -3898,3 +3898,25 @@ cd /Users/eduardobrito/Desktop/finance-app-backend && npm test
 1. Build and install the **`Cadence v1.1.0`** Android preview APK (`npx eas-cli build --platform android --profile preview`) on **Eduardo's Pixel 11** and **Monica's Pixel 9a** (or preview JS updates instantly in Expo Go).
 2. Open **Settings**: verify the bottom footer displays **`Cadence v1.1.0`**, **Security** unlocks with your fingerprint/face, **On-Device Phone AI Models** detects your exact phone model & RAM (and built-in Gemini Nano 4 TPU on Pixel 11), and **AI Keys & Access** shows **`Super Admin · Managed AI Included`**.
 3. Walk through all 5 tabs (**Dashboard**, **AI Assistant** with Receipt Camera, **Money Hub** with Calendar/Debts/Savings/Budgets, **Transactions** with Statement Import & Receipt Scanner, and **Analytics** with 24-Month Forecast & What-If Simulator) in both Light and Dark Mode to verify everything runs smoothly end-to-end.
+
+
+---
+
+## 2026-12-09 — Fix EAS Android `:app:assembleRelease` Build (`Kotlin 2.3.0` × `react-native-gesture-handler`)
+
+### What Was Changed
+- Updated `modules/expo-local-ai/app.plugin.js` to add an idempotent `withGestureHandlerKotlin23Compat` Android prebuild step (`patchGestureHandlerKotlinSource`) that patches `node_modules/react-native-gesture-handler/android/src/main/java/com/swmansion/gesturehandler/react/RNGestureHandlerModule.kt:173` (`it.rootView.rootViewTag == rootViewTag` → `it.rootView.getRootViewTag() == rootViewTag`).
+- Preserved `react-native-gesture-handler@~2.30.0` (exact Expo SDK 55 version — zero Expo Go drift, zero extra npm packages).
+- Added unit regression test in `src/tests/localAiModule.spec.ts` validating both patching and idempotency.
+
+### Why It Was Changed
+- `modules/expo-local-ai/app.plugin.js` requires Kotlin `2.3.0` to read `litertlm-android:0.20.1` Kotlin 2.4 metadata. Under Kotlin `2.3.0`, `react-native-gesture-handler@2.30.1` failed `:react-native-gesture-handler:compileReleaseKotlin` on EAS Build because local variable `val rootViewTag` shadowed `ReactRootView.rootViewTag` (`Function invocation 'getRootViewTag()' expected`).
+
+### Tests & Verification Results
+- **Full Real Local Android Release Build:** Ran `npx expo prebuild --platform android --clean` followed by `./android/gradlew -p android :app:assembleRelease --no-daemon`: **`BUILD SUCCESSFUL` across all `738` Gradle tasks**, producing signed **`app-release.apk` (`130 MB`)** with `:react-native-gesture-handler:compileReleaseKotlin`, `:expo-local-ai:compileReleaseKotlin`, `:expo-image-picker`, `:expo-local-authentication`, CMake, DEX, LintVital, and native `.so` packaging all passing cleanly.
+- **Automated Frontend Checks:** `npx tsc --noEmit` (`0` errors), `npm test` (`29/29` suites, `144/144` tests passed), `npx expo lint` (`0` errors, `0` warnings).
+
+### How to Test the Changes on the Frontend as a Software User and Human
+1. Push `develop` and `main` (`git push origin develop main`) and re-run `npx eas-cli build --platform android --profile preview` inside `finance-app`.
+2. Confirm the EAS Android build completes cleanly and provides the `Cadence v1.1.0` APK download link/QR code.
+3. Install the `v1.1.0` APK on Eduardo's Pixel 11 and Monica's Pixel 9a, open **Settings**, confirm **`Cadence v1.1.0`**, test gesture navigation across all 5 tabs, and verify **Biometric Unlock**, **Receipt Photo Scanner**, and **On-Device Phone AI** all run smoothly.

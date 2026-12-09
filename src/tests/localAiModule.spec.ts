@@ -399,4 +399,34 @@ describe("Phase 13, Milestone 13.1 — Expo Native Local AI Module (modules/expo
     expect(facadeSource).not.toContain("supabase.from(");
     expect(emojiRe.test(facadeSource)).toBe(false);
   });
+
+  it("patches react-native-gesture-handler 2.30.x RNGestureHandlerModule.kt idempotently for Kotlin 2.3.0+", () => {
+    const pluginPath = path.join(
+      __dirname,
+      "..",
+      "..",
+      "modules",
+      "expo-local-ai",
+      "app.plugin.js",
+    );
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const plugin = require(pluginPath);
+    const brokenKotlin = `
+      synchronized(roots) {
+        return roots.firstOrNull {
+          it.rootView is ReactRootView && it.rootView.rootViewTag == rootViewTag
+        }
+      }
+    `;
+
+    const patchedOnce = plugin.patchGestureHandlerKotlinSource(brokenKotlin);
+    expect(patchedOnce).toContain(
+      "it.rootView is ReactRootView && it.rootView.getRootViewTag() == rootViewTag",
+    );
+    expect(patchedOnce).not.toContain("it.rootView.rootViewTag");
+
+    // Must remain idempotent across repeated prebuilds
+    const patchedTwice = plugin.patchGestureHandlerKotlinSource(patchedOnce);
+    expect(patchedTwice).toBe(patchedOnce);
+  });
 });
