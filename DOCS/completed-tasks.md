@@ -3309,7 +3309,7 @@ Hardened both `finance-app-backend` and `finance-app` for production & public Gi
 
 ### Summary
 Expanded [`DOCS/PRD.md`](./PRD.md) with **Part F (Phases 15–20, Milestones `15.1`–`20.3`)** capturing every confirmed post-launch defect and roadmap priority from real-world daily usage:
-- **Phase 15:** Fix manual & AI recurring bill persistence (`recurring_transactions` `scope` / `account_id`), Calendar recurring bill editing, and 1-tap Income Receipt reconciliation into Analytics.
+- **Phase 15 (`15.1`–`15.3`):** Align Mac local Ollama default model to `gemma4:latest` & direct-LAN tag priority (`15.1`), fix manual & AI recurring bill persistence (`recurring_transactions` `scope` / `account_id`) (`15.2`), and add Calendar recurring bill editing + 1-tap Income Receipt reconciliation into Analytics (`15.3`).
 - **Phase 16:** Interest-inclusive contractual debt semantics (`balance_mode`), zero double-counted APR, unknown APR & final-instalment rounding support, and like-for-like progress %.
 - **Phase 17:** Server-side UUID→Name sanitizer across all AI tiers + multilingual AI Copilot (`en-GB` & European Portuguese `pt-PT`) keeping GBP (`£`) accounting & language-neutral tool contracts.
 - **Phase 18:** Simplify Money Hub navigation (unburying Income and Bills from nested Calendar tabs) + full cross-screen refresh/emulator usability audit.

@@ -3949,7 +3949,7 @@ cd /Users/eduardobrito/Desktop/finance-app-backend && npm test
 
 ### What Was Changed
 - Updated [`DOCS/PRD.md`](./PRD.md) header status/date and appended **Part F: Post-Launch Real-World Audit, Financial Correctness, Multilingual AI/UI & Hardening (Phases 15–20)**:
-  - **Phase 15 (`15.1`–`15.2`):** Recurring bills persistence (`recurring_transactions` `scope` & `account_id` contract + dedicated AI draft builder), Calendar virtual bill editing, and 1-tap Income Receipt reconciliation into account balances & Analytics.
+  - **Phase 15 (`15.1`–`15.3`):** Mac local Ollama default alignment to `gemma4:latest` + direct-LAN tag priority (`15.1`), recurring bills persistence (`recurring_transactions` `scope` & `account_id` contract + dedicated AI draft builder) (`15.2`), Calendar virtual bill editing, and 1-tap Income Receipt reconciliation into account balances & Analytics (`15.3`).
   - **Phase 16 (`16.1`–`16.2`):** Interest-inclusive contractual debt balance semantics (zero double-counted APR), unknown-APR & final-instalment support, and like-for-like progress percentages.
   - **Phase 17 (`17.1`–`17.2`):** Authoritative server-side UUID→Name sanitizer across all AI tiers and multilingual AI Copilot (`en-GB` & European Portuguese `pt-PT`) preserving GBP (`£`) math & language-neutral tool contracts.
   - **Phase 18 (`18.1`–`18.2`):** Money Hub navigation simplification (unburying Income and Bills from nested Calendar tabs) and cross-screen refresh/usability verification.
