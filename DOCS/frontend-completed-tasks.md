@@ -3941,3 +3941,26 @@ cd /Users/eduardobrito/Desktop/finance-app-backend && npm test
 1. Push `develop` and `main` on both repositories, then run `npx eas-cli build --platform android --profile preview` inside `finance-app`.
 2. Download and install the built **`Cadence v1.1.0`** APK on your Pixel 11 and Pixel 9a.
 3. Verify login, biometric unlock, **Settings → Security → Change Password**, **Settings → AI Keys & Access**, **Settings → On-Device Phone AI Models**, **Receipt Scanner**, and smooth Light/Dark system bar styling (`expo-system-ui`) across all 5 tabs.
+
+
+---
+
+## 2026-12-10 — PRD Expansion: Added Part F (Phases 15–20) Post-Launch Audit, Financial Correctness & Multilingual Roadmap
+
+### What Was Changed
+- Updated [`DOCS/PRD.md`](./PRD.md) header status/date and appended **Part F: Post-Launch Real-World Audit, Financial Correctness, Multilingual AI/UI & Hardening (Phases 15–20)**:
+  - **Phase 15 (`15.1`–`15.2`):** Recurring bills persistence (`recurring_transactions` `scope` & `account_id` contract + dedicated AI draft builder), Calendar virtual bill editing, and 1-tap Income Receipt reconciliation into account balances & Analytics.
+  - **Phase 16 (`16.1`–`16.2`):** Interest-inclusive contractual debt balance semantics (zero double-counted APR), unknown-APR & final-instalment support, and like-for-like progress percentages.
+  - **Phase 17 (`17.1`–`17.2`):** Authoritative server-side UUID→Name sanitizer across all AI tiers and multilingual AI Copilot (`en-GB` & European Portuguese `pt-PT`) preserving GBP (`£`) math & language-neutral tool contracts.
+  - **Phase 18 (`18.1`–`18.2`):** Money Hub navigation simplification (unburying Income and Bills from nested Calendar tabs) and cross-screen refresh/usability verification.
+  - **Phase 19 (`19.1`–`19.2`):** Safe scoped `seed-couples-demo.mjs` with dry-run & synthetic public fixtures, `test:services` script fix, `AGENTS.md` Expo 55 sync, blocking CI quality gates on `.github/workflows/eas-update.yml`, comprehensive isolated API/RLS scenario audit, and strictly gitignored local-only household reconciliation tooling.
+  - **Phase 20 (`20.1`–`20.3`):** Full-app `en-GB` / `pt-PT` localisation persisted in Supabase `profiles`, Pixel 11 AICore `STABLE` `model.download()` activation & focus refresh, and public portfolio `README.md` refresh for both repos.
+- Preserved strict public-repository privacy hygiene: zero real personal family balances, lender names, or private emails added to `DOCS/PRD.md`.
+
+### Tests & Verification Results
+- Privacy scan across updated `DOCS/PRD.md`: **`0` personal email, private lender, or real household balance leaks**.
+- Frontend verification suite (`npx tsc --noEmit`, `npm test`, `npx expo lint`): **100% passing**.
+
+### How to Test the Changes on the Frontend as a Software User and Human
+1. Open [`DOCS/PRD.md`](./PRD.md) locally in your editor or on GitHub (`Eduardo-byte/finance-app`).
+2. Scroll past **Phase 14** to **PART F: POST-LAUNCH REAL-WORLD AUDIT, FINANCIAL CORRECTNESS, MULTILINGUAL AI/UI & HARDENING** and verify **Phases 15 through 20** (Milestones `15.1`–`20.3`) appear cleanly as unchecked roadmap items with zero private personal financial numbers exposed.

@@ -3301,3 +3301,21 @@ Hardened both `finance-app-backend` and `finance-app` for production & public Gi
 ### How to Test the Changes on the Frontend as a Software User and Human
 1. Push `develop` and `main` on both repos, ensure `AI_CREDENTIALS_ENCRYPTION_KEY` is configured on Render, and build the `v1.1.0` APK (`npx eas-cli build --platform android --profile preview`).
 2. Install the APK on your Pixel 11 and Pixel 9a and verify login, Biometrics, Change Password, Light/Dark system bars, Receipt Scanner, On-Device Phone AI, and all 5 tabs.
+
+
+---
+
+## 2026-12-10 — PRD Expansion: Added Part F (Phases 15–20) Post-Launch Audit, Financial Correctness & Multilingual Roadmap
+
+### Summary
+Expanded [`DOCS/PRD.md`](./PRD.md) with **Part F (Phases 15–20, Milestones `15.1`–`20.3`)** capturing every confirmed post-launch defect and roadmap priority from real-world daily usage:
+- **Phase 15:** Fix manual & AI recurring bill persistence (`recurring_transactions` `scope` / `account_id`), Calendar recurring bill editing, and 1-tap Income Receipt reconciliation into Analytics.
+- **Phase 16:** Interest-inclusive contractual debt semantics (`balance_mode`), zero double-counted APR, unknown APR & final-instalment rounding support, and like-for-like progress %.
+- **Phase 17:** Server-side UUID→Name sanitizer across all AI tiers + multilingual AI Copilot (`en-GB` & European Portuguese `pt-PT`) keeping GBP (`£`) accounting & language-neutral tool contracts.
+- **Phase 18:** Simplify Money Hub navigation (unburying Income and Bills from nested Calendar tabs) + full cross-screen refresh/emulator usability audit.
+- **Phase 19:** Harden `seed-couples-demo.mjs` (household-scoped + dry-run + synthetic public fixtures), fix `test:services`, align `AGENTS.md` Expo 55 note, add blocking `tsc`/`test`/`lint` gates to `.github/workflows/eas-update.yml`, run full isolated API/RLS scenario audit, and use strictly gitignored local-only scripts for personal household seeding.
+- **Phase 20:** Full-app `en-GB` / `pt-PT` localisation persisted in `profiles`, Pixel 11 AICore `STABLE` `model.download()` activation & focus refresh, and public portfolio `README.md` refresh for both repos.
+
+### How to Test the Changes on the Frontend as a Software User and Human
+1. Open [`DOCS/PRD.md`](./PRD.md) in your editor or on GitHub (`Eduardo-byte/finance-app`).
+2. Confirm **Part F (Phases 15–20)** appears right after Phase 14 with clear unchecked milestones (`15.1`–`20.3`) and zero personal family debt figures or private emails exposed.

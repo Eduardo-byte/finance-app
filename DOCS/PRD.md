@@ -1,7 +1,7 @@
 # PRD: Finance App — Forward-Looking Financial Planning, Couples Cash Flow, Forecasting, Debt Management & Local-First AI Copilot
 
-**Status:** Active Unified Master PRD (Audit & Merged Roadmap — Awaiting Approval Before Phase 3 Code)  
-**Updated:** 2026-12-01  
+**Status:** Active Unified Master PRD (Parts A–E Complete — v1.1.0 Shipped; Part F Phases 15–20 Active)  
+**Updated:** 2026-12-10  
 **Author:** Eduardo Brito (Personal & Couples Financial Planning Architecture for Eduardo & Monica)  
 **Reference Docs:**
 - `DOCS/USER_SETUP_GUIDE.md` — End-user onboarding, couples splitting, and household cashflow workflows
@@ -713,6 +713,68 @@ The roadmap merges all existing and new milestones into ONE sequential execution
 
 ---
 
+### PART F: POST-LAUNCH REAL-WORLD AUDIT, FINANCIAL CORRECTNESS, MULTILINGUAL AI/UI & HARDENING
+
+> **Stability & Public Privacy Rule:** Every milestone in Part F prioritises real-world daily reliability and exact penny-level financial accuracy over new feature sprawl. Because both repositories are public portfolio projects, **zero real personal financial balances, lender account numbers, or private family bills** may ever be committed to GitHub — all committed fixtures, seeds, and evidence remain strictly synthetic/anonymized, while personal household reconciliation runs exclusively through gitignored local-only scripts.
+
+#### 🔴 Phase 15: Recurring Bills Persistence, Calendar Editing & Income-to-Analytics Reconciliation *(Est. 2–3 days | Priority 1 — Broken Daily Flows)*
+- [ ] **Milestone 15.1: Fix Manual & AI Recurring Bill Persistence (`recurring_transactions` Contract & Dedicated AI Draft Builder)**
+  - Resolve the schema/DTO/mapper mismatch where `CreateRecurringDto`, `TransactionsMapper`, and `validateAndBuildRecurringBillPayload()` pass a non-existent `scope` column into `public.recurring_transactions` (align cleanly via migration or canonical `is_shared` persistence so both manual Money Hub creation and editing succeed against live Supabase).
+  - Add a dedicated `create_recurring_transaction` / `update_recurring_transaction` draft builder in `src/ai/core/draft-builder.ts` exposing an authoritative Account selector (matching `account_id NOT NULL` in PostgreSQL), frequency, due date, category, and shared/responsibility options so AI-created bills never fail confirm validation.
+  - Ensure cancelled/inactive recurring subscriptions (`is_active = false`) retain historical records cleanly while generating **zero** current or future calendar occurrences, Safe-to-Spend deductions, or forecast commitments.
+  - Add backend unit + live HTTP/Supabase regression tests and Android emulator verification covering manual & AI recurring bill creation, editing, payment, and cancellation.
+- [ ] **Milestone 15.2: Calendar Virtual Event Editing & Income Receipt Reconciliation**
+  - Upgrade `CalendarEventRow.tsx` and `BillsAndCalendarTab.tsx` so recurring bills materialized on the Calendar (`isVirtual: true`, `recurring_id`) expose an edit action clearly distinguishing editing the recurring series vs creating/adjusting a single occurrence — giving AI-created and manual recurring bills identical edit capabilities without weakening RLS permissions.
+  - Wire 1-tap **"Mark Received"** on expected calendar income occurrences (`income_source_id`) and inside `IncomeSourcesSection.tsx`: creates/links a single posted income transaction on the chosen destination account, updates account balance and Analytics **exactly once**, marks the calendar occurrence reconciled, prevents duplicate recognition in Safe-to-Spend and Forecast, and strictly preserves partner income privacy.
+
+#### 🟠 Phase 16: Financial Correctness — Interest-Inclusive Debt Agreements & Accurate Progress Math *(Est. 2–3 days | Depends on: Phase 15)*
+- [ ] **Milestone 16.1: Debt Balance Semantics Migration & Calculation Engine (`DebtsModule`)**
+  - Add explicit balance semantics on `public.debts` (forward-only, legacy-safe migration): `balance_mode` (`'principal'` | `'interest_inclusive_contractual'`), optional `total_contractual_repayment_minor`, optional `final_instalment_minor`, and nullable `apr_bps` when a lender's APR or post-promo standard rate is unknown.
+  - Update `calculateDebtMetrics()` in `src/utils/debts/debt-calculations.util.ts` and `forecast.util.ts`:
+    - When `balance_mode = 'interest_inclusive_contractual'` (e.g., UK Hire Purchase / fixed-term agreements entered by remaining contractual payments), **never** compound `apr_bps` a second time on top of already-scheduled interest, and never display `£0.00` remaining interest when interest is embedded inside contractual payments.
+    - Never fabricate unknown APRs, repayment terms, or settlement quotes; distinguish confirmed settlement quotes from user-entered early settlement estimates.
+    - Support exact rounding and different final instalments for 0% interest-free instalment agreements (zero generated interest).
+    - Compute like-for-like repayment progress percentages (never comparing original financed principal directly against an interest-inclusive remaining balance).
+- [ ] **Milestone 16.2: Debt Forms, Cards, Promo Warnings & Independent Math Regression Suite**
+  - Upgrade `DebtFormModal.tsx`, `DebtCardItem.tsx`, `debtFormatting.ts`, and `ForecastView.tsx` to expose `balance_mode`, optional unknown APR, final instalment, clear principal vs contractual balance labels, and 0% promotional deadline required-monthly-payment warnings (never assuming minimum monthly payments clear a 0% balance before expiry).
+  - Add independent financial calculation unit & live verification tests covering fixed-term loans, interest-inclusive HP agreements, 0% promotional credit cards with unknown post-promo APR, and 0% fixed instalments with final-payment rounding.
+
+#### 🟣 Phase 17: AI Reliability (Zero UUID Leaks) & Multilingual AI Copilot (`en-GB` & `pt-PT`) *(Est. 2–3 days | Depends on: Phase 15)*
+- [ ] **Milestone 17.1: Authoritative Server-Side Entity Label Sanitizer Across All AI Tiers**
+  - Add a deterministic server-side sanitizer in `AiChatService` (applied to both `processChat()` and `interpretLocalResponse()`) and defensive frontend guards in `AiMessageBubble.tsx` / `UniversalActionDraftCard.tsx` that resolve any raw UUID appearing in `choices[].text`, `nextSteps[].text`, draft summaries, or generic field labels back to authoritative human-readable entity names (`HSBC Current Account`, `Groceries`, etc.) while keeping exact UUIDs in internal action values/payloads.
+  - Verify zero raw UUIDs surface across Phone on-device models, local/LAN Ollama, Gemini, and OpenAI.
+- [ ] **Milestone 17.2: Multilingual AI Assistant (`en-GB` & European Portuguese `pt-PT`)**
+  - Upgrade `src/ai/core/prompts.ts`, `draft-builder.ts`, and local/cloud parsing utilities so the AI Copilot automatically detects the user's language (`en-GB` or European Portuguese `pt-PT`, including natural mixed PT/EN phrasing) and responds naturally in that language — preserving proper account/merchant names without mistranslation.
+  - Add deterministic locale-aware amount parsing (`£2,440.50`, `£2.440,50`, `2440.50 GBP`, `2440,50 libras` → exact GBP integer pence; **never** treating Portuguese language as EUR currency or guessing ambiguous formats) and natural-language EN/PT date resolution (`on the 17th`, `dia 17`, `todos os meses no dia 17`, `amanhã`, `próxima sexta-feira`) in `Europe/London` timezone.
+  - Keep tool names, DTO keys, enums, UUIDs, and financial math 100% language-neutral while localizing AI confirmation draft titles, summaries, buttons, clarifications, and error messages; test live against actual local Ollama models as well as cloud providers.
+
+#### 🔵 Phase 18: Money Hub Simplification & Cross-Screen Refresh Consistency *(Est. 2–3 days | Depends on: Phase 15)*
+- [ ] **Milestone 18.1: Simplify Money Hub Navigation & Surface Income/Bills Clearly**
+  - Redesign `MoneyHubScreen.tsx` (preserving the 5-tab bottom shell and `<500`-line component rule) to eliminate the confusing nested tab maze inside `BillsAndCalendarTab.tsx` where **Income** and **Bills** were buried two levels deep under **Calendar**.
+  - Present clean, immediately discoverable access to **Accounts**, **Income**, **Bills**, **Debts & Finance**, **Savings**, **Budgets**, **Calendar**, and **Categories** with clear empty states, obvious creation/editing actions, and consolidated chronological calendar actions that update underlying entities cleanly.
+- [ ] **Milestone 18.2: End-to-End Frontend Mutation Refresh, Accessibility & Android Emulator QA**
+  - Audit every financial mutation across all screens to ensure `useFinanceRefreshStore` and `useRefreshOnAiMutation` refresh every affected screen (Dashboard, Money Hub, Transactions, Analytics, Forecast) with zero stale balances, duplicate submits, or silent failures.
+  - Verify accessible touch targets (`>= 44×44dp`), keyboard avoidance, zero horizontal overflow/clipping, and cohesive Light & Dark mode styling on live Android emulator (`Pixel_10_Pro` / `emulator-5554`).
+
+#### 🟢 Phase 19: Database Seed Safety, CI Release Gates, Backend API Audit & Private Household Seeding *(Est. 2–3 days | Depends on: Phases 15–18)*
+- [ ] **Milestone 19.1: Harden Seed Tooling, Fix `test:services`, Sync Docs & Protect EAS OTA Workflow**
+  - Refactor `finance-app-backend/test/scripts/seed-couples-demo.mjs` to eliminate unrestricted `.delete().not('id', 'is', null)` table wipes: add explicit environment & target-household guards, scoped cleanup strictly limited to the target test household, a `--dry-run` preview mode, pre-cleanup backup export, idempotent upsert behaviour, and 100% synthetic public fixtures.
+  - Fix the broken `"test:services"` script path in `finance-app-backend/package.json` (`test/scripts/test-all.ts`), align `finance-app/AGENTS.md` Expo SDK 55 reference (removing stale `v56.0.0` header), and add blocking quality gates (`npx tsc --noEmit`, `npm test`, `npx expo lint`) to `.github/workflows/eas-update.yml` so broken financial changes can never auto-publish OTA updates.
+- [ ] **Milestone 19.2: Comprehensive API/RLS/Scenario Verification Suite & Private Local-Only Household Reconciliation**
+  - Execute a full endpoint inventory, HTTP/RLS cross-household & partner-privacy isolation matrix, calendar boundary matrix (Feb/leap year/31st/UK BST/GMT/payday shifts), network-retry idempotency checks, and realistic financial reconciliation scenarios against an **isolated test household** (zero destructive runs against live household data), recording proof-of-work evidence under `DOCS/ED-docs/cadence-prd/tests/`.
+  - Provide a strictly **gitignored local-only** household reconciliation script (never committed to public GitHub) supporting dry-run reconciliation, explicit discrepancy reporting between manual totals and itemised bills, and honest missing-value flags (never inventing unknown balances, dates, or APRs) to seed Eduardo & Monica's real UK household cleanly.
+
+#### 🟡 Phase 20: Full-App Localisation (`en-GB` & `pt-PT`), Pixel 11 AICore Activation & Public Portfolio Polish *(Est. 3–4 days | Depends on: Phases 17–19)*
+- [ ] **Milestone 20.1: Clean Extensible App Localisation (`en-GB` & European Portuguese `pt-PT`)**
+  - Implement a centralized, typed i18n architecture (`en-GB` and European Portuguese `pt-PT` — using authentic Portugal terminology such as `ordenado`, `despesas`, `contas`, `poupanças`, `prestações`, never Brazilian Portuguese) covering navigation, screen titles, forms, validation errors, confirmation modals, empty states, Settings, Calendar, Debts, and Analytics.
+  - Persist `language` preference (`auto | en-GB | pt-PT`) in Supabase `public.profiles` via `GET/PUT /user/profile` (zero local storage for preferences), supporting device locale auto-detection and manual override while always preserving GBP (`£`) currency formatting.
+- [ ] **Milestone 20.2: Pixel 11 Android AICore `STABLE` In-App Activation & Ready-First Model UX**
+  - Extend `modules/expo-local-ai` (`AiCoreBridge.kt` & `ExpoLocalAiModule.kt`) with `downloadAiCoreModelAsync` calling `model.download()` (and optional automatic activation when tapping a `DOWNLOADABLE` Pixel TPU profile), add a 1-tap **"Activate on TPU"** action in `BuiltInAiCoreModelsSection.tsx`, refresh `LocalAiModuleService.getCapabilities()` on screen focus in `AiChatThread.tsx`, and sort ready (green) on-device models ahead of undownloaded models in `ModelSelectorBar.tsx`.
+- [ ] **Milestone 20.3: Public Portfolio `README.md` Refresh (Both Repos)**
+  - Upgrade both root `README.md` front pages (`finance-app-backend` & `finance-app`) with accurate shipped metrics, architecture diagrams, 6 verified Obsidian & Emerald Dark Mode Cadence app screenshots, fixed cross-repo GitHub links (replacing broken relative `../finance-app*` links), and Author/Portfolio links to Eduardo Brito's live CV & portfolio (`https://ed-cv-project.onrender.com/`).
+
+---
+
 ## 7. Testing Strategy & Mandatory Financial Acceptance Fixtures (Deliverable 7)
 
 ### 7.1 Test Pyramid & TDD Policy
@@ -761,3 +823,6 @@ All values below live strictly in `test/unit/` fixtures to prove end-to-end corr
 - **Unconfirmed Assumptions in Simulators:** Balance transfer and What-If scenarios always label unconfirmed assumptions (e.g., future credit card approval, estimated variable spend) and never touch real tables unless explicitly confirmed.
 - **UK BST/DST & Payday Weekend Shifts:** All calendar/payday bounds compute in `Date.UTC` (`Rule F9`); `payday_day = 31` clamps cleanly to Feb 28/29 and optional weekend/bank-holiday adjustment shifts expected payday dates deterministically.
 - **Offline / Away-from-Home Local AI & Free-Tier Hosting:** Fast `1.5s` Ollama probe fails over transparently to Pixel 11 On-Device or active Cloud LLMs without blocking core deterministic screens; `cron-job.org` daytime `/health` pings (`07:00–23:59` UK) keep Render and Supabase awake within free-tier quotas.
+- **Interest-Inclusive Contractual Debt Balances:** Hire Purchase and fixed-term agreements entered using remaining contractual payments (`balance_mode = 'interest_inclusive_contractual'`) never have APR applied a second time, never report misleading `£0.00` interest when scheduled interest is embedded, and compute progress like-for-like.
+- **Multilingual Locale Parsing Without Currency Drift:** Switching AI or UI language between English (`en-GB`) and European Portuguese (`pt-PT`) accepts both `£2,440.50` and `£2.440,50` / `2440,50 libras` formats while strictly keeping household accounting in GBP (`£`) integer pence.
+- **Public Repository Privacy Hygiene:** All committed test fixtures, seed scripts, PRDs, and verification evidence use strictly anonymized synthetic UK figures; real personal household seed/reconciliation scripts remain strictly gitignored and local-only.
