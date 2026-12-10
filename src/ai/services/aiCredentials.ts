@@ -1,5 +1,6 @@
 import apiClient from "../../services/core/apiClient";
 import type { UserRole } from "../../services/user/user";
+import type { DirectLanOllamaDiscovery } from "../utils/aiModelDiscovery";
 import type {
   LocalAiChatHistoryMessage,
   LocalAiChatResponse,
@@ -201,6 +202,37 @@ export async function testDirectLanOllama(
   }
 }
 
+export async function discoverDirectLanOllamaModels(
+  rawUrl: string | null | undefined,
+): Promise<DirectLanOllamaDiscovery> {
+  if (!rawUrl || !isPrivateLanOllamaUrl(rawUrl)) {
+    return { reachable: false, activeHost: null, installedModels: [] };
+  }
+
+  const baseUrl = normalizeOllamaBaseUrl(rawUrl);
+  try {
+    const res = await fetchWithTimeout(
+      `${baseUrl}/api/tags`,
+      { method: "GET" },
+      3500,
+    );
+    if (!res.ok) {
+      return { reachable: false, activeHost: null, installedModels: [] };
+    }
+    const json = (await res.json()) as { models?: { name?: string }[] };
+    const installedModels = (json?.models ?? [])
+      .map((item) => item?.name?.trim())
+      .filter((name): name is string => Boolean(name));
+    return {
+      reachable: true,
+      activeHost: baseUrl,
+      installedModels,
+    };
+  } catch {
+    return { reachable: false, activeHost: null, installedModels: [] };
+  }
+}
+
 export interface DirectLanOllamaChatDeps {
   fetchLocalContext: (
     payload: LocalAiContextRequest,
@@ -233,7 +265,7 @@ async function pickLanOllamaModel(
 
   if (installed.length === 0) {
     throw new Error(
-      "Your home Wi-Fi Ollama is reachable, but no models are installed yet (run `ollama pull gemma4:e4b`).",
+      "Your home Wi-Fi Ollama is reachable, but no models are installed yet (run `ollama pull gemma4:latest`).",
     );
   }
 
@@ -248,6 +280,11 @@ async function pickLanOllamaModel(
     );
     if (prefix) return prefix;
   }
+
+  const gemmaLatest = installed.find(
+    (name) => name.toLowerCase() === "gemma4:latest",
+  );
+  if (gemmaLatest) return gemmaLatest;
 
   const gemmaPreferred = installed.find((name) =>
     name.toLowerCase().startsWith("gemma4"),
@@ -306,7 +343,7 @@ export async function runDirectLanOllamaChat(
           ],
         }),
       },
-      90000,
+      120000,
     );
 
     if (!res.ok) {

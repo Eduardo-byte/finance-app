@@ -61,10 +61,12 @@ export const DashboardHeader = ({
               )
             }
             onPress={onToggleTheme}
+            accessibilityLabel="Toggle theme"
           />
           <AppIconButton
             icon={<Settings color={colors.primary} size={20} />}
             onPress={onPressSettings}
+            accessibilityLabel="Open app settings"
           />
         </View>
       </View>

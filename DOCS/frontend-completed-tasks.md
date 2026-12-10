@@ -3964,3 +3964,35 @@ cd /Users/eduardobrito/Desktop/finance-app-backend && npm test
 ### How to Test the Changes on the Frontend as a Software User and Human
 1. Open [`DOCS/PRD.md`](./PRD.md) locally in your editor or on GitHub (`Eduardo-byte/finance-app`).
 2. Scroll past **Phase 14** to **PART F: POST-LAUNCH REAL-WORLD AUDIT, FINANCIAL CORRECTNESS, MULTILINGUAL AI/UI & HARDENING** and verify **Phases 15 through 20** (Milestones `15.1`–`20.3`) appear cleanly as unchecked roadmap items with zero private personal financial numbers exposed.
+
+
+---
+
+## 2026-12-10 — Milestone 15.1: AI Chat Android Keyboard Fix, `120s` Local AI Timeout, Mac Ollama `gemma4:latest` Default & Money Hub Tab-Bar Stretch Fix
+
+### What Was Changed
+- **AI Chat Android Keyboard Fix (`src/hooks/useKeyboardHeight.ts`, `src/ai/components/AiChatThread.tsx`, `src/ai/components/AiChatInputDock.tsx`, `src/ai/components/AppAiChatModal.tsx`, `app.json`):**
+  - Created `useKeyboardHeight` + `computeAndroidKeyboardLift()` tracking synchronous `onLayout` height-shrink vs OS `adjustResize` and Android 15/16 edge-to-edge `insets.bottom`, rendering a plain `<View>` on Android (avoiding React Native 0.83's `KeyboardAvoidingView` `paddingBottom: 0` clobber) and `<KeyboardAvoidingView>` on iOS.
+  - Extracted `AiChatInputDock.tsx` (keeping `AiChatThread.tsx` at 442 lines `< 500`) with bottom gesture-bar safe-area protection when the tab bar hides, auto-scroll on keyboard open, and `"softwareKeyboardLayoutMode": "resize"` in `app.json`.
+  - Upgraded `AiHeaderButton` to `44×44dp` and added explicit accessibility labels on Dashboard and Money Hub header buttons.
+- **`120s` Local AI Request Timeout (`src/ai/services/aiChat.ts`, `src/ai/services/aiCredentials.ts`):**
+  - Exported `AI_CHAT_REQUEST_TIMEOUT_MS = 120000` and passed `{ timeout: 120000 }` on `/ai/chat` and `/ai/receipt/scan` (and direct-LAN Ollama turns) while keeping `15s` timeouts on normal REST endpoints.
+- **Mac Local Ollama Default (`gemma4:latest`) & Direct-LAN Discovery (`src/ai/types/ai.ts`, `src/ai/services/aiCredentials.ts`, `src/ai/utils/aiModelDiscovery.ts`, `src/ai/components/AiRoutingSettingsCard.tsx`, `src/ai/components/AiChatThread.tsx`):**
+  - Aligned default Ollama presets and `DEFAULT_MODELS` to `gemma4:latest`, prioritized `gemma4:latest` in `pickLanOllamaModel()`, added `discoverDirectLanOllamaModels()` and `mergeProviderStatusWithDirectLan()` so phones on home Wi-Fi discover Mac models directly even when connected to Render, and prevented `"Checking"` from getting stuck if `/ai/models` fails.
+- **Money Hub Horizontal Tab-Bar Stretch Fix (`src/screens/money-hub/MoneyHubScreen.tsx`):** Added `flexGrow: 0, flexShrink: 0` on the horizontal capsule `<ScrollView>`.
+- **Unit Tests & PRD:** Added `src/tests/useKeyboardHeight.spec.tsx` + `src/types/react-test-renderer.d.ts`, expanded `src/tests/aiFrontend.spec.ts` and `src/tests/aiGovernanceByok.spec.ts`, and checked off Milestone 15.1 in `DOCS/PRD.md`.
+
+### Tests & Verification Results
+- `npx tsc --noEmit`: **`0` errors**
+- `npm test`: **`30/30` suites, `146/146` tests passed**
+- `npx expo lint`: **`0` errors, `0` warnings**
+- `npx expo export --platform android`: **`2964` modules bundled (`0` errors)**
+- Live Android Emulator (`Pixel_10_Pro` / `emulator-5554`): 6 visually inspected screenshots saved under [`DOCS/ED-docs/cadence-prd/tests/milestone-15-1/screenshots/`](./ED-docs/cadence-prd/tests/milestone-15-1/milestone-15-1-evidence.md) proving Light & Dark keyboard lift on AI Assistant tab, Dashboard AI modal keyboard lift, live `gemma4:latest` reply completing in `17.4s`–`23.0s`, compact Money Hub tab bar, and Settings `Default (gemma4:latest)` + `Online (4)`. `0` logcat JS errors, `qaProfilesLeft = 0`, `qaAccountsLeft = 0`.
+
+### How to Test the Changes on the Frontend as a Software User and Human
+1. Pull `develop` and run the app in Expo Go or your dev build on your Android phone (or Android emulator).
+2. Open the **AI Assistant** tab and tap the typing box: confirm the text input, camera button, and green Send button lift cleanly **above** your on-screen keyboard so you can read every word you type (test both **Light Mode** and **Dark Mode**).
+3. Tap the sparkle **AI Copilot** button in the top-right corner of **Dashboard**, tap the typing box inside the modal, and confirm the text input also sits cleanly above your keyboard.
+4. Select **`Ollama Gemma 4`** in the AI Assistant model selector bar and send a question like *"What is my balance?"*: confirm local `gemma4:latest` completes cleanly without timing out after 15 seconds.
+5. Open **Settings → AI Provider Priority → Mac (Local Ollama)** and expand **Preferred model**: confirm it shows **`Default (gemma4:latest)`**, **`Gemma 4 (Latest)`**, custom placeholder **`e.g. gemma4:latest`**, and **`Online (4)`** when your Mac Ollama is reachable (or direct over your home Wi-Fi when a Personal LAN URL is set).
+6. Open **Money Hub → Calendar → Bills** and confirm the top horizontal tab bar stays compact with zero oversized grey stretching.

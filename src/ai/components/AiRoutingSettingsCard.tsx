@@ -16,6 +16,11 @@ import { AppText } from "../../components/ui/AppText";
 import { useSettingsStore } from "../../store/useSettingsStore";
 import { useAppTheme } from "../../theme";
 import { AiChatService } from "../services/aiChat";
+import { discoverDirectLanOllamaModels } from "../services/aiCredentials";
+import {
+  DEFAULT_OLLAMA_MODEL,
+  mergeProviderStatusWithDirectLan,
+} from "../utils/aiModelDiscovery";
 import {
   isBuiltInGeminiNanoSupported,
   type InstalledLocalModel,
@@ -44,6 +49,7 @@ export const AiRoutingSettingsCard = ({
     aiProviderOrder,
     aiLocalOnly,
     aiTierModels,
+    personalOllamaLanUrl,
     isSaving,
     setAiProviderOrder,
     moveAiProvider,
@@ -56,19 +62,29 @@ export const AiRoutingSettingsCard = ({
 
   useEffect(() => {
     let active = true;
-    AiChatService.getModels()
-      .then((res) => {
-        if (active && res?.providers) {
-          setProviderStatus(res.providers);
-        }
-      })
-      .catch(() => {
-        // Keep offline-safe defaults when backend is unreachable
-      });
+    const loadProviderStatus = async () => {
+      const [serverRes, lanRes] = await Promise.allSettled([
+        AiChatService.getModels(),
+        personalOllamaLanUrl
+          ? discoverDirectLanOllamaModels(personalOllamaLanUrl)
+          : Promise.resolve(null),
+      ]);
+      if (!active) return;
+
+      const serverProviders =
+        serverRes.status === "fulfilled" && serverRes.value?.providers
+          ? serverRes.value.providers
+          : null;
+      const lanDiscovery = lanRes.status === "fulfilled" ? lanRes.value : null;
+      setProviderStatus(
+        mergeProviderStatusWithDirectLan(serverProviders, lanDiscovery),
+      );
+    };
+    void loadProviderStatus();
     return () => {
       active = false;
     };
-  }, []);
+  }, [personalOllamaLanUrl]);
 
   const renderTierIcon = (provider: AiProviderTier) => {
     if (provider === "on_device") {
@@ -136,7 +152,7 @@ export const AiRoutingSettingsCard = ({
         : "gemma-4-e2b";
     }
     if (provider === "ollama") {
-      return providerStatus?.ollama.defaultModel || "gemma4:e4b";
+      return providerStatus?.ollama.defaultModel || DEFAULT_OLLAMA_MODEL;
     }
     if (provider === "openai") {
       return providerStatus?.openai.defaultModel || "gpt-5.4-mini";

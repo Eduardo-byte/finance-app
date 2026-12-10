@@ -147,6 +147,7 @@ export const MoneyHubScreen = ({ navigation }: { navigation: any }) => {
         <AppIconButton
           icon={<Settings color={colors.primary} size={20} />}
           onPress={() => navigation.navigate("Settings")}
+          accessibilityLabel="Open app settings"
         />
       </View>
 
@@ -154,7 +155,7 @@ export const MoneyHubScreen = ({ navigation }: { navigation: any }) => {
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        style={{ marginHorizontal: spacing.md }}
+        style={[styles.tabBarScroll, { marginHorizontal: spacing.md }]}
         contentContainerStyle={[
           styles.tabBar,
           {
@@ -211,6 +212,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
+  },
+  tabBarScroll: {
+    flexGrow: 0,
+    flexShrink: 0,
   },
   tabBar: {
     flexDirection: "row",

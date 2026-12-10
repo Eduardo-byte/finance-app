@@ -76,6 +76,8 @@ export interface ScanReceiptResponsePayload {
   modelUsed: string;
 }
 
+export const AI_CHAT_REQUEST_TIMEOUT_MS = 120000;
+
 export const AiChatService = {
   getModels: async (): Promise<AiModelsDiscoveryResponse> => {
     return apiClient.get("/ai/models");
@@ -96,7 +98,9 @@ export const AiChatService = {
       "aiLocalOnly" | "aiTierModels" | "personalOllamaLanUrl"
     >,
   ): Promise<AiChatResponsePayload> => {
-    return apiClient.post("/ai/chat", payload);
+    return apiClient.post("/ai/chat", payload, {
+      timeout: AI_CHAT_REQUEST_TIMEOUT_MS,
+    });
   },
   chat: async (
     payload: AiChatRequestPayload,
@@ -127,6 +131,8 @@ export const AiChatService = {
   scanReceipt: async (
     payload: ScanReceiptRequestPayload,
   ): Promise<ScanReceiptResponsePayload> => {
-    return apiClient.post("/ai/receipt/scan", payload);
+    return apiClient.post("/ai/receipt/scan", payload, {
+      timeout: AI_CHAT_REQUEST_TIMEOUT_MS,
+    });
   },
 };

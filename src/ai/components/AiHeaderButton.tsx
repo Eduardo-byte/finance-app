@@ -13,6 +13,8 @@ export const AiHeaderButton = () => {
       <TouchableOpacity
         activeOpacity={0.7}
         onPress={() => setIsChatVisible(true)}
+        accessibilityRole="button"
+        accessibilityLabel="Open AI Copilot"
         style={[
           styles.headerButton,
           {
@@ -35,8 +37,8 @@ export const AiHeaderButton = () => {
 
 const styles = StyleSheet.create({
   headerButton: {
-    width: 38,
-    height: 32,
+    width: 44,
+    height: 44,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,

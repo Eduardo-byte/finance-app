@@ -3,14 +3,13 @@ import {
   View,
   StyleSheet,
   FlatList,
-  TextInput,
   KeyboardAvoidingView,
   Platform,
-  TouchableOpacity,
   ActivityIndicator,
   Alert,
+  LayoutChangeEvent,
 } from "react-native";
-import { Camera, Send } from "lucide-react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAppTheme } from "../../theme";
 import { useSettingsStore } from "../../store/useSettingsStore";
 import { useFinanceRefreshStore } from "../../store/useFinanceRefreshStore";
@@ -18,8 +17,14 @@ import {
   AiChatService,
   type ScanReceiptResponsePayload,
 } from "../services/aiChat";
+import { discoverDirectLanOllamaModels } from "../services/aiCredentials";
 import { buildOnDeviceModelOptions } from "../services/localAi";
 import { LocalAiModuleService } from "../services/localAiModule";
+import { assembleChatModelOptions } from "../utils/aiModelDiscovery";
+import {
+  computeAndroidKeyboardLift,
+  useKeyboardHeight,
+} from "../../hooks/useKeyboardHeight";
 import {
   AiActionDraft,
   AiModelOption,
@@ -29,6 +34,7 @@ import {
 import { AppText } from "../../components/ui/AppText";
 import { ModelSelectorBar } from "./ModelSelectorBar";
 import { AiMessageBubble } from "./AiMessageBubble";
+import { AiChatInputDock } from "./AiChatInputDock";
 import { ReceiptScannerModal } from "./ReceiptScannerModal";
 import {
   createWelcomeMessage,
@@ -40,6 +46,7 @@ interface AiChatThreadProps {
   initialPrompt?: string;
   resetSignal?: number;
   keyboardVerticalOffset?: number;
+  parentHandlesBottomInset?: boolean;
   onActiveModelChange?: (model: AiModelOption) => void;
 }
 
@@ -47,9 +54,11 @@ export const AiChatThread = ({
   initialPrompt,
   resetSignal = 0,
   keyboardVerticalOffset = 100,
+  parentHandlesBottomInset = false,
   onActiveModelChange,
 }: AiChatThreadProps) => {
-  const { colors, spacing, radius } = useAppTheme();
+  const { colors, spacing } = useAppTheme();
+  const insets = useSafeAreaInsets();
   const aiProviderOrder = useSettingsStore((s) => s.aiProviderOrder);
   const aiLocalOnly = useSettingsStore((s) => s.aiLocalOnly);
   const aiTierModels = useSettingsStore((s) => s.aiTierModels);
@@ -63,11 +72,38 @@ export const AiChatThread = ({
   const [inputText, setInputText] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isReceiptModalVisible, setIsReceiptModalVisible] = useState(false);
+  const [layoutHeight, setLayoutHeight] = useState(0);
 
+  const baseLayoutHeightRef = useRef(0);
   const flatListRef = useRef<FlatList<Message>>(null);
   const triggeredInitialRef = useRef<string | null>(null);
   const isSubmittingRef = useRef(false);
   const msgCounterRef = useRef(0);
+  const { keyboardHeight, isKeyboardVisible } = useKeyboardHeight();
+
+  const handleContainerLayout = useCallback(
+    (event: LayoutChangeEvent) => {
+      if (Platform.OS !== "android") return;
+      const nextHeight = event.nativeEvent.layout.height;
+      if (!Number.isFinite(nextHeight) || nextHeight <= 0) return;
+      if (!isKeyboardVisible) {
+        baseLayoutHeightRef.current = nextHeight;
+      }
+      setLayoutHeight(nextHeight);
+    },
+    [isKeyboardVisible],
+  );
+
+  const androidKeyboardLift =
+    Platform.OS === "android"
+      ? computeAndroidKeyboardLift({
+          keyboardHeight,
+          baseLayoutHeight: baseLayoutHeightRef.current,
+          currentLayoutHeight: layoutHeight,
+          bottomInset: insets.bottom,
+          parentHandlesBottomInset,
+        })
+      : 0;
   const nextMsgId = useCallback((suffix: string) => {
     msgCounterRef.current += 1;
     return `${Date.now()}-${msgCounterRef.current}-${suffix}`;
@@ -86,33 +122,33 @@ export const AiChatThread = ({
     let active = true;
 
     const loadModels = async () => {
-      const [serverResult, capabilitiesResult] = await Promise.allSettled([
-        AiChatService.getModels(),
-        LocalAiModuleService.getCapabilities(),
-      ]);
+      const [serverResult, capabilitiesResult, lanResult] =
+        await Promise.allSettled([
+          AiChatService.getModels(),
+          LocalAiModuleService.getCapabilities(),
+          personalOllamaLanUrl
+            ? discoverDirectLanOllamaModels(personalOllamaLanUrl)
+            : Promise.resolve(null),
+        ]);
 
       if (!active) return;
 
       const serverModels =
-        serverResult.status === "fulfilled" &&
-        Array.isArray(serverResult.value?.models) &&
-        serverResult.value.models.length > 0
-          ? serverResult.value.models
-          : DEFAULT_MODELS;
-
+        serverResult.status === "fulfilled" ? serverResult.value?.models : null;
       const capabilities =
         capabilitiesResult.status === "fulfilled"
           ? capabilitiesResult.value
           : null;
-      const phoneModels = buildOnDeviceModelOptions(capabilities);
+      const lanDiscovery =
+        lanResult.status === "fulfilled" ? lanResult.value : null;
 
-      const autoOption =
-        serverModels.find((m) => m.id === "auto") || DEFAULT_MODELS[0];
-      const remainingServer = serverModels.filter(
-        (m) => m.id !== "auto" && m.provider !== "on_device",
+      setModels(
+        assembleChatModelOptions({
+          serverModels,
+          phoneModels: buildOnDeviceModelOptions(capabilities),
+          lanDiscovery,
+        }),
       );
-
-      setModels([autoOption, ...phoneModels, ...remainingServer]);
     };
 
     void loadModels();
@@ -120,7 +156,7 @@ export const AiChatThread = ({
     return () => {
       active = false;
     };
-  }, []);
+  }, [personalOllamaLanUrl]);
 
   useEffect(() => {
     if (resetSignal > 0) {
@@ -135,7 +171,7 @@ export const AiChatThread = ({
       flatListRef.current?.scrollToEnd({ animated: true });
     }, 120);
     return () => clearTimeout(timer);
-  }, [messages, isLoading]);
+  }, [messages, isLoading, isKeyboardVisible]);
 
   const sendChatMessage = useCallback(
     async (text: string, baseMessages: Message[]) => {
@@ -323,116 +359,83 @@ export const AiChatThread = ({
     );
   };
 
+  const chatContent = (
+    <>
+      <FlatList
+        ref={flatListRef}
+        data={messages}
+        renderItem={({ item }) => (
+          <AiMessageBubble
+            item={item}
+            isLoading={isLoading}
+            onSelectPrompt={(val) => void submitPrompt(val)}
+            onConfirmDraft={handleConfirmDraft}
+            onRejectDraft={handleRejectDraft}
+          />
+        )}
+        keyExtractor={(item) => item.id}
+        contentContainerStyle={[styles.chatList, { padding: spacing.md }]}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        ListFooterComponent={
+          isLoading ? (
+            <View style={styles.loadingContainer}>
+              <ActivityIndicator size="small" color={colors.primary} />
+              <AppText
+                variant="caption"
+                color="textSecondary"
+                style={{ marginLeft: spacing.xs }}
+              >
+                {selectedModel.name} is thinking...
+              </AppText>
+            </View>
+          ) : null
+        }
+      />
+
+      <AiChatInputDock
+        value={inputText}
+        onChangeText={setInputText}
+        onSend={handleSend}
+        onOpenReceiptScanner={() => setIsReceiptModalVisible(true)}
+        isLoading={isLoading}
+        needsBottomInsetGuard={
+          Platform.OS === "android" &&
+          isKeyboardVisible &&
+          androidKeyboardLift === 0
+        }
+      />
+    </>
+  );
+
   return (
-    <View style={styles.container}>
+    <View onLayout={handleContainerLayout} style={styles.container}>
       <ModelSelectorBar
         models={models}
         selectedModelId={selectedModel.id}
         onSelectModel={(model) => void setSelectedAiModelId(model.id)}
       />
 
-      <KeyboardAvoidingView
-        style={styles.container}
-        behavior="padding"
-        keyboardVerticalOffset={keyboardVerticalOffset}
-      >
-        <FlatList
-          ref={flatListRef}
-          data={messages}
-          renderItem={({ item }) => (
-            <AiMessageBubble
-              item={item}
-              isLoading={isLoading}
-              onSelectPrompt={(val) => void submitPrompt(val)}
-              onConfirmDraft={handleConfirmDraft}
-              onRejectDraft={handleRejectDraft}
-            />
-          )}
-          keyExtractor={(item) => item.id}
-          contentContainerStyle={[styles.chatList, { padding: spacing.md }]}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-          ListFooterComponent={
-            isLoading ? (
-              <View style={styles.loadingContainer}>
-                <ActivityIndicator size="small" color={colors.primary} />
-                <AppText
-                  variant="caption"
-                  color="textSecondary"
-                  style={{ marginLeft: spacing.xs }}
-                >
-                  {selectedModel.name} is thinking...
-                </AppText>
-              </View>
-            ) : null
-          }
-        />
-
+      {Platform.OS === "ios" ? (
+        <KeyboardAvoidingView
+          style={styles.container}
+          behavior="padding"
+          keyboardVerticalOffset={keyboardVerticalOffset}
+        >
+          {chatContent}
+        </KeyboardAvoidingView>
+      ) : (
         <View
           style={[
-            styles.inputDock,
-            {
-              borderTopColor: colors.border,
-              padding: spacing.md,
-              backgroundColor: colors.surface,
-            },
+            styles.container,
+            androidKeyboardLift > 0
+              ? { paddingBottom: androidKeyboardLift }
+              : undefined,
           ]}
         >
-          <TouchableOpacity
-            onPress={() => setIsReceiptModalVisible(true)}
-            disabled={isLoading}
-            style={[
-              styles.cameraBtn,
-              {
-                backgroundColor: colors.background,
-                borderColor: colors.border,
-                borderRadius: radius.full,
-              },
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel="Scan receipt photo"
-          >
-            <Camera size={18} color={colors.primary} />
-          </TouchableOpacity>
-          <TextInput
-            value={inputText}
-            onChangeText={setInputText}
-            placeholder="Ask about your money, create a budget, or run a simulation..."
-            placeholderTextColor={colors.textSecondary}
-            style={[
-              styles.input,
-              {
-                backgroundColor: colors.background,
-                borderColor: colors.border,
-                color: colors.textPrimary,
-                borderRadius: radius.lg,
-                paddingHorizontal: spacing.md,
-                paddingVertical: spacing.sm,
-              },
-            ]}
-            multiline
-            maxLength={500}
-          />
-          <TouchableOpacity
-            onPress={handleSend}
-            disabled={!inputText.trim() || isLoading}
-            style={[
-              styles.sendBtn,
-              {
-                backgroundColor:
-                  inputText.trim() && !isLoading
-                    ? colors.primary
-                    : colors.border,
-                borderRadius: radius.full,
-              },
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel="Send message"
-          >
-            <Send size={18} color="#ffffff" />
-          </TouchableOpacity>
+          {chatContent}
         </View>
-      </KeyboardAvoidingView>
+      )}
 
       <ReceiptScannerModal
         visible={isReceiptModalVisible}
@@ -454,33 +457,5 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     marginVertical: 12,
-  },
-  inputDock: {
-    flexDirection: "row",
-    alignItems: "flex-end",
-    borderTopWidth: 1,
-    paddingBottom: Platform.OS === "ios" ? 16 : 12,
-  },
-  input: {
-    flex: 1,
-    minHeight: 48,
-    maxHeight: 120,
-    borderWidth: 1,
-    fontSize: 15,
-  },
-  sendBtn: {
-    width: 46,
-    height: 46,
-    marginLeft: 10,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  cameraBtn: {
-    width: 44,
-    height: 44,
-    marginRight: 8,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
   },
 });

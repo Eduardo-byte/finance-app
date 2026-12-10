@@ -7,6 +7,7 @@ interface AppIconButtonProps {
   onPress: () => void;
   style?: ViewStyle | ViewStyle[];
   disabled?: boolean;
+  accessibilityLabel?: string;
 }
 
 export const AppIconButton = ({
@@ -14,6 +15,7 @@ export const AppIconButton = ({
   onPress,
   style,
   disabled = false,
+  accessibilityLabel,
 }: AppIconButtonProps) => {
   const { colors, radius } = useAppTheme();
 
@@ -27,6 +29,8 @@ export const AppIconButton = ({
       onPress={onPress}
       disabled={disabled}
       activeOpacity={0.7}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
     >
       {icon}
     </TouchableOpacity>
