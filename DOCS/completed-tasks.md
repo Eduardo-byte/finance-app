@@ -3309,10 +3309,10 @@ Hardened both `finance-app-backend` and `finance-app` for production & public Gi
 
 ### Summary
 Expanded [`DOCS/PRD.md`](./PRD.md) with **Part F (Phases 15–20, Milestones `15.1`–`20.3`)** capturing every confirmed post-launch defect and roadmap priority from real-world daily usage:
-- **Phase 15 (`15.1`–`15.3`):** Align Mac local Ollama default model to `gemma4:latest` & direct-LAN tag priority (`15.1`), fix manual & AI recurring bill persistence (`recurring_transactions` `scope` / `account_id`) (`15.2`), and add Calendar recurring bill editing + 1-tap Income Receipt reconciliation into Analytics (`15.3`).
+- **Phase 15 (`15.1`–`15.3`):** Fix AI Chat Android keyboard obstruction, `120s` local AI timeout, Mac local Ollama `gemma4:latest` default + LAN discovery, and Money Hub tab-bar stretch (`15.1`); fix manual & AI recurring bill persistence & duplicate scope/shared toggles (`15.2`); add Calendar recurring bill editing + unified 1-tap Income Receipt reconciliation into Analytics (`15.3`).
 - **Phase 16:** Interest-inclusive contractual debt semantics (`balance_mode`), zero double-counted APR, unknown APR & final-instalment rounding support, and like-for-like progress %.
-- **Phase 17:** Server-side UUID→Name sanitizer across all AI tiers + multilingual AI Copilot (`en-GB` & European Portuguese `pt-PT`) keeping GBP (`£`) accounting & language-neutral tool contracts.
-- **Phase 18:** Simplify Money Hub navigation (unburying Income and Bills from nested Calendar tabs) + full cross-screen refresh/emulator usability audit.
+- **Phase 17:** Server-side UUID→Name sanitizer across all AI tiers (including choice pills & tapped user bubbles) + multilingual AI Copilot (`en-GB` & European Portuguese `pt-PT`) keeping GBP (`£`) accounting & language-neutral tool contracts.
+- **Phase 18 (`18.1`–`18.4`):** Full App UX Simplification — flat Money Hub & unified Income (`18.1`), simplified plain-English Dashboard metrics & stale/cross-scope alert fix (`18.2`), redesigned uncluttered Analytics (`18.3`), and Android keyboard-safe forms + cross-screen refresh QA (`18.4`).
 - **Phase 19:** Harden `seed-couples-demo.mjs` (household-scoped + dry-run + synthetic public fixtures), fix `test:services`, align `AGENTS.md` Expo 55 note, add blocking `tsc`/`test`/`lint` gates to `.github/workflows/eas-update.yml`, run full isolated API/RLS scenario audit, and use strictly gitignored local-only scripts for personal household seeding.
 - **Phase 20:** Full-app `en-GB` / `pt-PT` localisation persisted in `profiles`, Pixel 11 AICore `STABLE` `model.download()` activation & focus refresh, and public portfolio `README.md` refresh for both repos.
 
