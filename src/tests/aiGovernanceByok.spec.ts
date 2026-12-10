@@ -1,11 +1,17 @@
 import * as fs from "fs";
 import * as path from "path";
 import {
+  discoverDirectLanOllamaModels,
   isPrivateLanOllamaUrl,
   normalizeOllamaBaseUrl,
   runDirectLanOllamaChat,
   testDirectLanOllama,
 } from "../ai/services/aiCredentials";
+import {
+  assembleChatModelOptions,
+  mergeProviderStatusWithDirectLan,
+} from "../ai/utils/aiModelDiscovery";
+import { DEFAULT_MODELS } from "../ai/types/ai";
 import {
   buildRoutingSegments,
   executeRoutedAiChat,
@@ -182,6 +188,94 @@ describe("Phase 13, Milestone 13.5 — Public Multi-User AI Governance, BYOK & D
       expect(runDirectLan).toHaveBeenCalledTimes(1);
       expect(postServerChat).not.toHaveBeenCalled();
       expect(res.modelUsed).toBe("gemma4:e4b (Your Wi-Fi)");
+    });
+
+    it("prefers gemma4:latest ahead of gemma4:12b on direct LAN and merges discovered LAN models into Settings & chat bar", async () => {
+      global.fetch = jest
+        .fn()
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          json: async () => ({
+            models: [
+              { name: "gemma4:12b" },
+              { name: "gemma4:latest" },
+              { name: "qwen3.5:4b" },
+            ],
+          }),
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          json: async () => ({
+            message: { content: '{"reply":"Hello from gemma4:latest"}' },
+          }),
+        }) as unknown as typeof fetch;
+
+      const interpretLocalResponse = jest.fn().mockResolvedValue({
+        status: "final",
+        executedTools: [],
+        response: {
+          reply: "Hello from gemma4:latest",
+          providerUsed: "ollama",
+          modelUsed: "gemma4:latest (Your Wi-Fi)",
+        },
+      });
+
+      const chatRes = await runDirectLanOllamaChat(
+        {
+          baseUrl: "http://192.168.1.50:11434",
+          message: "Hi",
+          history: [],
+        },
+        {
+          fetchLocalContext: jest.fn().mockResolvedValue({
+            systemPrompt: "SYS",
+            loadedTools: [],
+            localOnly: false,
+            aiProviderOrder: ["ollama"],
+            aiTierModels: {},
+          }),
+          interpretLocalResponse,
+        },
+      );
+      expect(chatRes.modelUsed).toBe("gemma4:latest (Your Wi-Fi)");
+      expect(interpretLocalResponse).toHaveBeenCalledWith(
+        expect.objectContaining({ modelUsed: "gemma4:latest (Your Wi-Fi)" }),
+      );
+
+      global.fetch = jest.fn().mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          models: [{ name: "gemma4:latest" }, { name: "qwen3.5:4b" }],
+        }),
+      }) as unknown as typeof fetch;
+
+      const lan = await discoverDirectLanOllamaModels(
+        "http://192.168.1.50:11434",
+      );
+      expect(lan.reachable).toBe(true);
+      expect(lan.installedModels).toEqual(["gemma4:latest", "qwen3.5:4b"]);
+
+      const mergedStatus = mergeProviderStatusWithDirectLan(null, lan);
+      expect(mergedStatus.ollama.reachable).toBe(true);
+      expect(mergedStatus.ollama.defaultModel).toBe("gemma4:latest");
+      expect(mergedStatus.ollama.installedModels).toEqual([
+        "gemma4:latest",
+        "qwen3.5:4b",
+      ]);
+
+      const mergedModels = assembleChatModelOptions({
+        serverModels: DEFAULT_MODELS,
+        phoneModels: [],
+        lanDiscovery: lan,
+      });
+      const gemmaLatest = mergedModels.find((m) => m.model === "gemma4:latest");
+      const qwen = mergedModels.find((m) => m.model === "qwen3.5:4b");
+      expect(gemmaLatest?.available).toBe(true);
+      expect(qwen?.available).toBe(true);
+      expect(qwen?.discoveredDynamically).toBe(true);
     });
   });
 

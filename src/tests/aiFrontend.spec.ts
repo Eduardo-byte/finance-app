@@ -1,7 +1,10 @@
 import * as fs from "fs";
 import * as path from "path";
 import apiClient from "../services/core/apiClient";
-import { AiChatService } from "../ai/services/aiChat";
+import {
+  AI_CHAT_REQUEST_TIMEOUT_MS,
+  AiChatService,
+} from "../ai/services/aiChat";
 import {
   AI_PROVIDER_ORDER_PRESETS,
   DEFAULT_AI_PROVIDER_ORDER,
@@ -66,9 +69,13 @@ describe("Phase 9B, Milestone 9B.4 — Modular Frontend AI Copilot", () => {
       expect(emojiRe.test(model.name)).toBe(false);
       expect(emojiRe.test(model.bestFor)).toBe(false);
     }
+    const defaultOllama = DEFAULT_MODELS.find(
+      (model) => model.provider === "ollama" && model.isDefault,
+    );
+    expect(defaultOllama?.model).toBe("gemma4:latest");
   });
 
-  it("wires AiChatService.getModels, chat (with providerOrder), and confirmAction to backend routes", async () => {
+  it("wires AiChatService.getModels, chat (with 120s timeout & providerOrder), scanReceipt (120s timeout), and confirmAction to backend routes", async () => {
     (apiClient.get as jest.Mock).mockResolvedValueOnce({ models: DEFAULT_MODELS });
     await AiChatService.getModels();
     expect(apiClient.get).toHaveBeenCalledWith("/ai/models");
@@ -81,13 +88,32 @@ describe("Phase 9B, Milestone 9B.4 — Modular Frontend AI Copilot", () => {
       model: "default",
       providerOrder: ["ollama", "openai", "gemini"],
     });
-    expect(apiClient.post).toHaveBeenCalledWith("/ai/chat", {
-      message: "Show my budgets",
-      history: [],
-      provider: "auto",
-      model: "default",
-      providerOrder: ["ollama", "openai", "gemini"],
+    expect(AI_CHAT_REQUEST_TIMEOUT_MS).toBe(120000);
+    expect(apiClient.post).toHaveBeenCalledWith(
+      "/ai/chat",
+      {
+        message: "Show my budgets",
+        history: [],
+        provider: "auto",
+        model: "default",
+        providerOrder: ["ollama", "openai", "gemini"],
+      },
+      { timeout: 120000 },
+    );
+
+    (apiClient.post as jest.Mock).mockResolvedValueOnce({ reply: "Scanned" });
+    await AiChatService.scanReceipt({
+      imageBase64: "abc123",
+      mimeType: "image/jpeg",
     });
+    expect(apiClient.post).toHaveBeenCalledWith(
+      "/ai/receipt/scan",
+      {
+        imageBase64: "abc123",
+        mimeType: "image/jpeg",
+      },
+      { timeout: 120000 },
+    );
 
     (apiClient.post as jest.Mock).mockResolvedValueOnce({
       success: true,

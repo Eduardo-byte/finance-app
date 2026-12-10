@@ -3319,3 +3319,19 @@ Expanded [`DOCS/PRD.md`](./PRD.md) with **Part F (Phases 15–20, Milestones `15
 ### How to Test the Changes on the Frontend as a Software User and Human
 1. Open [`DOCS/PRD.md`](./PRD.md) in your editor or on GitHub (`Eduardo-byte/finance-app`).
 2. Confirm **Part F (Phases 15–20)** appears right after Phase 14 with clear unchecked milestones (`15.1`–`20.3`) and zero personal family debt figures or private emails exposed.
+
+
+---
+
+## 2026-12-10 — Milestone 15.1: AI Chat Android Keyboard Fix, `120s` Local AI Timeout, Mac Ollama `gemma4:latest` Default & Money Hub Tab-Bar Fix (Full-Stack)
+
+### Summary
+Completed **Part F, Milestone 15.1** across `finance-app-backend` and `finance-app` (integrated into `develop`; no production deploy or OTA update triggered during audit):
+- **Backend (`feat/15.1-mac-ollama-gemma4-latest`):** Aligned `OLLAMA_MODEL`, `AI_MODELS.ollama.defaultModel`, `AI_MODEL_CATALOG`, and `resolveOllamaFallbackModels()` to **`gemma4:latest`** (preserving explicit `gemma4:e4b <-> gemma4:e2b` fallback). Passed `npm run lint` (`0/0`), `npm run build`, `45/45` Jest suites (`331/331` tests in default & `TZ=Europe/London`), and live verification on `PORT=3979` with `gemma4:latest` (`13.0s`) and `qaProfilesLeft = 0`.
+- **Frontend (`feat/15.1-ai-chat-keyboard-ollama-default`):** Fixed AI Chat Android keyboard obstruction on both **AI Assistant** tab and **Dashboard AI Modal** (Light & Dark) using synchronous `onLayout` height-shrink + Android 15/16 edge-to-edge `insets.bottom` (`useKeyboardHeight.ts`, plain `<View>` on Android avoiding RN 0.83 `KeyboardAvoidingView` `paddingBottom: 0` clobber, extracted `AiChatInputDock.tsx`, `softwareKeyboardLayoutMode: "resize"`), increased `/ai/chat` & `/ai/receipt/scan` timeouts to `120s`, aligned Mac Ollama defaults to `gemma4:latest` with direct-LAN model discovery, and locked Money Hub tab bar `flexGrow: 0, flexShrink: 0`. Passed `npx tsc --noEmit` (`0`), `30/30` Jest suites (`146/146` tests), `npx expo lint` (`0/0`), Android bundle export (`2964` modules), and 6 visually inspected live Android emulator screenshots (`0` logcat errors, `qaLeft = 0`).
+
+### How to Test the Changes on the Frontend as a Software User and Human
+1. Open **AI Assistant** (both Light and Dark Mode) and **Dashboard → AI Copilot Modal**, tap the typing box, and verify you can clearly see everything you type plus the Send button sitting directly above your Android keyboard.
+2. Pick **`Ollama Gemma 4`** in the chat model bar and ask a question — verify `gemma4:latest` replies cleanly even when taking `>15` seconds.
+3. Open **Settings → AI Provider Priority → Mac (Local Ollama)** and verify **`Default (gemma4:latest)`**, **`e.g. gemma4:latest`**, and **`Online (4)`**.
+4. Open **Money Hub → Calendar → Bills** and confirm the top horizontal tab bar stays compact with zero vertical grey box stretching.

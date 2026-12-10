@@ -75,6 +75,7 @@ export const AppAiChatModal = ({
           <AiChatThread
             initialPrompt={initialPrompt}
             keyboardVerticalOffset={48}
+            parentHandlesBottomInset
             onActiveModelChange={setActiveModel}
           />
         ) : null}
